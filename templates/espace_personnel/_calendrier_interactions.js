@@ -36,15 +36,17 @@ const enabled=g=>{
  if(view==='rs')return g.contacts.some(p=>!!p.lien_rs);
  if(view==='fast')return !g.lente;
  if(g.planete==='Mercure')return false;
- return g.lente||g.contacts.some(p=>!!p.lien_natal||p.maitre_ascendant);
+ return g.lente||g.planete==='Mars'||g.contacts.some(p=>!!p.lien_natal||p.maitre_ascendant);
 };
 function viewReasons(g){
  const view=el('view')?.value||'personal';
  if(view==='fast')return ['Vue complète des rapides : ce contact est affiché sans filtre de résonance natale ou annuelle.'];
  if(view==='lunar')return ['Exploration lunaire : contact ponctuel à 1°, sans classement parmi les transits personnels essentiels.'];
- return [...new Set(g.contacts.flatMap(p=>(p.raisons||[]).filter(r=>view==='rs'
+ const raisons=[...new Set(g.contacts.flatMap(p=>(p.raisons||[]).filter(r=>view==='rs'
    ? r.startsWith('Duo présent dans la RS')||r.startsWith('Fenêtre affichée découpée')
    : r.startsWith('Climat de fond')||r.startsWith('Duo présent au natal')||r.startsWith('Contact au maître'))))];
+ if(view==='personal'&&g.planete==='Mars')raisons.unshift('Les contacts de Mars sont affichés à 1° d’orbe, même sans duo natal ni contact au maître d’Ascendant.');
+ return raisons;
 }
 const eventVisible=e=>e.kind==='station'?checked('mars')&&checked('planet-'+e.planete):e.kind==='solar'?checked('mars'):checked('moon');
 const visibleDay=(g,d)=>overlaps(g,d);
@@ -255,7 +257,7 @@ function drawCal(){
  if(el('personal-filters'))el('personal-filters').hidden=view==='sky';
  document.querySelector('.cal-view-selector')?.setAttribute('data-sky',view==='sky');
  if(el('instructions'))el('instructions').textContent=view==='lunar'?'Clique sur une journée pour retrouver les horaires, les maisons et les lectures. Les conjonctions du ciel et les contacts avec ton thème sont présentés séparément.':view==='sky'?'Les bandes montrent les aspects à 3° ; ★ marque le passage exact. Les stations sont des bandes continues. Les aspects entre Uranus, Neptune et Pluton sont regroupés dans le climat du ciel.':personalInstructions;
- if(el('view-help'))el('view-help').textContent={personal:calData.mars?'Les lentes dessinent le climat de fond. Soleil, Vénus et Mars sont retenus pour leur duo natal ou leur contact au maître d’Ascendant. Les passages de Mercure restent dans les contacts rapides.':'Ton journal et tes repères disponibles sont affichés ici.',rs:'Contacts faisant écho à un duo de la RS en cours impliquant Jupiter à Pluton. Ce ne sont pas des contacts directs aux positions de RS.',fast:'Soleil, Mercure, Vénus et Mars : tous les contacts calculés à 1°, sans filtre natal ou RS. Les quinconces et les contacts rapides aux nœuds restent exclus.',lunar:'Les repères lunaires du mois, avec le nombre de contacts au natal et tes notes de journal.',sky:'Aspects collectifs à 3°, phases stationnaires calculées sur la vitesse de chaque planète, changements de signe et rétrogradations.'}[view];
+ if(el('view-help'))el('view-help').textContent={personal:calData.mars?'Les lentes dessinent le climat de fond. Tous les contacts de Mars sont affichés à 1°. Soleil et Vénus sont retenus pour leur duo natal ou leur contact au maître d’Ascendant. Les passages de Mercure restent dans les contacts rapides.':'Ton journal et tes repères disponibles sont affichés ici.',rs:'Contacts faisant écho à un duo de la RS en cours impliquant Jupiter à Pluton. Ce ne sont pas des contacts directs aux positions de RS.',fast:'Soleil, Mercure, Vénus et Mars : tous les contacts calculés à 1°, sans filtre natal ou RS. Les quinconces et les contacts rapides aux nœuds restent exclus.',lunar:'Les repères lunaires du mois, avec le nombre de contacts au natal et tes notes de journal.',sky:'Aspects collectifs à 3°, phases stationnaires calculées sur la vitesse de chaque planète, changements de signe et rétrogradations.'}[view];
  if(el('view-empty'))el('view-empty').textContent=view==='sky'?(calData.ciel_collectif?'':'Les calculs du ciel collectif sont momentanément indisponibles.'):groups.some(enabled)?'':(view==='rs'?'Aucun écho RS retenu pour ce mois avec les RS enregistrées et les filtres actuels.':'');
  if(view==='lunar'){drawAgendaLunaire();return;}
  let h='<div class="cal-weekdays">'+['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map(x=>`<div class="weekday">${x}</div>`).join('')+'</div>';
