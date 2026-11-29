@@ -67,18 +67,26 @@ def periode_suivi(utilisateur, fuseau, maintenant=None):
             "due": aujourd_hui >= fin, "existant": existant, "fuseau": fuseau}
 
 
-def preparer_bilan_journal(utilisateur, periode):
-    """Lit uniquement la fenêtre choisie, les contextes chevauchants et une mémoire."""
+def notes_de_la_periode(utilisateur_id, periode):
+    """Notes non vides de la fenêtre exacte du bilan, sans préparer de prompt."""
     zone = ZoneInfo(periode["fuseau"])
     debut = datetime.combine(periode["debut"], time.min, zone).astimezone(timezone.utc)
     fin = datetime.combine(periode["fin"], time.min, zone).astimezone(timezone.utc)
     entrees = EntreeJournal.query.filter(
-        EntreeJournal.utilisateur_id == utilisateur.id,
+        EntreeJournal.utilisateur_id == utilisateur_id,
         EntreeJournal.date_observation >= debut,
         EntreeJournal.date_observation < fin,
     ).order_by(EntreeJournal.date_observation, EntreeJournal.id).all()
     champs = ("situation", "emotions", "reaction_automatique", "choix_conscient", "notes_libres")
-    entrees = [e for e in entrees if any((getattr(e, c) or "").strip() for c in champs)]
+    return [e for e in entrees if any((getattr(e, c) or "").strip() for c in champs)]
+
+
+def preparer_bilan_journal(utilisateur, periode):
+    """Lit uniquement la fenêtre choisie, les contextes chevauchants et une mémoire."""
+    zone = ZoneInfo(periode["fuseau"])
+    debut = datetime.combine(periode["debut"], time.min, zone).astimezone(timezone.utc)
+    entrees = notes_de_la_periode(utilisateur.id, periode)
+    champs = ("situation", "emotions", "reaction_automatique", "choix_conscient", "notes_libres")
     notes = [{"id": e.id, "date": _utc(e.date_observation).astimezone(zone).date().isoformat(),
               **{c: getattr(e, c) for c in champs if getattr(e, c)},
               "periode": bool(e.est_periode),

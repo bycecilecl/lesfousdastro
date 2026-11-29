@@ -338,6 +338,7 @@ body {
 
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='avatars.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='accueil-espace.css', v='20261129-immediat') }}">
 <div class="stars" id="stars"></div>
 <div class="container">
     {% include 'espace_personnel/_navigation.html' %}
@@ -346,10 +347,13 @@ body {
             <p class="astral-surtitre">☾ Journal de conscience ☾</p>
         </div>
         <h1 class="page-title astral-titre astral-titre--clair">Mon <em class="astral-accent">espace astral</em></h1>
-        <p class="header-hook">Un endroit pour observer ce qui se joue, relier ton vécu aux énergies du moment et transformer les automatismes en choix conscients.</p>
+        <p class="header-hook">Ton ciel du moment. Une trace de ta journée. Le fil de tes observations.</p>
     </div>
 
-    <div class="form-container profile-card">
+    {% include 'espace_personnel/partials/accueil_immediat.html' %}
+
+    <h2 class="home-explore-title">Pour aller <em>plus loin</em></h2>
+    <div class="form-container profile-card home-explore-profile">
         <h3 class="section-title">✨ Mon profil astral</h3>
         <a href="{{ url_for('espace_personnel.profil') }}#mon-avatar" aria-label="Changer mon avatar">{% include 'espace_personnel/partials/avatar.html' %}</a>
         {% if profil %}

@@ -383,6 +383,8 @@ def accueil():
     profil_astral = ProfilAstral.query.filter_by(utilisateur_id=utilisateur.id).first()
     abonnement = AbonnementEspace.query.filter_by(utilisateur_id=utilisateur.id).first()
     droits_abonnement = acces_abonnement(abonnement)
+    from utils.accueil_espace import reperes_accueil
+    immediat = reperes_accueil(utilisateur, profil_astral, droits_abonnement)
     entrees = (
         EntreeJournal.query.filter_by(utilisateur_id=utilisateur.id)
         .order_by(EntreeJournal.date_observation.desc()).all()
@@ -434,10 +436,10 @@ def accueil():
     if profil_astral and profil_astral.theme_natal and droits_abonnement["transits_personnalises"]:
         try:
             from utils.resume_calendrier import resume_du_jour
-            fuseau = profil_astral.fuseau_cycles or profil_astral.fuseau_horaire
+            fuseau = immediat["fuseau"]
             resume_contacts = resume_du_jour(
                 profil_astral.theme_natal,
-                datetime.now(ZoneInfo(fuseau)).date().isoformat(),
+                immediat["date"],
                 fuseau,
             )
         except Exception:
@@ -449,6 +451,7 @@ def accueil():
         utilisateur_espace=utilisateur,
         profil=profil_astral,
         droits_abonnement=droits_abonnement,
+        immediat=immediat,
         entrees=entrees,
         analyses=analyses,
         nb_mecanismes_en_cours=nb_mecanismes_en_cours,
@@ -1152,6 +1155,10 @@ def journal():
     if source.get("mail_source") and not entree_ouverte:
         from utils.journal_mails import mail_envoye_du_membre, reference_mail
         mail_source = reference_mail(mail_envoye_du_membre(source["mail_source"], utilisateur.id))
+    if (request.method == "POST" and request.form.get("retour") == "accueil"
+            and not request.form.get("situation", "").strip()):
+        flash("Écris un mot ou une phrase avant d’enregistrer ta note.", "error")
+        return redirect(url_for("espace_personnel.accueil") + "#note-rapide")
     contact_source = None
     if source.get("contact_planete"):
         try:
@@ -1292,6 +1299,8 @@ def journal():
                 flash("Ta page est enregistrée." + (" Les liens avec ton Labo sont enregistrés aussi." if liaisons else ""), "success")
                 if liaisons and request.form.get("action") == "decoder":
                     return redirect(url_for("espace_personnel.decoder_situation", entree_id=entree.id))
+                if request.form.get("retour") == "accueil":
+                    return redirect(url_for("espace_personnel.accueil") + "#note-rapide")
                 return redirect(url_for("espace_personnel.journal", entree=entree.id) + "#page-journal")
 
     return _rendre_journal(

@@ -1,0 +1,85 @@
+<section class="home-now" aria-labelledby="home-now-title">
+    <div class="home-now-heading">
+        <div><p class="home-eyebrow">{{ immediat.date_libelle }} · {{ immediat.fuseau }}</p><h2 id="home-now-title">Ton ciel, <em>maintenant</em></h2></div>
+        <a class="home-text-link" href="{{ url_for('espace_personnel.calendrier', mois=immediat.date[:7]) }}">Ouvrir mon calendrier <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="home-sky-grid">
+        <article class="home-panel home-moon">
+            {% if immediat.lune %}
+            <span class="home-moon-icon" aria-hidden="true">{{ immediat.lune.icone }}</span>
+            <p class="home-eyebrow">Le ciel collectif</p>
+            <h3>{{ immediat.lune.libelle }}</h3>
+            <p class="home-muted">Environ {{ immediat.lune.eclairement }} % du disque éclairé.</p>
+            {% else %}<span class="home-moon-icon" aria-hidden="true">☾</span><h3>Le ciel collectif</h3><p class="home-muted">La phase lunaire est momentanément indisponible.</p>{% endif %}
+            {% if droits_abonnement.actif %}<a class="home-text-link" href="{{ url_for('lunaisons.index') }}">Les lectures de Cécile →</a>
+            {% else %}<a class="home-text-link" href="{{ url_for('espace_personnel.ciel_collectif') }}">Explorer le ciel collectif →</a>{% endif %}
+        </article>
+        <article class="home-panel home-transit">
+            <p class="home-eyebrow">Sur ton thème natal</p>
+            {% set contact = resume_contacts[0].contact if resume_contacts and resume_contacts[0].contact is defined else none %}
+            {% if contact %}
+                <h3>{{ contact.libelle }}</h3>
+                <p class="home-transit-tag">{{ 'Passage exact aujourd’hui' if contact.exact else 'Un contact actif à explorer' }}</p>
+                {% if contact.texte %}<p class="home-reading">{{ contact.texte }}</p>{% endif %}
+                <p class="home-muted home-small">{% if not contact.exact %}Retenu parmi les contacts les plus proches de l’exact ce jour-là. {% endif %}Une piste de lecture à confronter à ton vécu.</p>
+                <a class="home-text-link" href="{{ url_for('espace_personnel.calendrier', mois=immediat.date[:7]) }}">Explorer mes transits au calendrier →</a>
+            {% elif not profil or not profil.theme_natal %}
+                <h3>Fais une place à ton ciel personnel</h3><p class="home-reading">Renseigne ta naissance pour retrouver les repères liés à ton thème.</p>
+                <a class="home-text-link" href="{{ url_for('espace_personnel.profil') }}">Compléter mon profil →</a>
+            {% elif not droits_abonnement.transits_personnalises %}
+                <h3>Tes transits personnels</h3><p class="home-reading">Les contacts à ton thème natal sont inclus dans l’accompagnement astral.</p>
+                <a class="home-text-link" href="{{ url_for('abonnement_client.mon_abonnement') }}">Voir mon abonnement →</a>
+            {% elif resume_indisponible %}
+                <h3>Tes repères du jour</h3><p class="home-reading">Le résumé est momentanément indisponible. Tu peux toujours ouvrir ton calendrier.</p>
+            {% else %}
+                <h3>Un peu d’espace pour observer</h3><p class="home-reading">Aucun contact ne répond aujourd’hui aux critères de cette sélection. Ton calendrier reste là pour explorer la période.</p>
+            {% endif %}
+        </article>
+    </div>
+</section>
+
+<section class="home-panel home-quick-note" id="note-rapide" aria-labelledby="home-note-title">
+    <div class="home-note-intro"><p class="home-eyebrow">Une trace de ta journée</p><h2 id="home-note-title">Qu’as-tu envie de <em>retenir ?</em></h2><p class="home-muted">Un mot, une phrase, si tu en as envie. Ta note rejoint ton journal et ton calendrier.</p></div>
+    {% for categorie, message in get_flashed_messages(with_categories=true) %}<p class="home-flash{% if categorie == 'error' %} home-flash--error{% endif %}" role="status">{{ message }}</p>{% endfor %}
+    <form method="post" action="{{ url_for('espace_personnel.journal') }}" class="home-note-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_espace() }}">
+        <input type="hidden" name="date_observation" value="{{ immediat.date }}">
+        <input type="hidden" name="type_entree" value="journee">
+        <input type="hidden" name="retour" value="accueil">
+        <label class="home-sr-only" for="home-note">Un mot ou une phrase sur ta journée</label>
+        <input type="text" id="home-note" name="situation" placeholder="Aujourd’hui, j’ai remarqué…" required>
+        <button type="submit" name="action" value="enregistrer" class="home-button">Enregistrer ma note <span aria-hidden="true">↗</span></button>
+    </form>
+    <a class="home-text-link home-small" href="{{ url_for('espace_personnel.journal', date=immediat.date) }}#page-journal">Envie d’en écrire davantage ? Ouvrir mon journal →</a>
+</section>
+
+<div class="home-follow-grid">
+    <section class="home-panel" aria-labelledby="home-next-title">
+        <p class="home-eyebrow">À l’horizon</p><h2 id="home-next-title">Ton prochain <em>rendez-vous</em></h2>
+        {% set prochain = immediat.rendez_vous %}
+        {% if prochain %}
+            <p class="home-countdown">{% if prochain.jours == 0 %}Aujourd’hui{% elif prochain.jours == 1 %}Demain{% else %}Dans {{ prochain.jours }} jours{% endif %}</p>
+            <h3>{{ prochain.libelle }}</h3><p class="home-muted">{{ prochain.date_libelle }} · {{ immediat.fuseau }}</p>
+            <p class="home-muted home-small">{{ 'Le retour de la Lune sur sa position dans ton thème natal.' if prochain.personnel else 'Un repère lunaire collectif, partagé par tout le monde.' }}</p>
+            {% if prochain.mail_id %}<a class="home-text-link" href="{{ url_for('abonnement_client.lire_mail', mail_id=prochain.mail_id) }}">Lire mon mail personnalisé →</a>
+            {% elif droits_abonnement.emails_accompagnement %}<a class="home-text-link" href="{{ url_for('abonnement_client.mon_abonnement') }}">Voir mes rendez-vous par mail →</a>
+            {% else %}<a class="home-text-link" href="{{ url_for('espace_personnel.calendrier', mois=prochain.date.strftime('%Y-%m')) }}">Retrouver ce repère au calendrier →</a>{% endif %}
+        {% else %}<p class="home-muted">Le prochain repère est momentanément indisponible.</p><a class="home-text-link" href="{{ url_for('espace_personnel.calendrier') }}">Ouvrir mon calendrier →</a>{% endif %}
+    </section>
+    <section class="home-panel" aria-labelledby="home-progress-title">
+        <p class="home-eyebrow">Le fil de tes observations</p><h2 id="home-progress-title">Ton bilan <em>du journal</em></h2>
+        {% set suivi = immediat.bilan %}
+        {% if suivi %}
+            <div class="home-progress-heading"><p class="home-countdown">{{ suivi.nombre }}<span> / {{ suivi.minimum }} notes minimum</span></p></div>
+            <progress class="home-progress" max="{{ suivi.minimum }}" value="{{ suivi.jauge }}" aria-label="Notes dans la période du bilan : {{ suivi.nombre }} sur {{ suivi.minimum }} minimum">{{ suivi.nombre }} / {{ suivi.minimum }}</progress>
+            <p class="home-muted home-small">Du {{ suivi.periode.debut.strftime('%d/%m') }} au {{ suivi.periode.dernier_jour.strftime('%d/%m/%Y') }}.</p>
+            {% if suivi.statut == 'genere' %}<p class="home-reading">Ton bilan de cette période est disponible.</p><a class="home-text-link" href="{{ url_for('espace_personnel.fiche_bilan_journal', bilan_id=suivi.id) }}">Lire mon bilan →</a>
+            {% elif suivi.statut == 'en_cours' %}<p class="home-reading">Ton bilan est en cours de préparation.</p><a class="home-text-link" href="{{ url_for('espace_personnel.mon_suivi') }}">Ouvrir mon suivi →</a>
+            {% elif suivi.statut == 'echec' %}<p class="home-reading">La préparation de ton bilan demande une vérification.</p><a class="home-text-link" href="{{ url_for('espace_personnel.mon_suivi') }}">Ouvrir mon suivi →</a>
+            {% elif not suivi.periode.due %}<p class="home-reading">{% if suivi.manquantes %}Encore {{ suivi.manquantes }} note{% if suivi.manquantes != 1 %}s{% endif %} pour atteindre le minimum. {% else %}Le minimum de notes est atteint. {% endif %}Le repère de bilan est le {{ suivi.periode.fin.strftime('%d/%m/%Y') }}.</p><a class="home-text-link" href="{{ url_for('espace_personnel.mon_suivi') }}">Comprendre mon bilan →</a>
+            {% elif suivi.manquantes %}<p class="home-reading">Cette période est terminée avec moins de cinq notes. Aucun bilan n’est disponible pour le moment.</p><a class="home-text-link" href="{{ url_for('espace_personnel.mon_suivi') }}">Voir mon suivi →</a>
+            {% else %}<p class="home-reading">La période est terminée et le minimum de notes est atteint. Tu peux consulter la préparation dans Mon suivi.</p><a class="home-text-link" href="{{ url_for('espace_personnel.mon_suivi') }}">Ouvrir mon suivi →</a>{% endif %}
+        {% elif not droits_abonnement.bilan_journal_30j %}<p class="home-reading">Ton journal reste disponible. L’abonnement payant comprend aussi un bilan par période de 30 jours, à partir de cinq notes.</p><a class="home-text-link" href="{{ url_for('abonnement_client.mon_abonnement') }}">Voir mon abonnement →</a>
+        {% else %}<p class="home-reading">L’avancement de ton bilan est momentanément indisponible.</p><a class="home-text-link" href="{{ url_for('espace_personnel.mon_suivi') }}">Ouvrir mon suivi →</a>{% endif %}
+    </section>
+</div>

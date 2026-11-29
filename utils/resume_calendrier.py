@@ -18,6 +18,21 @@ def resume_du_jour(theme_json,date,tzid):
     fonds={cle(p) for p in contacts if p['lente']}
     rapides={cle(p) for p in contacts if not p['lente']}
     result=[{'nombre':len(fonds)+len(rapides)}]
+    if contacts:
+        # Un repère explicable : passage exact ce jour, puis plus petite orbe.
+        # Ce classement ne prétend pas mesurer l'importance dans la vie du membre.
+        def priorite(contact):
+            mouvement = contact['mouvements'][date]
+            return (not bool(mouvement.get('exacts')), mouvement['orbe'],
+                    contact['planete'], contact['point'], contact['aspect'])
+        contact = min(contacts, key=priorite)
+        mouvement = contact['mouvements'][date]
+        result[0]['contact'] = {
+            'libelle': f"{contact['planete']} {contact['aspect']} {contact['point']} natal",
+            'texte': (contact.get('lecture_courte') or {}).get('texte', ''),
+            'exact': bool(mouvement.get('exacts')),
+            'orbe': mouvement['orbe'],
+        }
     for event in data['events']:
         if not event['label'].startswith(('Nouvelle Lune','Pleine Lune')):continue
         if datetime.fromisoformat(event['date']).astimezone(ZoneInfo(tzid)).date().isoformat()==date:
