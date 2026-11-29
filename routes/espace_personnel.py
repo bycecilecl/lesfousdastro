@@ -2777,6 +2777,12 @@ def _route_outils_mails():
     return chemin == "/mon-espace/emails-cycle" or chemin.startswith("/mon-espace/emails-cycle/")
 
 
+@espace_personnel_bp.record_once
+def installer_suivi_visites(etat):
+    from utils.presence_espace import enregistrer_visite_espace
+    etat.app.after_request(enregistrer_visite_espace)
+
+
 @espace_personnel_bp.before_request
 def exiger_connexion_espace():
     """Protège toutes les pages privées sans recourir au sélecteur DEV."""

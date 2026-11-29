@@ -29,6 +29,7 @@ class UtilisateurEspace(db.Model):
     version_auth = Column(Integer, nullable=False, default=0, server_default="0")
     mot_de_passe_modifie_le = Column(DateTime(timezone=True), nullable=True)
     derniere_connexion_le = Column(DateTime(timezone=True), nullable=True)
+    derniere_visite_le = Column(DateTime(timezone=True), nullable=True)
     autoriser_journal_mails = Column(Boolean, nullable=False, default=False, server_default="0")
     journal_mails_choix_le = Column(DateTime(timezone=True), nullable=True)
     avatar_personnage = Column(String(20), nullable=True)

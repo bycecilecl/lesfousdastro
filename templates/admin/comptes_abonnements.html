@@ -29,7 +29,7 @@
     <div class="comptes-table-scroll" role="region" aria-label="Comptes enregistrés et abonnements" tabindex="0">
       <table class="comptes-table">
         <caption class="comptes-caption">Comptes classés du plus récent au plus ancien. Dates et heures de Paris.</caption>
-        <thead><tr><th scope="col">Compte</th><th scope="col">Formule enregistrée</th><th scope="col">Accès actuel</th><th scope="col">Statut de l’abonnement</th><th scope="col">Période</th><th scope="col" class="comptes-inscription">Inscription</th><th scope="col" class="comptes-connexion">Dernière connexion</th></tr></thead>
+        <thead><tr><th scope="col">Compte</th><th scope="col">Formule enregistrée</th><th scope="col">Accès actuel</th><th scope="col">Statut de l’abonnement</th><th scope="col">Période</th><th scope="col" class="comptes-inscription">Inscription</th><th scope="col" class="comptes-connexion">Dernier accès</th></tr></thead>
         <tbody>
         {% for compte in comptes %}
           <tr>
@@ -39,7 +39,7 @@
             <td>{{ 'Administrateur' if compte.administratrice else compte.etat }}</td>
             <td>{% if compte.debut %}<span>Du {{ utc(compte.debut).astimezone(paris).strftime('%d/%m/%Y à %H h %M') }}</span>{% endif %}{% if compte.fin %}<span>Au {{ utc(compte.fin).astimezone(paris).strftime('%d/%m/%Y à %H h %M') }}</span>{% elif compte.debut %}<span>Sans date de fin</span>{% else %}—{% endif %}</td>
             <td class="comptes-inscription">{{ utc(compte.creation).astimezone(paris).strftime('%d/%m/%Y') if compte.creation else '—' }}</td>
-            <td class="comptes-connexion">{% if compte.derniere_connexion %}<time datetime="{{ utc(compte.derniere_connexion).isoformat() }}"><span>{{ utc(compte.derniere_connexion).astimezone(paris).strftime('%d/%m/%Y') }}</span><small>{{ utc(compte.derniere_connexion).astimezone(paris).strftime('à %H h %M') }}</small></time>{% else %}<span>Non enregistrée</span>{% endif %}</td>
+            <td class="comptes-connexion">{% if compte.dernier_acces %}<time datetime="{{ utc(compte.dernier_acces).isoformat() }}"><span>{{ utc(compte.dernier_acces).astimezone(paris).strftime('%d/%m/%Y') }}</span><small>{{ utc(compte.dernier_acces).astimezone(paris).strftime('à %H h %M') }}</small></time>{% if not compte.derniere_visite %}<small>Identification</small>{% endif %}{% else %}<span>Non enregistré</span>{% endif %}</td>
           </tr>
         {% endfor %}
         </tbody>
@@ -53,7 +53,7 @@
       {% if page < pages %}<a href="{{ url_for('admin_beta.comptes', page=page+1, q=recherche, formule=filtre) }}">Suivants →</a>{% endif %}
     </nav>
     {% endif %}
-    <p class="essai-aide">La dernière connexion correspond à une authentification réussie. Les dates antérieures à la mise en place de ce suivi ne sont pas disponibles. Une session conservée ne change pas cette date.</p>
+    <p class="essai-aide">Le dernier accès comprend les visites de pages privées, même avec une session conservée. Ce suivi est actualisé au plus toutes les dix minutes ; les sondages automatiques ne comptent pas comme une visite. La mention « Identification » indique seulement la dernière saisie réussie des identifiants, quand aucune visite n’a encore été enregistrée. Les visites passées ne sont pas reconstituées.</p>
     <p class="essai-aide">50 comptes par page. Les invitations sans compte créé sont dans <a href="{{ url_for('admin_beta.index', _anchor='invitations') }}">Bêta-testeurs</a>.</p>
   </section>
 </main>
