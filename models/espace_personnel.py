@@ -706,6 +706,22 @@ class MessageSalonCommunaute(db.Model):
     date_creation = Column(DateTime(timezone=True), default=utcnow, nullable=False, index=True)
 
 
+class ReactionCommunaute(db.Model):
+    """Une réaction par membre et par commentaire ou message du groupe."""
+    __tablename__ = "reactions_communaute"
+    __table_args__ = (
+        UniqueConstraint("nature", "contenu_id", "utilisateur_id", name="uq_reaction_communaute_membre"),
+        CheckConstraint("nature IN ('commentaire', 'message')", name="ck_reaction_communaute_nature"),
+        CheckConstraint("reaction IN ('like', 'coeur', 'rire', 'etoiles')", name="ck_reaction_communaute_choix"),
+    )
+    id = Column(Integer, primary_key=True)
+    nature = Column(String(20), nullable=False)
+    contenu_id = Column(Integer, nullable=False)
+    utilisateur_id = Column(Integer, nullable=False)
+    reaction = Column(String(20), nullable=False)
+    date_creation = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
 class SignalementCommunaute(db.Model):
     """Signalement privé, avec copie du seul contenu déjà partagé dans le groupe."""
     __tablename__ = "signalements_communaute"

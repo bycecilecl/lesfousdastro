@@ -6,19 +6,25 @@ from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
-from sqlalchemy import func, inspect, select
+from sqlalchemy import case, func, inspect, select
 from sqlalchemy.exc import IntegrityError
 
 from extensions import db
 from models.espace_personnel import (AbonnementEspace, CommentaireCommunaute, EntreeJournal,
     MessageSalonCommunaute, ProfilCommunaute, PublicationCommunaute,
-    SignalementCommunaute, UtilisateurEspace)
+    ReactionCommunaute, SignalementCommunaute, UtilisateurEspace)
 from utils.acces_abonnement import acces_beta_actif
 from utils.auth_espace import administratrice_connectee, autoriser_tentative, utilisateur_connecte, verifier_csrf_espace
 from utils.avatars_espace import AVATARS_ESPACE
 
 communaute_bp = Blueprint("communaute", __name__, url_prefix="/mon-espace/communaute")
 GROUPE = "beta_dec2026"
+REACTIONS = (
+    {"cle": "like", "emoji": "👍", "libelle": "J’aime"},
+    {"cle": "coeur", "emoji": "❤️", "libelle": "J’adore"},
+    {"cle": "rire", "emoji": "😂", "libelle": "Ça me fait rire"},
+    {"cle": "etoiles", "emoji": "✨", "libelle": "Ça m’inspire"},
+)
 MOTIFS_SIGNALEMENT = {
     "respect": "Propos blessants, insultes ou harcèlement",
     "interpretation": "Conseil ou interprétation personnelle non demandée",
@@ -110,6 +116,25 @@ def _signalements_prets():
     return inspect(db.session.get_bind(mapper=SignalementCommunaute)).has_table("signalements_communaute")
 
 
+def _reactions_pretes():
+    return inspect(db.session.get_bind(mapper=ReactionCommunaute)).has_table("reactions_communaute")
+
+
+def _reactions(nature, ids):
+    """Compteurs groupés et choix personnel ; aucune identité d’un autre membre."""
+    if not ids:
+        return {}
+    lignes = db.session.execute(select(
+        ReactionCommunaute.contenu_id, ReactionCommunaute.reaction, func.count(),
+        func.max(case((ReactionCommunaute.utilisateur_id == utilisateur_connecte().id, 1), else_=0)),
+    ).where(ReactionCommunaute.nature == nature, ReactionCommunaute.contenu_id.in_(ids))
+        .group_by(ReactionCommunaute.contenu_id, ReactionCommunaute.reaction)).all()
+    comptes = {(id, cle): (nombre, bool(mienne)) for id, cle, nombre, mienne in lignes}
+    return {id: [{**choix, "nombre": comptes.get((id, choix["cle"]), (0, False))[0],
+                  "selectionnee": comptes.get((id, choix["cle"]), (0, False))[1]}
+                 for choix in REACTIONS] for id in ids}
+
+
 def _publication(id):
     return PublicationCommunaute.query.filter_by(id=id, groupe=GROUPE, retiree=False).first_or_404()
 
@@ -130,6 +155,8 @@ def _nonce():
 
 def _limiter(action, maximum):
     if not autoriser_tentative("communaute_"+action, str(utilisateur_connecte().id), maximum=maximum, secondes=60):
+        if action == "reaction":
+            raise ValueError("Tu as réagi plusieurs fois à la suite. Attends une minute avant de continuer.")
         if action == "signalement":
             raise ValueError("Tu as enregistré plusieurs signalements à la suite. Attends une minute avant de continuer.")
         raise ValueError("Tu as publié plusieurs messages à la suite. Attends une minute avant de continuer.")
@@ -253,6 +280,7 @@ def fiche(publication_id):
             flash(str(erreur), "error")
     commentaires = CommentaireCommunaute.query.filter_by(publication_id=publication.id, retire=False).order_by(CommentaireCommunaute.date_creation).all()
     return _rendre("fiche.html", publication=publication, commentaires=commentaires,
+        reactions=_reactions("commentaire", [c.id for c in commentaires]) if _reactions_pretes() else {},
         identites=_identites({publication.utilisateur_id}|{c.utilisateur_id for c in commentaires}))
 
 
@@ -284,7 +312,7 @@ def _messages():
         MessageSalonCommunaute.id.desc()).limit(80).all()))
 
 
-def _message_json(message, identites, moi_id, moderatrice, signalements_prets=False):
+def _message_json(message, identites, moi_id, moderatrice, signalements_prets=False, reactions=None, peut_reagir=False):
     auteur = identites.get(message.utilisateur_id, {"pseudo": "Membre", "couleur": 0})
     avatar = AVATARS_ESPACE.get(auteur.get("avatar"))
     moi = moi_id == message.utilisateur_id
@@ -292,6 +320,8 @@ def _message_json(message, identites, moi_id, moderatrice, signalements_prets=Fa
         "avatar": url_for("static", filename=avatar["fichier"]) if avatar else None,
         "couleur": auteur["couleur"], "creatrice": auteur.get("creatrice", False), "moi": moi,
         "date": _utc(message.date_creation).isoformat(),
+        "reactions": reactions or [],
+        "reagir": url_for("communaute.reagir", nature="message", id=message.id) if peut_reagir else None,
         "retirer": url_for("communaute.retirer", nature="message", id=message.id) if moi or moderatrice else None,
         "signaler": url_for("communaute.signaler", nature="message", id=message.id) if signalements_prets else None}
 
@@ -321,7 +351,53 @@ def messages():
         return redirect(url_for("communaute.salon"))
     moi_id, moderatrice = utilisateur_connecte().id, administratrice_connectee()
     signalements_prets = _signalements_prets()
-    return jsonify(messages=[_message_json(m, identites, moi_id, moderatrice, signalements_prets) for m in derniers], nonce=uuid4().hex)
+    reactions = _reactions("message", [m.id for m in derniers]) if _reactions_pretes() else {}
+    peut_reagir = bool(reactions) and _profil() is not None
+    return jsonify(messages=[_message_json(m, identites, moi_id, moderatrice, signalements_prets,
+        reactions.get(m.id), peut_reagir) for m in derniers], nonce=uuid4().hex)
+
+
+@communaute_bp.route("/reagir/<nature>/<int:id>", methods=["POST"])
+def reagir(nature, id):
+    if nature not in {"commentaire", "message"}:
+        abort(404)
+    objet = _contenu_du_groupe(nature, id)
+    if not _reactions_pretes():
+        if _json():
+            return jsonify(error="Les réactions sont en cours de préparation."), 503
+        abort(503)
+    if not _profil():
+        if _json():
+            return jsonify(error="Choisis ton pseudo avant de réagir."), 409
+        return redirect(_url_pseudo())
+    try:
+        choix = request.form.get("reaction")
+        if choix not in {"", *(r["cle"] for r in REACTIONS)}:
+            raise ValueError("Choisis une des réactions proposées.")
+        _limiter("reaction", 60)
+        ligne = ReactionCommunaute.query.filter_by(nature=nature, contenu_id=id,
+            utilisateur_id=utilisateur_connecte().id).first()
+        # Le client envoie le choix voulu (vide = retrait), pas une bascule :
+        # renvoyer la même demande ne doit pas inverser une réaction.
+        if not choix:
+            if ligne is not None:
+                db.session.delete(ligne)
+        elif ligne is None:
+            db.session.add(ReactionCommunaute(nature=nature, contenu_id=id,
+                utilisateur_id=utilisateur_connecte().id, reaction=choix))
+        else:
+            ligne.reaction = choix
+        db.session.commit()
+    except (ValueError, IntegrityError) as erreur:
+        db.session.rollback()
+        message = str(erreur) if isinstance(erreur, ValueError) else "Ta réaction a changé dans une autre fenêtre. Recharge avant de réessayer."
+        if _json():
+            return jsonify(error=message), 409 if isinstance(erreur, IntegrityError) else 400
+        flash(message, "error")
+        return redirect(_source_contenu(nature, objet))
+    if _json():
+        return jsonify(reactions=_reactions(nature, [id])[id])
+    return redirect(_source_contenu(nature, objet))
 
 
 def _contenu_du_groupe(nature, id, *, inclure_retires=False):

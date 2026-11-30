@@ -1,0 +1,20 @@
+{% macro boutons_reactions(nature, id, choix) -%}
+{% if choix %}
+<div class="comm-reactions" data-reactions role="group" aria-label="Réactions au commentaire">
+  {% for reaction in choix %}
+  {% if mon_profil %}
+  <form method="post" action="{{ url_for('communaute.reagir', nature=nature, id=id) }}" data-reaction-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_espace() }}">
+    <input type="hidden" name="reaction" value="{{ '' if reaction.selectionnee else reaction.cle }}">
+    <button class="comm-reaction" type="submit" data-reaction="{{ reaction.cle }}" aria-pressed="{{ 'true' if reaction.selectionnee else 'false' }}" aria-label="{{ reaction.libelle }} : {{ reaction.nombre }}" title="{{ reaction.libelle }} — reclique pour retirer ta réaction">
+      <span aria-hidden="true">{{ reaction.emoji }}</span> <span data-reaction-count aria-hidden="true"{% if not reaction.nombre %} hidden{% endif %}>{{ reaction.nombre }}</span>
+    </button>
+  </form>
+  {% else %}
+  <span class="comm-reaction" role="img" aria-label="{{ reaction.libelle }} : {{ reaction.nombre }}"><span aria-hidden="true">{{ reaction.emoji }}</span><span aria-hidden="true"{% if not reaction.nombre %} hidden{% endif %}>{{ reaction.nombre }}</span></span>
+  {% endif %}
+  {% endfor %}
+  <span class="comm-reaction-status" data-reaction-status role="status"></span>
+</div>
+{% endif %}
+{%- endmacro %}
