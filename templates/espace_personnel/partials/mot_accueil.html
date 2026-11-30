@@ -1,0 +1,12 @@
+{% if mot_accueil %}
+<section class="home-editorial" aria-labelledby="{{ 'home-editorial-title' if mot_accueil.titre else 'home-editorial-label' }}">
+    <div class="home-editorial-top"><p class="home-editorial-kicker" id="home-editorial-label">Le mot de Cécile</p>{% if outils_mails_admin %}<a class="home-editorial-admin" href="{{ url_for('communaute.administrer_accueil', mot_id=mot_accueil.id) }}">Modifier mon mot</a>{% endif %}</div>
+    {% if mot_accueil.titre %}<h2 id="home-editorial-title">{{ mot_accueil.titre }}</h2>{% endif %}
+    <p class="home-editorial-text">{{ mot_accueil.texte }}</p>
+    {% if mot_accueil.url_lien %}<a class="home-editorial-link" href="{{ mot_accueil.url_lien }}">{{ mot_accueil.libelle_lien }} <span aria-hidden="true">↗</span></a>{% endif %}
+    <p class="home-editorial-meta">Cécile · {{ (mot_accueil.date_publication or mot_accueil.date_creation).strftime('%d/%m/%Y') }}</p>
+    <div class="editorial-actions"><a href="{{ url_for('communaute.salon', mot=mot_accueil.id, _anchor='comm-message') }}">En parler dans le tchat →</a><a href="{{ url_for('communaute.mots_accueil') }}">Les mots précédents →</a></div>
+</section>
+{% elif outils_mails_admin %}
+<aside class="home-editorial-empty"><p>Un petit mot pour tes abonnés ?</p><a href="{{ url_for('communaute.administrer_accueil') }}">Écrire mon mot d’accueil →</a></aside>
+{% endif %}

@@ -56,6 +56,8 @@ NOUVELLES_TABLES = (
     'messages_salon_communaute',
     'signalements_communaute',
     'reactions_communaute',
+    'ressources_communaute',
+    'mots_accueil',
 )
 INDEX = {
     "uq_espace_administratrice_unique": (
@@ -144,6 +146,8 @@ def main():
                 MessageSalonCommunaute,
                 SignalementCommunaute,
                 ReactionCommunaute,
+                RessourceCommunaute,
+                MotAccueil,
             )
             modeles = {m.__tablename__: m.__table__ for m in (
                 NotificationAdminLue,
@@ -163,6 +167,8 @@ def main():
                 MessageSalonCommunaute,
                 SignalementCommunaute,
                 ReactionCommunaute,
+                RessourceCommunaute,
+                MotAccueil,
             )}
             for table in tables:
                 modeles[table].create(bind=connexion, checkfirst=True)

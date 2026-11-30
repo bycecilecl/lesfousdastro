@@ -1,0 +1,21 @@
+{% extends 'communaute/base.html' %}
+{% block communaute_content %}
+<div class="comm-section-heading"><div><p class="comm-kicker">LE FIL DE NOS RENDEZ-VOUS</p><h2>Les mots de Cécile</h2><p>Les petits mots, les nouvelles et les repères du ciel, à relire quand tu veux.</p></div>{% if moderatrice and stockage %}<a class="comm-button" href="{{ url_for('communaute.administrer_accueil') }}">+ Écrire un nouveau mot</a>{% endif %}</div>
+{% if not stockage %}<div class="comm-card"><p>Les archives sont en cours de préparation.</p></div>{% else %}
+<div class="editorial-archives">
+{% for mot in mots %}
+<article class="home-editorial" id="mot-{{ mot.id }}">
+<p class="home-editorial-kicker">Le mot de Cécile · {% if mot.date_publication %}{{ mot.date_publication.strftime('%d/%m/%Y') }}{% else %}{{ mot.date_creation.strftime('%d/%m/%Y') }}{% endif %}{% if not mot.publie %} · {{ 'MASQUÉ' if mot.date_publication else 'BROUILLON' }}{% endif %}</p>
+{% if mot.titre %}<h3>{{ mot.titre }}</h3>{% endif %}
+<p class="home-editorial-text">{{ mot.texte }}</p>
+{% if mot.url_lien %}<a class="home-editorial-link" href="{{ mot.url_lien }}">{{ mot.libelle_lien }} ↗</a>{% endif %}
+<div class="editorial-actions">
+{% if mot.publie %}<a href="{{ url_for('communaute.salon', mot=mot.id, _anchor='comm-message') }}">En parler dans le tchat →</a>{% endif %}
+<a href="{{ url_for('communaute.lire_mot_accueil', mot_id=mot.id) }}">Lien vers ce mot</a>
+{% if moderatrice %}<a href="{{ url_for('communaute.administrer_accueil', mot_id=mot.id) }}">Modifier</a>{% endif %}
+</div>
+</article>
+{% else %}<div class="comm-card"><p>Le premier mot de Cécile apparaîtra ici.</p></div>{% endfor %}
+</div>{% endif %}
+{% if page>1 or suite %}<nav class="comm-pagination" aria-label="Pages des mots de Cécile">{% if page>1 %}<a href="{{ url_for('communaute.mots_accueil', page=page-1) }}">← Plus récents</a>{% endif %}{% if suite %}<a href="{{ url_for('communaute.mots_accueil', page=page+1) }}">Plus anciens →</a>{% endif %}</nav>{% endif %}
+{% endblock %}

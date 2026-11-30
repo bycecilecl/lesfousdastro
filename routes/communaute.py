@@ -5,14 +5,15 @@ import re
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
-from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for
 from sqlalchemy import case, func, inspect, select
 from sqlalchemy.exc import IntegrityError
 
 from extensions import db
 from models.espace_personnel import (AbonnementEspace, CommentaireCommunaute, EntreeJournal,
     MessageSalonCommunaute, ProfilCommunaute, PublicationCommunaute,
-    ReactionCommunaute, SignalementCommunaute, UtilisateurEspace)
+    ReactionCommunaute, SignalementCommunaute, UtilisateurEspace, RessourceCommunaute, MotAccueil)
+from utils.contenus_communaute import stockage_pret, valider_lien, valider_lien_drive
 from utils.acces_abonnement import acces_beta_actif
 from utils.auth_espace import administratrice_connectee, autoriser_tentative, utilisateur_connecte, verifier_csrf_espace
 from utils.avatars_espace import AVATARS_ESPACE
@@ -74,11 +75,170 @@ def proteger():
 def prive(reponse):
     reponse.headers["Cache-Control"] = "private, no-store"
     reponse.headers["X-Robots-Tag"] = "noindex, nofollow"
+    reponse.headers["X-Content-Type-Options"] = "nosniff"
     return reponse
 
 
 def _profil():
     return db.session.get(ProfilCommunaute, utilisateur_connecte().id)
+
+
+def _administrer():
+    if not administratrice_connectee():
+        abort(404)
+
+
+def _ressource(identifiant):
+    if not stockage_pret(RessourceCommunaute):
+        abort(503)
+    requete = RessourceCommunaute.query.filter_by(id=str(identifiant), groupe=GROUPE)
+    if not administratrice_connectee():
+        requete = requete.filter_by(publiee=True)
+    return requete.first_or_404()
+
+
+@communaute_bp.route("/ressources")
+def ressources():
+    pret = stockage_pret(RessourceCommunaute)
+    page = max(1, min(10000, request.args.get("page", 1, type=int)))
+    lignes = []
+    if pret:
+        requete = RessourceCommunaute.query.filter_by(groupe=GROUPE)
+        if not administratrice_connectee():
+            requete = requete.filter_by(publiee=True)
+        lignes = requete.order_by(RessourceCommunaute.date_creation.desc(), RessourceCommunaute.id.desc()).offset((page-1)*24).limit(25).all()
+    return _rendre("ressources.html", ressources=lignes[:24], page=page, suite=len(lignes)>24, stockage=pret)
+
+
+@communaute_bp.route("/ressources/ajouter", methods=["GET", "POST"])
+def ajouter_ressource():
+    _administrer()
+    if not stockage_pret(RessourceCommunaute):
+        abort(503)
+    if request.method == "POST":
+        try:
+            titre, description = _texte("titre", 1, 140), _texte("description", 0, 2500)
+            url_drive = valider_lien_drive(request.form.get("url_drive", ""))
+            ressource = RessourceCommunaute(id=str(uuid4()), groupe=GROUPE,
+                auteur_id=utilisateur_connecte().id, titre=titre, description=description,
+                publiee=request.form.get("publiee") == "oui", url_drive=url_drive)
+            db.session.add(ressource)
+            db.session.commit()
+        except ValueError as erreur:
+            db.session.rollback()
+            flash(str(erreur), "error")
+        except Exception:
+            db.session.rollback()
+            flash("La ressource n’a pas pu être enregistrée. Réessaie depuis cette page.", "error")
+        else:
+            flash("Ta ressource est publiée." if ressource.publiee else "Ta ressource est conservée en brouillon.", "success")
+            return redirect(url_for("communaute.ressources"))
+    return _rendre("ressource_formulaire.html", ressource=None)
+
+
+@communaute_bp.route("/ressources/<uuid:ressource_id>/modifier", methods=["GET", "POST"])
+def modifier_ressource(ressource_id):
+    _administrer()
+    ressource = _ressource(ressource_id)
+    if request.method == "POST":
+        try:
+            titre, description = _texte("titre", 1, 140), _texte("description", 0, 2500)
+            url_drive = valider_lien_drive(request.form.get("url_drive", ""))
+            ressource.titre, ressource.description = titre, description
+            ressource.publiee = request.form.get("publiee") == "oui"
+            ressource.url_drive = url_drive
+            db.session.commit()
+        except ValueError as erreur:
+            db.session.rollback()
+            flash(str(erreur), "error")
+        except Exception:
+            db.session.rollback()
+            flash("La modification n’a pas pu être enregistrée. La version précédente est conservée.", "error")
+        else:
+            flash("Ta ressource est mise à jour.", "success")
+            return redirect(url_for("communaute.ressources"))
+    return _rendre("ressource_formulaire.html", ressource=ressource)
+
+
+@communaute_bp.route("/ressources/<uuid:ressource_id>/retirer", methods=["POST"])
+def retirer_ressource(ressource_id):
+    _administrer()
+    ressource = _ressource(ressource_id)
+    ressource.publiee = False
+    db.session.commit()
+    flash("Ta ressource est retirée de la bibliothèque. Tu peux la republier depuis Modifier.", "success")
+    return redirect(url_for("communaute.ressources"))
+
+
+def _mot(identifiant):
+    if not stockage_pret(MotAccueil):
+        abort(503)
+    requete = MotAccueil.query.filter_by(id=str(identifiant))
+    if not administratrice_connectee():
+        requete = requete.filter_by(publie=True)
+    return requete.first_or_404()
+
+
+@communaute_bp.route("/mots-de-cecile")
+def mots_accueil():
+    pret = stockage_pret(MotAccueil)
+    page = max(1, min(10000, request.args.get("page", 1, type=int)))
+    lignes = []
+    if pret:
+        requete = MotAccueil.query
+        if not administratrice_connectee():
+            requete = requete.filter_by(publie=True)
+        lignes = requete.order_by(MotAccueil.date_publication.desc().nullslast(),
+            MotAccueil.date_creation.desc(), MotAccueil.id.desc()).offset((page-1)*12).limit(13).all()
+    mots = lignes[:12]
+    return _rendre("mots_accueil.html", mots=mots, page=page, suite=len(lignes)>12, stockage=pret)
+
+
+@communaute_bp.route("/mots-de-cecile/<uuid:mot_id>")
+def lire_mot_accueil(mot_id):
+    mot = _mot(mot_id)
+    return _rendre("mots_accueil.html", mots=[mot], page=1, suite=False, stockage=True)
+
+
+@communaute_bp.route("/mot-accueil", methods=["GET", "POST"])
+@communaute_bp.route("/mot-accueil/<uuid:mot_id>/modifier", methods=["GET", "POST"])
+def administrer_accueil(mot_id=None):
+    _administrer()
+    if not stockage_pret(MotAccueil):
+        abort(503)
+    mot = _mot(mot_id) if mot_id else None
+    if request.method == "POST":
+        if request.form.get("action") == "retirer":
+            if mot is None:
+                abort(404)
+            mot.publie = False
+            db.session.commit()
+            flash("Le mot est masqué pour les abonnés. Son texte reste conservé.", "success")
+            return redirect(url_for("communaute.administrer_accueil", mot_id=mot.id))
+        try:
+            titre, texte = _texte("titre", 0, 140), _texte("texte", 1, 4000)
+            url, libelle = valider_lien(request.form.get("url_lien", ""), request.form.get("libelle_lien", ""))
+            publier = request.form.get("publie") == "oui"
+            if mot is None:
+                mot = MotAccueil(id=str(uuid4()), auteur_id=utilisateur_connecte().id)
+                db.session.add(mot)
+            mot.titre, mot.texte, mot.url_lien, mot.libelle_lien, mot.publie = titre, texte, url, libelle, publier
+            maintenant = datetime.now(timezone.utc)
+            if publier and mot.date_publication is None:
+                mot.date_publication = maintenant
+            mot.date_modification = maintenant
+            db.session.commit()
+        except ValueError as erreur:
+            db.session.rollback()
+            flash(str(erreur), "error")
+        except Exception:
+            db.session.rollback()
+            flash("Ton mot n’a pas pu être enregistré. Les mots précédents restent conservés.", "error")
+        else:
+            flash("Ton mot est publié. Le plus récent apparaît sur l’accueil, les autres restent dans les archives."
+                  if publier else "Ton mot est enregistré sans être visible des abonnés.", "success")
+            return redirect(url_for("communaute.administrer_accueil", mot_id=mot.id))
+    return _rendre("mot_accueil.html", mot=mot)
 
 
 @communaute_bp.app_template_global()
@@ -328,7 +488,23 @@ def _message_json(message, identites, moi_id, moderatrice, signalements_prets=Fa
 
 @communaute_bp.route("/salon")
 def salon():
-    return _rendre("salon.html")
+    utilisateur_id = utilisateur_connecte().id
+    identifiant = request.args.get("mot")
+    if identifiant is None:
+        attente = session.pop("mot_accueil_pour_salon", None)
+        if isinstance(attente, dict) and attente.get("utilisateur_id") == utilisateur_id:
+            identifiant = attente.get("mot_id")
+    mot = _mot(identifiant) if identifiant else None
+    if mot is not None and not mot.publie:
+        abort(404)
+    texte_prepare = ""
+    if mot is not None:
+        if not _profil():
+            session["mot_accueil_pour_salon"] = {"utilisateur_id": utilisateur_id, "mot_id": mot.id}
+        date = _utc(mot.date_publication or mot.date_creation).astimezone(ZoneInfo("Europe/Paris")).strftime("%d/%m/%Y")
+        texte_prepare = f"[A propos du mot de Cécile du {date}]\n\n"
+    return _rendre("salon.html", mot_conversation=mot, texte_prepare=texte_prepare)
+
 
 
 @communaute_bp.route("/salon/messages", methods=["GET", "POST"])

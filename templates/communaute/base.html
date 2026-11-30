@@ -6,9 +6,16 @@ body{background:linear-gradient(135deg,#1f628e,#00a8a8,#c0f0f7);font-family:'Seg
 {% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static',filename='communaute.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='contenus-communaute.css',v='20261130') }}">
 {% include 'espace_personnel/_navigation.html' %}
 <main class="comm-shell" data-communaute>
 <header class="comm-header"><p class="comm-kicker">ENTRE FOUS D’ASTRO</p><h1>Communauté</h1><p>Nos déclics, nos questions et les petits pas qu’on a envie de partager.</p>{% if request.endpoint != 'communaute.mon_profil' %}<a class="comm-profile-access" href="{{ url_for('espace_personnel.profil', _anchor='pseudo-communaute') }}">{{ 'Mon pseudo dans Mon profil' if mon_profil else 'Choisir mon pseudo dans Mon profil' }}</a>{% endif %}</header>
+<nav class="comm-editorial-tabs" aria-label="Espaces de la communauté">
+<a href="{{ url_for('communaute.index') }}" {% if request.endpoint in ['communaute.index','communaute.fiche','communaute.publier','communaute.modifier'] %}aria-current="page"{% endif %}>Nos partages</a>
+<a href="{{ url_for('communaute.salon') }}" {% if request.endpoint == 'communaute.salon' %}aria-current="page"{% endif %}>Le tchat</a>
+<a href="{{ url_for('communaute.ressources') }}" {% if request.endpoint in ['communaute.ressources','communaute.ajouter_ressource','communaute.modifier_ressource'] %}aria-current="page"{% endif %}>Les ressources</a>
+<a href="{{ url_for('communaute.mots_accueil') }}" {% if request.endpoint in ['communaute.mots_accueil','communaute.lire_mot_accueil','communaute.administrer_accueil'] %}aria-current="page"{% endif %}>Les mots de Cécile</a>
+</nav>
 {% include 'communaute/_charte.html' %}
 {% with messages=get_flashed_messages(with_categories=true) %}{% for categorie,message in messages %}<p class="comm-flash {{ categorie }}" role="status">{{ message }}</p>{% endfor %}{% endwith %}
 {% block communaute_content %}{% endblock %}

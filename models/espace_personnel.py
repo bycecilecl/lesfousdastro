@@ -661,6 +661,35 @@ class MailEvenementAbonne(db.Model):
     date_modification = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
 
+class RessourceCommunaute(db.Model):
+    """Lien Drive publié par Cécile ; le document reste hébergé chez Google."""
+    __tablename__ = "ressources_communaute"
+    id = Column(String(36), primary_key=True)
+    groupe = Column(String(40), nullable=False, index=True)
+    auteur_id = Column(Integer, nullable=False)
+    titre = Column(String(140), nullable=False)
+    description = Column(Text, nullable=False)
+    url_drive = Column(String(1000), nullable=False)
+    publiee = Column(Boolean, nullable=False, default=False, index=True)
+    date_creation = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    date_modification = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class MotAccueil(db.Model):
+    """Mot éditorial de Cécile affiché sur l'accueil des abonnés actifs."""
+    __tablename__ = "mots_accueil"
+    id = Column(String(36), primary_key=True)
+    auteur_id = Column(Integer, nullable=False)
+    titre = Column(String(140), nullable=False)
+    texte = Column(Text, nullable=False)
+    url_lien = Column(String(1000))
+    libelle_lien = Column(String(100))
+    publie = Column(Boolean, nullable=False, default=False, index=True)
+    date_publication = Column(DateTime(timezone=True), index=True)
+    date_creation = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    date_modification = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+
 class ProfilCommunaute(db.Model):
     __tablename__ = "profils_communaute"
     utilisateur_id = Column(Integer, primary_key=True)

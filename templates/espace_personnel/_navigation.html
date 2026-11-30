@@ -17,7 +17,10 @@
   'abonnement_client.revolution_solaire_pack': 'abonnement_client.mon_abonnement',
   'communaute.fiche': 'communaute.index',
   'communaute.publier': 'communaute.index',
-  'communaute.modifier': 'communaute.index'
+  'communaute.modifier': 'communaute.index',
+  'communaute.ajouter_ressource': 'communaute.ressources',
+  'communaute.modifier_ressource': 'communaute.ressources',
+  'communaute.lire_mot_accueil': 'communaute.mots_accueil'
 } %}
 {% set rubrique = rubriques_detail.get(rubrique, rubrique) %}
 <details class="espace-navigation" open>
@@ -48,7 +51,9 @@
       <p class="espace-navigation-label">Communauté</p>
       {% for endpoint, libelle in [
         ('communaute.index', 'Nos partages'),
-        ('communaute.salon', 'Le tchat')
+        ('communaute.salon', 'Le tchat'),
+        ('communaute.ressources', 'Les ressources'),
+        ('communaute.mots_accueil', 'Les mots de Cécile')
       ] %}
       <a class="espace-navigation-link{% if rubrique == endpoint %} is-current{% endif %}" href="{{ url_for(endpoint) }}"{% if rubrique == endpoint %} aria-current="page"{% endif %}>{{ libelle }}</a>
       {% endfor %}
@@ -62,6 +67,7 @@
     {% if outils_mails_admin %}
     <div class="espace-navigation-group">
       <p class="espace-navigation-label">Administration</p>
+      <a class="espace-navigation-link{% if rubrique == 'communaute.administrer_accueil' %} is-current{% endif %}" href="{{ url_for('communaute.administrer_accueil') }}"{% if rubrique == 'communaute.administrer_accueil' %} aria-current="page"{% endif %}>Mon mot d’accueil</a>
       <a class="espace-navigation-link{% if rubrique == 'admin_beta.comptes' %} is-current{% endif %}" href="{{ url_for('admin_beta.comptes') }}"{% if rubrique == 'admin_beta.comptes' %} aria-current="page"{% endif %}>Comptes et abonnements</a>
       <a class="espace-navigation-link{% if request.blueprint == 'admin_beta' and rubrique != 'admin_beta.comptes' %} is-current{% endif %}" href="{{ url_for('admin_beta.index') }}">Bêta-testeurs</a>
       <a class="espace-navigation-link{% if request.blueprint == 'admin_envois_automatiques' %} is-current{% endif %}" href="{{ url_for('admin_envois_automatiques.index') }}">Envois automatiques</a>

@@ -384,6 +384,8 @@ def accueil():
     abonnement = AbonnementEspace.query.filter_by(utilisateur_id=utilisateur.id).first()
     droits_abonnement = acces_abonnement(abonnement)
     from utils.accueil_espace import reperes_accueil
+    from utils.contenus_communaute import mot_accueil_visible
+    mot_accueil = mot_accueil_visible(droits_abonnement, administratrice=administratrice_connectee())
     immediat = reperes_accueil(utilisateur, profil_astral, droits_abonnement)
     entrees = (
         EntreeJournal.query.filter_by(utilisateur_id=utilisateur.id)
@@ -452,6 +454,7 @@ def accueil():
         profil=profil_astral,
         droits_abonnement=droits_abonnement,
         immediat=immediat,
+        mot_accueil=mot_accueil,
         entrees=entrees,
         analyses=analyses,
         nb_mecanismes_en_cours=nb_mecanismes_en_cours,

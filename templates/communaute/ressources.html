@@ -1,0 +1,16 @@
+{% extends 'communaute/base.html' %}
+{% block communaute_content %}
+<div class="comm-section-heading"><div><p class="comm-kicker">LA BIBLIOTHÈQUE DU GROUPE</p><h2>Les ressources</h2><p>Lexique astro, fiches et documents partagés par Cécile, à retrouver quand tu en as besoin.</p></div>{% if moderatrice and stockage %}<a class="comm-button" href="{{ url_for('communaute.ajouter_ressource') }}">+ Ajouter une ressource</a>{% endif %}</div>
+{% if not stockage %}<div class="comm-card"><p>La bibliothèque est en cours de préparation.</p></div>
+{% else %}<div class="comm-grid">
+{% for ressource in ressources %}
+<article class="comm-card comm-resource"><p class="comm-kicker">GOOGLE DRIVE{% if not ressource.publiee %} · BROUILLON{% endif %}</p><h3>{{ ressource.titre }}</h3>
+{% if ressource.description %}<p class="comm-resource-description">{{ ressource.description }}</p>{% endif %}
+<p class="comm-resource-meta">{{ ressource.date_creation.strftime('%d/%m/%Y') }}</p>
+<a class="comm-button" href="{{ ressource.url_drive }}" target="_blank" rel="noopener noreferrer">Ouvrir sur Google Drive <span aria-hidden="true">↗</span></a>
+{% if moderatrice %}<div class="comm-resource-admin"><a href="{{ url_for('communaute.modifier_ressource', ressource_id=ressource.id) }}">Modifier</a>{% if ressource.publiee %}<form method="post" action="{{ url_for('communaute.retirer_ressource', ressource_id=ressource.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_espace() }}"><button type="submit" class="comm-text-button">Retirer de la bibliothèque</button></form>{% endif %}</div>{% endif %}
+</article>
+{% else %}<div class="comm-card comm-empty"><span class="comm-empty-star" aria-hidden="true">📚</span><h3>Les ressources arrivent ici</h3><p>{% if moderatrice %}Ajoute ton lexique astro ou une première fiche pour les abonnés.{% else %}Cécile déposera ici les documents à consulter et à garder sous la main.{% endif %}</p></div>{% endfor %}
+</div>{% endif %}
+{% if page>1 or suite %}<nav class="comm-pagination" aria-label="Pages des ressources">{% if page>1 %}<a href="{{ url_for('communaute.ressources', page=page-1) }}">← Précédentes</a>{% endif %}{% if suite %}<a href="{{ url_for('communaute.ressources', page=page+1) }}">Suivantes →</a>{% endif %}</nav>{% endif %}
+{% endblock %}

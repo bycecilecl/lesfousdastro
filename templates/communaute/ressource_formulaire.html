@@ -1,0 +1,16 @@
+{% extends 'communaute/base.html' %}
+{% block communaute_content %}
+<section class="comm-card comm-editorial-form">
+<a href="{{ url_for('communaute.ressources') }}">← Les ressources</a><h2>{{ 'Modifier la ressource' if ressource else 'Ajouter une ressource' }}</h2>
+<form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_espace() }}">
+<label for="ressource-titre">Titre</label><input id="ressource-titre" name="titre" maxlength="140" required value="{{ request.form.get('titre', ressource.titre if ressource else '') }}" placeholder="Par exemple : Le lexique astro">
+<label for="ressource-description">Présentation — facultatif</label><textarea id="ressource-description" name="description" maxlength="2500" rows="4" placeholder="Quelques mots pour expliquer ce qu’on trouve dans ce document.">{{ request.form.get('description', ressource.description if ressource else '') }}</textarea>
+<label for="ressource-drive">Lien Google Drive</label>
+<input id="ressource-drive" type="url" name="url_drive" maxlength="1000" required value="{{ request.form.get('url_drive', ressource.url_drive if ressource else '') }}" placeholder="https://drive.google.com/file/d/…/view" aria-describedby="ressource-drive-aide">
+<p id="ressource-drive-aide" class="comm-resource-meta">Dans Drive, clique sur « Partager », choisis les personnes autorisées à consulter le document, puis copie son lien ici. Les abonnés l’ouvriront directement sur Google Drive. Si l’accès est limité, pense à autoriser leurs adresses Google.</p>
+{% set visible = request.form.get('publiee') == 'oui' if request.method == 'POST' else (ressource.publiee if ressource else true) %}
+<label class="comm-editorial-check"><input type="checkbox" name="publiee" value="oui" {% if visible %}checked{% endif %}>Visible dans la bibliothèque des abonnés</label>
+<button class="comm-button" type="submit">Enregistrer la ressource</button>
+</form></section>
+{% endblock %}

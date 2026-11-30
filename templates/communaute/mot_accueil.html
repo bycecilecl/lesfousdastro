@@ -1,0 +1,18 @@
+{% extends 'communaute/base.html' %}
+{% block communaute_content %}
+<section class="comm-card comm-editorial-form"><p class="comm-kicker">TON RENDEZ-VOUS AVEC LES ABONNÉS</p><h2>{{ 'Modifier ce mot' if mot else 'Un nouveau mot de Cécile' }}</h2><p>Le dernier mot publié apparaît en haut de l’accueil. Les précédents restent dans les archives.</p><div class="editorial-actions"><a href="{{ url_for('communaute.mots_accueil') }}">Voir tous mes mots →</a>{% if mot %}<a href="{{ url_for('communaute.administrer_accueil') }}">+ Écrire un nouveau mot</a>{% endif %}</div>
+<form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_espace() }}">
+<label for="mot-titre">Titre — facultatif</label><input id="mot-titre" name="titre" maxlength="140" value="{{ request.form.get('titre', mot.titre if mot else '') }}" placeholder="Tu peux laisser ce champ vide">
+<label for="mot-texte">Ton message</label><textarea id="mot-texte" name="texte" maxlength="4000" rows="9" required placeholder="Écris ton mot comme tu parlerais à tes abonnés…">{{ request.form.get('texte', mot.texte if mot else '') }}</textarea>
+<p class="comm-resource-meta">Les retours à la ligne sont conservés.</p>
+<label for="mot-url">Lien vers une ressource ou un article — facultatif</label><input id="mot-url" name="url_lien" maxlength="1000" value="{{ request.form.get('url_lien', (mot.url_lien or '') if mot else '') }}" placeholder="https://lesfousdastro.fr/… ou /mon-espace/communaute/ressources">
+<label for="mot-libelle">Texte du lien</label><input id="mot-libelle" name="libelle_lien" maxlength="100" value="{{ request.form.get('libelle_lien', (mot.libelle_lien or '') if mot else '') }}" placeholder="Par exemple : Découvrir le lexique astro">
+{% set visible = request.form.get('publie') == 'oui' if request.method == 'POST' else (mot.publie if mot else true) %}
+<label class="comm-editorial-check"><input type="checkbox" name="publie" value="oui" {% if visible %}checked{% endif %}>Publier ce mot pour les abonnés</label>
+<button class="comm-button" name="action" value="enregistrer" type="submit">Enregistrer mon mot</button>
+<a class="comm-editorial-home" href="{{ url_for('espace_personnel.accueil') }}">Voir l’accueil →</a>
+</form>
+{% if mot and mot.publie %}<form method="post" class="comm-resource-admin"><input type="hidden" name="csrf_token" value="{{ csrf_espace() }}"><input type="hidden" name="action" value="retirer"><button class="comm-text-button" type="submit">Masquer ce mot aux abonnés</button></form>{% endif %}
+</section>
+{% endblock %}
