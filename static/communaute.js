@@ -127,7 +127,9 @@
       entete.append(heure);
       const texte = document.createElement('p'); texte.textContent = message.texte;
       article.append(entete, texte);
-      if (message.reactions?.length) article.append(creerReactions(message));
+      const actions = document.createElement('div'); actions.className = 'comm-message-actions';
+      const outils = document.createElement('div'); outils.className = 'comm-inline-tools';
+      if (message.reactions?.length) actions.append(creerReactions(message));
       if (message.retirer) {
         const retirer = document.createElement('button'); retirer.className = 'comm-text-button'; retirer.type = 'button'; retirer.textContent = 'Retirer';
         retirer.addEventListener('click', async () => {
@@ -136,14 +138,16 @@
           retirer.disabled = true;
           try { await appel(message.retirer, {method:'POST',body:new URLSearchParams({csrf_token:csrf})}); elements.get(message.id)?.remove(); elements.delete(message.id); await actualiser(); }
           catch (erreur) { statut.textContent = erreur.message; } finally { retirer.disabled = false; }
-        }); article.append(retirer);
+        }); outils.append(retirer);
       }
       if (message.signaler) {
         const signaler = document.createElement('a'); signaler.className = 'comm-report-link';
         signaler.href = message.signaler; signaler.textContent = 'Signaler à Cécile';
         // Un signalement ne doit pas faire perdre un message en cours de saisie.
-        signaler.target = '_blank'; signaler.rel = 'noopener'; article.append(signaler);
+        signaler.target = '_blank'; signaler.rel = 'noopener'; outils.append(signaler);
       }
+      if (outils.childElementCount) actions.append(outils);
+      if (actions.childElementCount) article.append(actions);
       if (elements.has(message.id)) elements.get(message.id).replaceWith(article); else conversation.append(article);
       elements.set(message.id, article);
     }
