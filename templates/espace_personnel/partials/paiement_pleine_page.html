@@ -1,4 +1,6 @@
-<div id="paiement-pleine-page" hidden style="margin-top:20px">
-  <button id="ouvrir-paypal-page" class="bouton free-link" type="button" disabled>Continuer vers PayPal · <span id="prix-paypal-page">{{ choix_commande.prix if choix_commande else '35' }}</span> €</button>
-  <p>PayPal s’ouvre en pleine page. Tu reviendras ensuite sur ton abonnement pour la confirmation.</p>
+<div id="moyens-paiement" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px">
+  {% if offre.carte.ouvert %}<button id="ouvrir-carte-page" class="bouton free-link" type="button" disabled>Payer par carte bancaire · <span data-prix-moyen>{{ choix_commande.prix if choix_commande else '35' }}</span> €</button>{% endif %}
+  {% if offre.paiement.ouvert %}<button id="ouvrir-paypal-page" class="bouton free-link" type="button" disabled>Payer avec PayPal · <span data-prix-moyen>{{ choix_commande.prix if choix_commande else '35' }}</span> €</button>{% endif %}
 </div>
+<p>Le paiement s’ouvre sur une page sécurisée. Tu reviendras ensuite sur ton abonnement.</p>
+<noscript><p>Active JavaScript pour choisir ton moyen de paiement.</p></noscript>

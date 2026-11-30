@@ -58,7 +58,7 @@ body { min-height:100vh; background:linear-gradient(145deg,#164f78 0%,#00a8a8 48
 <div><p class="section-kicker">Tu nous rejoins ?</p><h2 id="comment-participer">Ton inscription, simplement</h2>
 <ol><li><strong>Crée ton compte.</strong> Utilise l’adresse e-mail de ton invitation et choisis ton mot de passe. Si tu as déjà un compte, connecte-toi avec cette adresse.</li>
 <li><strong>Prépare ton profil.</strong> Renseigne ta naissance, la ville de tes cycles et ton choix pour l’utilisation du journal dans tes mails.</li>
-<li><strong>Choisis ton offre et règle une seule fois.</strong> Dans « Mon abonnement », sélectionne les trois mois à 35 €, ou le pack avec une Révolution Solaire à 74 €, puis accepte les conditions de vente et paie avec PayPal. Après confirmation, ton espace est activé et tes prochains rendez-vous sont indiqués.</li></ol>
+<li><strong>Choisis ton offre et règle une seule fois.</strong> Dans « Mon abonnement », sélectionne les trois mois à 35 €, ou le pack avec une Révolution Solaire à 74 €, puis accepte les conditions de vente et paie {% if offre.carte.ouvert %}par carte bancaire ou avec PayPal{% else %}avec PayPal{% endif %}. Après confirmation, ton espace est activé et tes prochains rendez-vous sont indiqués.</li></ol>
 <p class="beta-intro">Tes <strong>trois mois commencent à l’activation de ton abonnement</strong>, après paiement confirmé et informations complétées. Tes dates exactes seront affichées dans « Mon abonnement ». À la fin, aucun nouveau prélèvement : ton compte gratuit, ton journal et tes archives restent accessibles.</p>
 <p class="beta-intro">Cette première offre est réservée aux personnes invitées. Les futurs abonnements seront présentés sur <a href="{{ url_for('pages_bp.abonnements') }}">la page des abonnements</a>, après les retours de la bêta.</p>
 <div class="beta-actions">
@@ -66,8 +66,8 @@ body { min-height:100vh; background:linear-gradient(145deg,#164f78 0%,#00a8a8 48
 {% if not connecte %}<a href="{{ url_for('espace_personnel.connexion',suivant='/mon-espace/abonnement') }}" target="_blank" rel="noopener">J’ai déjà un compte : me connecter<span class="sr-only"> (nouvel onglet)</span></a>{% endif %}
 </div>
 <p class="beta-tab-note">L’inscription s’ouvre dans un autre onglet pour garder cette page et les vidéos à portée de main.</p>
-<p class="plan-note">Utilise l’adresse e-mail de ton invitation. Le paiement PayPal se fait dans « Mon abonnement », après la préparation de ton profil. Cliquer ici ne déclenche aucun débit.</p>
-{% if not offre.paiement.ouvert %}<p class="plan-note">Le paiement n’est pas encore ouvert. Les personnes invitées peuvent déjà préparer leur compte et leurs informations.</p>{% endif %}
+<p class="plan-note">Utilise l’adresse e-mail de ton invitation. Le paiement {% if offre.carte.ouvert %}par carte bancaire ou PayPal {% endif %}se fait dans « Mon abonnement », après la préparation de ton profil. Cliquer ici ne déclenche aucun débit.</p>
+{% if not offre.paiement_ouvert %}<p class="plan-note">Le paiement n’est pas encore ouvert. Les personnes invitées peuvent déjà préparer leur compte et leurs informations.</p>{% endif %}
 </div></section>
 {% include 'pages/_tutoriels_beta.html' %}
 </main></div>

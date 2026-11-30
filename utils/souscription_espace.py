@@ -39,8 +39,11 @@ def configuration_paiement():
 
 
 def offre_publique():
+    from utils.stripe_abonnement import configuration_stripe
+    paypal, carte = configuration_paiement(), configuration_stripe()
     return {"prix": "35", "formules": FORMULES_BETA, "duree_mois": 3,
-            "demarrage": "activation", "paiement": configuration_paiement()}
+            "demarrage": "activation", "paiement": paypal, "carte": carte,
+            "paiement_ouvert": paypal["ouvert"] or carte["ouvert"]}
 
 
 def verifier_preparation(utilisateur):
@@ -89,104 +92,16 @@ def _configuration_ouverte():
     return config
 
 
-def _modifier_commande(commande, selection, config):
-    """Révise une commande non réglée, en excluant toute capture simultanée."""
-    from sqlalchemy import update
-    from extensions import db
-    from models.espace_personnel import CommandeAbonnementEspace
-    identifiant = commande.fournisseur_commande_id
-    reservation = db.session.execute(update(CommandeAbonnementEspace).where(
-        CommandeAbonnementEspace.id == commande.id,
-        CommandeAbonnementEspace.fournisseur_commande_id == identifiant,
-        CommandeAbonnementEspace.statut.in_(("prete", "modification_incertaine")),
-    ).values(statut="modification_en_cours"))
-    db.session.commit()
-    if reservation.rowcount != 1:
-        raise ValueError("Le paiement est déjà en cours. Recharge la page pour vérifier son état.")
-    chemin = "/v2/checkout/orders/" + identifiant
-    try:
-        resultat = _requete(config, "GET", chemin)
-        unites = resultat.get("purchase_units") or []
-        if (resultat.get("id") != identifiant or resultat.get("status") not in {"CREATED", "APPROVED", "PAYER_ACTION_REQUIRED"}
-                or len(unites) != 1 or unites[0].get("reference_id") != commande.id
-                or unites[0].get("custom_id") != commande.id or unites[0].get("payments")):
-            raise ValueError("Cette commande ne peut plus être modifiée.")
-        montant = {"currency_code": "EUR", "value": f"{selection['prix_centimes'] / 100:.2f}"}
-        description = selection["libelle"] + " — décembre 2026 à février 2027"
-        cible = "/purchase_units/@reference_id=='" + commande.id + "'"
-        _requete(config, "PATCH", chemin, donnees=[
-            {"op": "replace", "path": cible + "/amount", "value": montant},
-            {"op": "replace", "path": cible + "/description", "value": description},
-        ])
-        resultat = _requete(config, "GET", chemin)
-        unites = resultat.get("purchase_units") or []
-        if (resultat.get("id") != identifiant or resultat.get("status") not in {"CREATED", "APPROVED", "PAYER_ACTION_REQUIRED"}
-                or len(unites) != 1 or unites[0].get("reference_id") != commande.id
-                or unites[0].get("custom_id") != commande.id or unites[0].get("payments")
-                or (unites[0].get("amount") or {}).get("currency_code") != "EUR"
-                or Decimal(str((unites[0].get("amount") or {}).get("value"))) * 100 != selection["prix_centimes"]):
-            raise ValueError("Le nouveau montant n’est pas confirmé.")
-        commande.montant_centimes = selection["prix_centimes"]
-        commande.cgv_version, commande.cgv_acceptees_le = CGV_VERSION, datetime.now(timezone.utc)
-        commande.statut, commande.erreur = "prete", None
-        db.session.commit()
-        return commande
-    except Exception:
-        db.session.rollback()
-        commande.statut = "modification_incertaine"
-        commande.erreur = "Le changement d’option reste à confirmer. Aucun nouveau débit demandé."
-        db.session.commit()
-        raise ValueError("Le changement d’option n’a pas été confirmé. Recharge la page puis réessaie. Si tu as déjà payé, utilise « Vérifier mon paiement ».") from None
-
-
 def creer_commande(utilisateur, accepter, formule="espace_seul"):
-    from extensions import db
-    from models.espace_personnel import CommandeAbonnementEspace, InscriptionMailsBeta
-    verifier_invitation_beta(utilisateur)
+    from utils.paiements_abonnement import preparer_commande
     verifier_preparation(utilisateur)
-    config = _configuration_ouverte()
-    if not accepter:
-        raise ValueError("Accepte les conditions de l’offre avant de continuer.")
-    if formule not in FORMULES_BETA:
-        raise ValueError("Choisis l’espace seul ou le pack avec une Révolution Solaire.")
-    selection = FORMULES_BETA[formule]
-    inscription = db.session.get(InscriptionMailsBeta, utilisateur.id)
-    if inscription and inscription.actif:
-        raise ValueError("Tu es déjà inscrit à cette période. Aucun nouveau paiement nécessaire.")
-    commande = CommandeAbonnementEspace.query.filter_by(utilisateur_id=utilisateur.id, offre=OFFRE, sandbox=config["sandbox"]).first()
-    if commande:
-        if commande.statut in {"prete", "modification_incertaine"} and commande.fournisseur_commande_id:
-            commande.cgv_version, commande.cgv_acceptees_le = CGV_VERSION, datetime.now(timezone.utc)
-            db.session.commit()
-            if commande.montant_centimes != selection["prix_centimes"] or commande.statut == "modification_incertaine":
-                return _modifier_commande(commande, selection, config)
-            return commande
-        raise ValueError("Une commande existe déjà : utilise « Vérifier mon paiement » dans ton abonnement avant de recommencer.")
-    commande = CommandeAbonnementEspace(id=str(uuid4()), utilisateur_id=utilisateur.id,
-        offre=OFFRE, montant_centimes=selection["prix_centimes"], devise="EUR", sandbox=config["sandbox"],
-        statut="creation_en_cours", cgv_version=CGV_VERSION, cgv_acceptees_le=datetime.now(timezone.utc))
-    db.session.add(commande)
-    db.session.commit()  # Contrainte unique : un seul parcours d’achat par compte/offre/mode.
-    try:
-        resultat = _requete(config, "POST", "/v2/checkout/orders", cle=commande.id,
-            donnees={"intent": "CAPTURE", "purchase_units": [{"reference_id": commande.id,
-                "custom_id": commande.id, "description": selection["libelle"] + " — décembre 2026 à février 2027",
-                "amount": {"currency_code": "EUR", "value": f"{commande.montant_centimes / 100:.2f}"}}],
-                "payment_source": {"paypal": {"experience_context": {"shipping_preference": "NO_SHIPPING", "user_action": "PAY_NOW"}}}})
-        identifiant = resultat.get("id")
-        if not identifiant:
-            raise ValueError("Réponse de paiement incomplète.")
-        commande.fournisseur_commande_id, commande.statut = identifiant, "prete"
-        db.session.commit()
-        return commande
-    except Exception:
-        db.session.rollback()
-        commande.statut, commande.erreur = "creation_incertaine", "Création non confirmée. Aucun accès payant accordé. Vérification nécessaire avant un nouvel achat."
-        db.session.commit()
-        raise ValueError("Le paiement n’a pas pu être préparé. Aucun paiement confirmé ; contacte Cécile avant de recommencer.") from None
+    commande, _ = preparer_commande(utilisateur, accepter, formule, "paypal")
+    return commande
 
 
 def _verifier_capture(commande, resultat):
+    if commande.fournisseur != "paypal":
+        raise ValueError("Ce paiement ne dépend pas de PayPal.")
     if resultat.get("id") != commande.fournisseur_commande_id or resultat.get("status") != "COMPLETED":
         raise ValueError("Le paiement n’est pas confirmé.")
     unites = resultat.get("purchase_units") or []
@@ -210,23 +125,56 @@ def _verifier_capture(commande, resultat):
 
 
 def enregistrer_paiement(commande_id, resultat):
-    """Capture vérifiée, puis accès et inscription, dans la même transaction locale."""
+    """Conserve la capture vérifiée avant de préparer l'accompagnement."""
     from sqlalchemy import select
     from extensions import db
-    from models.espace_personnel import AbonnementEspace, CommandeAbonnementEspace, RevolutionSolairePackBeta, UtilisateurEspace
-    from utils.mails_evenements import inscrire_beta
+    from models.espace_personnel import CommandeAbonnementEspace
     commande = db.session.execute(select(CommandeAbonnementEspace).where(CommandeAbonnementEspace.id == commande_id).with_for_update().execution_options(populate_existing=True)).scalar_one()
     capture = _verifier_capture(commande, resultat)
-    if commande.statut == "active":
-        return commande
+    return _enregistrer_commande_confirmee(commande, capture)
+
+
+def _enregistrer_commande_confirmee(commande, paiement_id):
+    """Sous verrou, après validation complète auprès du fournisseur uniquement."""
+    from extensions import db
+    from models.espace_personnel import RevolutionSolairePackBeta, UtilisateurEspace
     if commande.statut in {"rembourse", "revoque"}:
         raise ValueError("Cet achat a été annulé.")
-    commande.fournisseur_paiement_id = capture
+    if commande.fournisseur_paiement_id and commande.fournisseur_paiement_id != paiement_id:
+        raise ValueError("Un autre règlement est déjà enregistré pour cet achat.")
+    if commande.statut == "active":
+        return commande
+    commande.fournisseur_paiement_id = paiement_id
     commande.date_paiement = commande.date_paiement or datetime.now(timezone.utc)
     commande.statut = "payee"
     if formule_commande(commande)["avec_rs"] and db.session.get(RevolutionSolairePackBeta, commande.id) is None:
         db.session.add(RevolutionSolairePackBeta(commande_id=commande.id, utilisateur_id=commande.utilisateur_id, statut="a_preparer"))
+    commande.erreur = "Ton paiement est confirmé. Complète tes informations pour activer ton accompagnement, sans payer à nouveau."
+    db.session.commit()
     utilisateur = db.session.get(UtilisateurEspace, commande.utilisateur_id)
+    return activer_apres_profil(utilisateur) or commande
+
+
+
+def activer_apres_profil(utilisateur):
+    """Active seulement un paiement déjà confirmé. Aucun appel PayPal, IA ou envoi."""
+    from sqlalchemy import select
+    from extensions import db
+    from models.espace_personnel import AbonnementEspace, CommandeAbonnementEspace
+    from utils.mails_evenements import inscrire_beta
+    if not utilisateur or not utilisateur.actif:
+        return None
+    commande = db.session.execute(select(CommandeAbonnementEspace).where(
+        CommandeAbonnementEspace.utilisateur_id == utilisateur.id,
+        CommandeAbonnementEspace.offre == OFFRE,
+        CommandeAbonnementEspace.sandbox == configuration_paiement()["sandbox"],
+        CommandeAbonnementEspace.statut == "payee",
+        CommandeAbonnementEspace.fournisseur_paiement_id.isnot(None),
+        CommandeAbonnementEspace.fournisseur_paiement_id != "",
+        CommandeAbonnementEspace.date_paiement.isnot(None),
+    ).with_for_update().execution_options(populate_existing=True)).scalar_one_or_none()
+    if commande is None:
+        return None
     try:
         verifier_preparation(utilisateur)
         inscription = inscrire_beta(utilisateur)
@@ -234,10 +182,11 @@ def enregistrer_paiement(commande_id, resultat):
         commande.erreur = "Paiement confirmé. Complète ton profil pour activer ton accès, sans payer à nouveau."
     else:
         abonnement = AbonnementEspace.query.filter_by(utilisateur_id=utilisateur.id).one()
-        abonnement.source = "paypal:" + commande.id
+        abonnement.source = commande.fournisseur + ":" + commande.id
         commande.statut, commande.date_activation, commande.erreur = "active", inscription.debut, None
     db.session.commit()
     return commande
+
 
 
 def verifier_ou_capturer(commande, *, capturer=False, montant_attendu=None):
@@ -245,6 +194,8 @@ def verifier_ou_capturer(commande, *, capturer=False, montant_attendu=None):
     from extensions import db
     from models.espace_personnel import CommandeAbonnementEspace, UtilisateurEspace
     config = configuration_paiement()
+    if commande.fournisseur != "paypal":
+        raise ValueError("Ce paiement ne dépend pas de PayPal.")
     if config["sandbox"] != commande.sandbox or not config["client_id"]:
         raise ValueError("Le mode du paiement ne correspond plus à la configuration.")
     if commande.statut == "active":
@@ -266,7 +217,7 @@ def verifier_ou_capturer(commande, *, capturer=False, montant_attendu=None):
         if reservation.rowcount != 1:
             raise ValueError("Paiement déjà en cours. Vérifie son état depuis ton abonnement.")
         try:
-            resultat = _requete(config, "POST", chemin+"/capture", cle="capture-"+commande.id, donnees={})
+            resultat = _requete(config, "POST", chemin+"/capture", cle="capture-"+commande.id+("-"+commande.tentative_paiement_id if commande.tentative_paiement_id else ""), donnees={})
         except Exception:
             db.session.rollback()
             commande.statut, commande.erreur = "capture_incertaine", "Vérifie le paiement ; aucun second débit automatique."
@@ -274,7 +225,18 @@ def verifier_ou_capturer(commande, *, capturer=False, montant_attendu=None):
             raise ValueError("La confirmation n’a pas abouti. Utilise « Vérifier mon paiement » ; ne paie pas une seconde fois.") from None
     else:
         resultat = _requete(config, "GET", chemin)  # Contrôle seulement, jamais de débit.
-    return enregistrer_paiement(commande.id, resultat)
+    try:
+        return enregistrer_paiement(commande.id, resultat)
+    except ValueError:
+        identifiant = commande.id
+        db.session.rollback()
+        db.session.execute(update(CommandeAbonnementEspace).where(
+            CommandeAbonnementEspace.id == identifiant,
+            CommandeAbonnementEspace.statut == "capture_en_cours",
+            CommandeAbonnementEspace.fournisseur == "paypal",
+        ).values(statut="capture_incertaine", erreur="Le paiement reste à vérifier avant de reprendre ou changer de moyen de paiement."))
+        db.session.commit()
+        raise
 
 
 def traiter_notification_paypal(entetes, evenement):
@@ -307,7 +269,8 @@ def traiter_notification_paypal(entetes, evenement):
         criteres.append(CommandeAbonnementEspace.fournisseur_paiement_id == capture_id)
     if not criteres:
         return "autre_paiement"
-    commande = CommandeAbonnementEspace.query.filter(or_(*criteres), CommandeAbonnementEspace.sandbox == config["sandbox"]).first()
+    commande = CommandeAbonnementEspace.query.filter(or_(*criteres), CommandeAbonnementEspace.sandbox == config["sandbox"],
+        CommandeAbonnementEspace.fournisseur == "paypal").first()
     if commande is None:
         return "autre_paiement"
     if nature == "PAYMENT.CAPTURE.COMPLETED":

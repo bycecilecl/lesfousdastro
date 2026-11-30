@@ -30,7 +30,7 @@ def preparer_redirection(commande):
     from utils.souscription_espace import _configuration_ouverte, _requete
 
     config = _configuration_ouverte()
-    if commande.sandbox != config["sandbox"] or commande.statut != "prete":
+    if commande.fournisseur != "paypal" or commande.sandbox != config["sandbox"] or commande.statut != "prete":
         raise ValueError("Vérifie le paiement dans Mon abonnement avant de recommencer.")
     chemin = "/v2/checkout/orders/" + commande.fournisseur_commande_id
     resultat = _requete(config, "GET", chemin)

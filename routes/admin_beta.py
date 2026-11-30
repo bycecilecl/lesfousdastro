@@ -17,6 +17,8 @@ from utils.souscription_espace import configuration_paiement
 admin_beta_bp = Blueprint('admin_beta', __name__, url_prefix='/admin/beta-testeurs')
 STATUTS_PAIEMENT = {
     'creation_en_cours': 'Préparation du paiement', 'prete': 'Paiement à terminer',
+    'changement_en_cours': 'Changement de paiement en cours',
+    'verification_requise': 'Paiement à vérifier',
     'creation_incertaine': 'Préparation à vérifier', 'capture_en_cours': 'Confirmation en cours',
     'modification_en_cours': 'Changement d’option en cours', 'modification_incertaine': 'Changement d’option à reprendre',
     'capture_incertaine': 'Confirmation à vérifier', 'payee': 'Payé · profil à compléter',

@@ -18,10 +18,10 @@ abonnement_client_bp = Blueprint("abonnement_client", __name__, url_prefix="/mon
 
 @abonnement_client_bp.before_request
 def proteger():
-    if request.endpoint == "abonnement_client.notification_paypal":
+    if request.endpoint in {"abonnement_client.notification_paypal", "abonnement_client.notification_stripe"}:
         return None  # Signature du fournisseur vérifiée par cette route.
     if utilisateur_connecte() is None:
-        suivant = request.full_path.rstrip("?") if request.endpoint == "abonnement_client.retour_paypal" else "/mon-espace/abonnement"
+        suivant = request.full_path.rstrip("?") if request.endpoint in {"abonnement_client.retour_paypal", "abonnement_client.retour_stripe"} else "/mon-espace/abonnement"
         return redirect(url_for("espace_personnel.connexion", suivant=suivant))
     if request.method == "POST":
         verifier_csrf_espace()
@@ -36,8 +36,11 @@ def prive(reponse):
 
 def _stockage_pret():
     moteur = db.session.get_bind(mapper=CommandeAbonnementEspace)
-    return all(inspect(moteur).has_table(n) for n in (
+    inspection = inspect(moteur)
+    tables = all(inspection.has_table(n) for n in (
         "commandes_abonnements_espace", "inscriptions_mails_beta", "mails_evenements_abonnes", "revolutions_solaires_pack_beta"))
+    return tables and {"fournisseur", "tentative_paiement_id"} <= {
+        c["name"] for c in inspection.get_columns("commandes_abonnements_espace")}
 
 
 def _fuseau(profil):
@@ -120,7 +123,7 @@ def _commande_retour_paypal(etat, identifiant):
     if not identifiant or identifiant != donnees["paypal"]:
         raise ValueError("La référence du retour PayPal ne correspond pas au paiement préparé.")
     commande = CommandeAbonnementEspace.query.filter_by(id=donnees["commande"], utilisateur_id=utilisateur.id,
-        offre=OFFRE, sandbox=configuration_paiement()["sandbox"], fournisseur_commande_id=identifiant).first()
+        offre=OFFRE, sandbox=configuration_paiement()["sandbox"], fournisseur="paypal", fournisseur_commande_id=identifiant).first()
     if commande is None or commande.montant_centimes != donnees["montant"]:
         raise ValueError("La commande ou son option a changé. Vérifie ton paiement depuis Mon abonnement.")
     return commande, donnees["montant"]
@@ -172,7 +175,7 @@ def capturer():
         abort(409)
     config = configuration_paiement()
     commande = CommandeAbonnementEspace.query.filter_by(utilisateur_id=utilisateur_connecte().id,
-        fournisseur_commande_id=request.form.get("orderID", ""), offre=OFFRE, sandbox=config["sandbox"]).first_or_404()
+        fournisseur_commande_id=request.form.get("orderID", ""), offre=OFFRE, fournisseur="paypal", sandbox=config["sandbox"]).first_or_404()
     try:
         from utils.souscription_espace import verifier_ou_capturer
         selection = FORMULES_BETA.get(request.form.get("formule"))
@@ -192,9 +195,11 @@ def verifier_paiement():
     commande = CommandeAbonnementEspace.query.filter_by(utilisateur_id=utilisateur_connecte().id,
         offre=OFFRE, sandbox=configuration_paiement()["sandbox"]).first_or_404()
     try:
-        from utils.souscription_espace import verifier_ou_capturer
-        resultat = verifier_ou_capturer(commande)
-        flash("Paiement confirmé. Ton inscription est enregistrée." if resultat.statut == "active" else resultat.erreur, "success")
+        from utils.paiements_abonnement import verifier_commande
+        resultat = verifier_commande(commande)
+        message = ("Paiement confirmé. Ton inscription est enregistrée." if resultat.statut == "active"
+                   else resultat.erreur or "Aucun règlement confirmé pour le moment. Tu peux reprendre le paiement ou changer de moyen de paiement.")
+        flash(message, "success")
     except Exception:
         db.session.rollback()
         flash("Le paiement n’a pas été confirmé. Cette vérification ne débite rien. Si tu as été débité, contacte Cécile avant de recommencer.", "error")
@@ -214,6 +219,71 @@ def notification_paypal():
     except Exception:
         db.session.rollback()
         return jsonify(statut="verification_non_aboutie"), 503
+
+
+@abonnement_client_bp.route("/abonnement/stripe/creer", methods=["POST"])
+def creer_stripe():
+    if not adresse_invitee_beta(utilisateur_connecte().email):
+        return jsonify(error="Cette offre bêta est réservée aux adresses invitées par Cécile."), 403
+    if not _stockage_pret():
+        return jsonify(error="La souscription est en cours de préparation."), 409
+    try:
+        from utils.souscription_espace import verifier_preparation
+        verifier_preparation(utilisateur_connecte())
+        from utils.paiements_abonnement import preparer_commande
+        commande, adresse = preparer_commande(utilisateur_connecte(), request.form.get("conditions") == "oui",
+            request.form.get("formule", "espace_seul"), "stripe")
+        return jsonify(redirect=adresse, formule=formule_commande(commande)["code"])
+    except ValueError as erreur:
+        db.session.rollback()
+        return jsonify(error=str(erreur)), 409
+    except Exception:
+        db.session.rollback()
+        return jsonify(error="La préparation du paiement par carte reste à vérifier depuis Mon abonnement."), 503
+
+
+
+@abonnement_client_bp.route("/abonnement/stripe/retour")
+def retour_stripe():
+    if not _stockage_pret():
+        abort(409)
+    commande = CommandeAbonnementEspace.query.filter_by(utilisateur_id=utilisateur_connecte().id,
+        offre=OFFRE, sandbox=configuration_paiement()["sandbox"], fournisseur="stripe",
+        fournisseur_commande_id=request.args.get("session_id", "")).first_or_404()
+    try:
+        from utils.stripe_abonnement import verifier_paiement_stripe
+        verifier_paiement_stripe(commande)
+        flash("Ton paiement par carte est confirmé et enregistré.", "success")
+    except Exception:
+        db.session.rollback()
+        flash("Le paiement reste à vérifier. Utilise « Vérifier mon paiement » ; ne paie pas une seconde fois.", "error")
+    return redirect(url_for("abonnement_client.mon_abonnement"))
+
+
+
+@abonnement_client_bp.route("/abonnement/stripe/annulation")
+def annuler_stripe():
+    flash("Tu as quitté la page de paiement par carte. Tu peux la reprendre depuis Mon abonnement. Si tu as validé le règlement, vérifie d’abord ton paiement.", "success")
+    return redirect(url_for("abonnement_client.mon_abonnement"))
+
+
+
+@abonnement_client_bp.route("/abonnement/stripe/webhook", methods=["POST"])
+def notification_stripe():
+    if not _stockage_pret():
+        return jsonify(statut="stockage_indisponible"), 503
+    if request.content_length is None or request.content_length > 131072:
+        abort(400)
+    from utils.stripe_abonnement import SignatureStripeInvalide, traiter_notification_stripe
+    try:
+        return jsonify(statut=traiter_notification_stripe(request.get_data(), request.headers.get("Stripe-Signature", "")))
+    except SignatureStripeInvalide:
+        db.session.rollback()
+        return jsonify(statut="signature_invalide"), 400
+    except Exception:
+        db.session.rollback()
+        return jsonify(statut="verification_non_aboutie"), 503
+
 
 
 @abonnement_client_bp.route("/mes-mails")
