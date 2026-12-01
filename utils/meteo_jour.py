@@ -1,17 +1,21 @@
-"""Données et prompt validés de la météo personnelle ; aucun appel à l'import."""
+"""Données et consignes de la météo personnelle ; aucun appel à l'import."""
 import json
 import os
 
 CONSIGNES = """Écris 100 à 150 mots de météo astro personnelle : tutoiement, ton de copine sarcastique, humour noir et images concrètes qui font rire et grincent.
-Relie un ou deux transits du jour au climat de fond, uniquement à partir des données fournies, sans réciter les aspects.
-Fais ressortir les contradictions et travers possibles que ces données suggèrent ; chambre le mécanisme, pas la valeur de la personne, et ne lui invente ni comportement ni vécu.
+Premier paragraphe : un court résumé vivant de l’ambiance du jour, avec un ou deux passages rapides et leur lien éventuel au climat de fond fourni, sans réciter les aspects ni forcer le lien.
+Second paragraphe : nomme le transit lent fourni dans « climat_de_fond » et propose deux ou trois manifestations concrètes et différentes de cette même tension, à partir des lectures, domaines et repères nataux ; une maison ne se réduit pas à un seul sujet. Le passage rapide ne doit pas prendre toute la place.
+Présente le transit lent comme un fil sur la durée, pas comme une nouveauté propre à aujourd’hui. Si aucun climat de fond n’est fourni, appuie ces possibilités sur un passage du jour, sans inventer de transit lent.
+Présente-les comme des possibilités alternatives (« ça peut se traduire par… », « ou… »), jamais comme des faits vécus ni comme une liste de choses qui vont arriver ; n'ajoute pas de possibilités sans appui dans les données.
+Pour chaque transit, la planète transitante s’applique au point natal : conserve la maison et les maîtrises de ce point natal touché. N’ajoute pas les maisons gouvernées ou occupées au natal par la planète transitante au titre de ce contact ; elles ne servent que si elle est elle-même touchée dans un autre transit fourni.
+Fais ressortir les contradictions et travers possibles que ces données suggèrent ; chambre le mécanisme, pas la valeur de la personne. N’invente ni comportement, ni vécu, ni intention cachée : aucun procès d’intention, même pour la blague.
 Pas de prédiction, de santé, de flatterie ou de conseil tiède : du mordant, pas de mépris."""
 
 PERSONNELS = {"Soleil", "Lune", "Mercure", "Vénus", "Mars", "Ascendant", "MC"}
 PLANETES = {"Soleil", "Lune", "Mercure", "Vénus", "Mars", "Jupiter", "Saturne", "Uranus", "Neptune", "Pluton"}
 POINTS = PLANETES | {"Ascendant", "MC"}
 ASPECTS = {"conjonction", "sextile", "carré", "trigone", "opposition"}
-VERSION_METEO = "20261201-mordant-v1"
+VERSION_METEO = "20261201-maitrises-cible-v5"
 
 
 
@@ -30,6 +34,7 @@ def parametres_meteo(donnees, modele=None):
 
 
 def preparer_dossier(theme, jour, fuseau):
+    from utils.calendrier_lectures import DOMAINES
     from utils.calendrier_personnel import cadre_mois, donnees_astrales
     debut, fin, _ = cadre_mois(jour.year, jour.month, fuseau)
     calcul = donnees_astrales(theme, debut, fin, mars_actif=True, lune_active=True)
@@ -59,13 +64,42 @@ def preparer_dossier(theme, jour, fuseau):
 
     def fiche(p):
         m, lecture = p["mouvements"][cle_jour], p.get("lecture_courte") or {}
+        # La lecture du calendrier mêle les maîtrises des deux planètes.
+        # Conserver la maison et les maîtrises du point natal qui reçoit le transit.
+        gouvernees = []
+        for numero in (theme.get("house_rulers_map") or {}).get(p["point"], []):
+            try:
+                numero = int(numero)
+            except (TypeError, ValueError):
+                continue
+            if numero in DOMAINES and numero not in gouvernees:
+                gouvernees.append(numero)
+        if p.get("maitre_ascendant") and 1 not in gouvernees:
+            gouvernees.insert(0, 1)
+        cible = (theme.get("planetes") or {}).get(p["point"]) or {}
+        try:
+            maison_cible = int(cible.get("maison"))
+        except (TypeError, ValueError):
+            maison_cible = None
+        if maison_cible not in DOMAINES:
+            maison_cible = None
+        maisons = list(dict.fromkeys(([maison_cible] if maison_cible else []) + gouvernees))
+        faits = [f"{p['point']} gouverne la maison {n} natale" for n in gouvernees]
+        if maison_cible:
+            faits.append(f"{p['point']} natal en maison {maison_cible}")
+        if p.get("maitre_ascendant"):
+            faits.insert(0, f"{p['point']} est maître de l’Ascendant natal")
         return {"transit": f"{p['planete']} {p['aspect']} {p['point']} natal",
+                "planete_transitante": p["planete"],
+                "point_natal_touche": p["point"],
+                "maisons_gouvernees_par_point_natal": gouvernees,
+                "maison_point_natal": maison_cible,
                 "exact_ce_jour": bool(m.get("exacts")),
                 "mouvement": m.get("phase"),
                 "lecture": lecture.get("texte", ""),
-                "domaines": lecture.get("domaines", []),
+                "domaines": [DOMAINES[n] for n in maisons],
                 "personnalisation": lecture.get("personnalisation", ""),
-                "reperes_nataux": lecture.get("faits", []),
+                "reperes_nataux": faits,
                 "source_lecture": lecture.get("source")}
 
     positions = {}
@@ -85,6 +119,7 @@ def preparer_dossier(theme, jour, fuseau):
         "priorite": "Exact ce jour, cible personnelle, maître d’Ascendant, duo natal, orbe.",
         "nombre_rapides_disponibles": sum(map(retenable, rapides)),
         "nombre_fonds_disponibles": sum(map(retenable, fonds)),
+        "regle_maisons": "La planète transitante s’applique au point natal ; conserver la maison et les maîtrises du point natal touché, sans ajouter celles de la planète transitante.",
         "aucun_journal_utilise": True}
     return dossier, calcul, controle
 
