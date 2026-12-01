@@ -6,7 +6,7 @@ import os
 from uuid import uuid4
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from flask import current_app
+from flask import current_app, url_for
 from sqlalchemy import inspect
 from sqlalchemy.exc import IntegrityError
 
@@ -48,7 +48,9 @@ def _vue(ligne, date_locale, fuseau, signature, profil_id):
     if ligne.signature_profil != signature or ligne.profil_id != profil_id:
         return {**base, "etat": "profil_modifie"}
     if ligne.statut == "generee":
-        return {**base, "etat": "generee", "texte": ligne.texte or ""}
+        return {**base, "etat": "generee", "texte": ligne.texte or "",
+                "journal_url": url_for("espace_personnel.journal", meteo_source=ligne.id,
+                                       date=ligne.date_locale.isoformat(), _anchor="page-journal")}
     if ligne.statut == "en_cours":
         anciennete = (datetime.now(timezone.utc) - _utc(ligne.date_creation)).total_seconds()
         return {**base, "etat": "en_cours" if anciennete < 300 else "indisponible"}

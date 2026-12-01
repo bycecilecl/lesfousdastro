@@ -4,6 +4,8 @@
   const texte = card.querySelector('[data-weather-texte]');
   const statut = card.querySelector('[data-weather-status]');
   const date = card.querySelector('[data-weather-date]');
+  const journal = card.querySelector('[data-weather-journal]');
+  const lienJournal = card.querySelector('[data-weather-journal-link]');
   let demarre = false, ferme = false, minuteur = null, lectures = 0;
   const messages = {
     nouvelle: 'Une nouvelle journée a commencé. Recharge ton espace pour retrouver sa météo.',
@@ -17,6 +19,10 @@
     const pret = data.etat === 'generee' && typeof data.texte === 'string';
     texte.textContent = pret ? data.texte : '';
     texte.hidden = !pret;
+    if (journal && lienJournal) {
+      journal.hidden = !pret || !data.journal_url;
+      if (!journal.hidden) lienJournal.href = data.journal_url;
+    }
     statut.hidden = pret;
     statut.textContent = messages[data.etat] || messages.indisponible;
     card.setAttribute('aria-busy', String(data.etat === 'en_cours'));

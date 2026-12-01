@@ -1139,7 +1139,7 @@ def _rendre_journal(utilisateur, **contexte):
         "entree_ouverte": None, "mode_modification": False,
         "date_du_jour": datetime.now().date().isoformat(),
         "contact_source": None, "cycle_source": None, "enjeu_source": None,
-        "mail_source": None,
+        "mail_source": None, "meteo_source": None,
         "interpretation_cycle": None, "domaines_contact": [],
         "entrees": EntreeJournal.query.filter_by(utilisateur_id=utilisateur.id)
             .order_by(EntreeJournal.date_observation.desc(), EntreeJournal.id.desc()).all(),
@@ -1149,6 +1149,8 @@ def _rendre_journal(utilisateur, **contexte):
     if donnees.get("entree_ouverte"):
         from utils.journal_mails import reference_entree
         donnees["mail_source"] = reference_entree(donnees["entree_ouverte"])
+        from utils.journal_meteo import reference_entree as reference_meteo_entree
+        donnees["meteo_source"] = reference_meteo_entree(donnees["entree_ouverte"])
     return render_template("espace_personnel/journal.html", **donnees)
 
 
@@ -1178,6 +1180,12 @@ def journal():
     if source.get("mail_source") and not entree_ouverte:
         from utils.journal_mails import mail_envoye_du_membre, reference_mail
         mail_source = reference_mail(mail_envoye_du_membre(source["mail_source"], utilisateur.id))
+    meteo_source = None
+    if source.get("meteo_source") and not entree_ouverte:
+        from utils.journal_meteo import meteo_du_membre
+        meteo_source = meteo_du_membre(source["meteo_source"], utilisateur.id)
+        if request.method == "GET" and not date_demandee:
+            date_prefill = meteo_source["date"]
     if (request.method == "POST" and request.form.get("retour") == "accueil"
             and not request.form.get("situation", "").strip()):
         flash("Écris un mot ou une phrase avant d’enregistrer ta note.", "error")
@@ -1260,7 +1268,7 @@ def journal():
                     date_du_jour=date_prefill, contact_source=contact_source,
                     domaines_contact=DOMAINES, cycle_source=cycle_source,
                     enjeu_source=enjeu_source,
-                    mail_source=mail_source,
+                    mail_source=mail_source, meteo_source=meteo_source,
                     interpretation_cycle=json.loads(cycle_source.interpretation)
                     if cycle_source and cycle_source.interpretation else None,
                 )
@@ -1286,6 +1294,11 @@ def journal():
             if mail_source:
                 photo = json.loads(photo_transits) if photo_transits else {}
                 photo["mail_journal"] = {k: v for k, v in mail_source.items() if k != "disponible"}
+                photo_transits = json.dumps(photo, ensure_ascii=False)
+
+            if meteo_source:
+                photo = json.loads(photo_transits) if photo_transits else {}
+                photo["meteo_journal"] = meteo_source
                 photo_transits = json.dumps(photo, ensure_ascii=False)
 
             entree = EntreeJournal(
@@ -1331,7 +1344,7 @@ def journal():
         entree_ouverte=entree_ouverte, mode_modification=mode_modification,
         date_du_jour=date_prefill,
         contact_source=contact_source,
-        mail_source=mail_source,
+        mail_source=mail_source, meteo_source=meteo_source,
         domaines_contact=DOMAINES,
         cycle_source=cycle_source,
         enjeu_source=enjeu_source,
@@ -2201,6 +2214,8 @@ def lire_analyse(analyse_id):
 def fiche(entree_id):
     utilisateur = _utilisateur_espace_courant()
     entree = _entree_courante_ou_404(entree_id)
+    from utils.journal_meteo import reference_entree as reference_meteo_entree
+    meteo_source = reference_meteo_entree(entree)
     photo_transits = None
     if entree.transits_actifs:
         try:
@@ -2246,6 +2261,7 @@ def fiche(entree_id):
         "espace_personnel/fiche.html",
         entree=entree,
         photo_transits=photo_transits,
+        meteo_source=meteo_source,
         transits_visibles=_selectionner_transits_visibles(photo_transits),
         liaisons_labo=liaisons_labo,
         mecanismes_disponibles=mecanismes_disponibles,

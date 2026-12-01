@@ -1,0 +1,7 @@
+{% if meteo_source %}
+<link rel="stylesheet" href="{{ url_for('static', filename='journal-meteo.css', v='20261201-v1') }}">
+<aside class="journal-weather">
+    <p class="journal-weather-label">À partir de ma météo du {{ meteo_source.date_libelle }}</p>
+    <details><summary>Relire cette météo</summary><p class="journal-weather-reading">{{ meteo_source.texte }}</p></details>
+</aside>
+{% endif %}
