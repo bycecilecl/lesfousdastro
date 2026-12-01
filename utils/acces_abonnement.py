@@ -42,6 +42,7 @@ STATUTS_ACTIFS = {"actif", "test"}
 
 # Les alias couvrent les noms de routes des versions locale et de production.
 DROITS_ACTIONS_ESPACE = {
+    "generer_meteo_jour": "meteo_jour",
     "generer_suggestions": "extraction_ia",
     "generer_suggestions_mecanismes": "extraction_ia",
     "generer_enjeux_periode": "extraction_ia",
@@ -91,6 +92,7 @@ def acces_abonnement(abonnement, maintenant=None):
         "extraction_ia": code_formule != "espace_gratuit",
         "emails_accompagnement": code_formule != "espace_gratuit",
         "bilan_journal_30j": code_formule != "espace_gratuit",
+        "meteo_jour": code_formule != "espace_gratuit",
     })
     return droits
 

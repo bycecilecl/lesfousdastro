@@ -67,7 +67,7 @@ import uuid
 from urllib.parse import urlsplit
 from threading import Thread
 import pdfplumber
-from flask import Blueprint, Response, abort, current_app, flash, redirect, render_template, request, send_from_directory, session, url_for
+from flask import jsonify, Blueprint, Response, abort, current_app, flash, redirect, render_template, request, send_from_directory, session, url_for
 from extensions import db
 from models.espace_personnel import DecodageObservationMecanisme
 from models.espace_personnel import AbonnementEspace, AnalysePersonnelle, CycleLunaire, CycleSolaire, DroitAnalyseAchetee, EmailCycleAbonnement, EnjeuAnnuel, EnjeuPeriode, EntreeJournal, MecanismeExploration, ObservationMecanisme, ProfilAstral, SectionAnalyse, SuggestionMecanisme, UtilisateurEspace
@@ -387,6 +387,8 @@ def accueil():
     from utils.contenus_communaute import mot_accueil_visible
     mot_accueil = mot_accueil_visible(droits_abonnement, administratrice=administratrice_connectee())
     immediat = reperes_accueil(utilisateur, profil_astral, droits_abonnement)
+    from utils.generation_meteo_jour import contexte_meteo
+    meteo_jour = contexte_meteo(utilisateur, profil_astral)
     entrees = (
         EntreeJournal.query.filter_by(utilisateur_id=utilisateur.id)
         .order_by(EntreeJournal.date_observation.desc()).all()
@@ -455,6 +457,7 @@ def accueil():
         droits_abonnement=droits_abonnement,
         immediat=immediat,
         mot_accueil=mot_accueil,
+        meteo_jour=meteo_jour,
         entrees=entrees,
         analyses=analyses,
         nb_mecanismes_en_cours=nb_mecanismes_en_cours,
@@ -508,6 +511,23 @@ def ciel_collectif():
         suivant=suivant.strftime("%Y-%m"),
         dernier_jour=(suivant - timedelta(days=1)).isoformat(),
     )
+
+
+@espace_personnel_bp.route("/meteo-du-jour", methods=["GET"])
+def etat_meteo_jour():
+    from utils.generation_meteo_jour import contexte_meteo
+    return jsonify(contexte_meteo(utilisateur_connecte()))
+
+
+@espace_personnel_bp.route("/meteo-du-jour", methods=["POST"])
+def generer_meteo_jour():
+    from utils.generation_meteo_jour import generer_a_la_visite
+    try:
+        return jsonify(generer_a_la_visite(utilisateur_connecte()))
+    except Exception:
+        db.session.rollback()
+        current_app.logger.warning("[METEO] Réponse momentanément indisponible ; aucune relance automatique")
+        return jsonify(visible=True, etat="indisponible", texte=""), 503
 
 
 @espace_personnel_bp.route("/accompagnement")

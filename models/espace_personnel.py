@@ -663,6 +663,34 @@ class MailEvenementAbonne(db.Model):
     date_modification = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
 
+class MeteoJour(db.Model):
+    """Une seule préparation par membre et date locale, même après un échec."""
+    __tablename__ = "meteos_jour"
+    __table_args__ = (
+        UniqueConstraint("utilisateur_id", "date_locale", name="uq_meteo_compte_jour"),
+        CheckConstraint("statut IN ('en_cours', 'generee', 'echec', 'indisponible')", name="ck_meteo_jour_statut"),
+    )
+    id = Column(String(36), primary_key=True)
+    utilisateur_id = Column(Integer, nullable=False, index=True)
+    profil_id = Column(Integer, nullable=False)
+    date_locale = Column(Date, nullable=False)
+    fuseau = Column(String(100), nullable=False)
+    signature_profil = Column(String(64), nullable=False)
+    version_moteur = Column(String(60), nullable=False)
+    statut = Column(String(20), nullable=False)
+    texte = Column(Text)
+    dossier_json = Column(Text)
+    prompt = Column(Text)
+    parametres_json = Column(Text)
+    reponse_brute = Column(Text)
+    usage_json = Column(Text)
+    controle_json = Column(Text)
+    journal_execution = Column(Text)
+    erreur = Column(Text)
+    date_creation = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    date_generation = Column(DateTime(timezone=True))
+
+
 class RessourceCommunaute(db.Model):
     """Lien Drive publié par Cécile ; le document reste hébergé chez Google."""
     __tablename__ = "ressources_communaute"

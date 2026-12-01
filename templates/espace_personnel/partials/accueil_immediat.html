@@ -3,6 +3,7 @@
         <div><p class="home-eyebrow">{{ immediat.date_libelle }} · {{ immediat.fuseau }}</p><h2 id="home-now-title">Ton ciel, <em>maintenant</em></h2></div>
         <a class="home-text-link" href="{{ url_for('espace_personnel.calendrier', mois=immediat.date[:7]) }}">Ouvrir mon calendrier <span aria-hidden="true">↗</span></a>
     </div>
+    {% include 'espace_personnel/partials/meteo_jour.html' %}
     <div class="home-sky-grid">
         <article class="home-panel home-moon">
             {% if immediat.lune %}

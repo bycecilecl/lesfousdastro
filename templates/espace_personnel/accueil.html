@@ -468,6 +468,7 @@ body {
 {% endblock %}
 
 {% block scripts %}
+{% if meteo_jour is defined and meteo_jour.visible %}<script src="{{ url_for('static', filename='meteo-jour.js', v='20261201-v1') }}" defer></script>{% endif %}
 <script>
     function createStars() {
         const starsContainer = document.getElementById('stars');
