@@ -44,7 +44,9 @@ def verifier_destinataire(mail, maintenant):
     if not utc(inscription.debut) <= maintenant < utc(inscription.fin):
         raise ValueError("En dehors de la période bêta de ce compte.")
     droits = acces_abonnement(abonnement, maintenant=maintenant)
-    if not droits["actif"] or droits["code"] != "beta_accompagnement":
+    # Une administratrice inscrite explicitement peut suivre ces rendez-vous
+    # sans convertir son abonnement personnel en formule bêta.
+    if not droits["actif"] or (droits["code"] != "beta_accompagnement" and not utilisateur.est_administratrice):
         raise ValueError("L’accès bêta n’est plus actif.")
     if profil.utilisateur_id != utilisateur.id or inscription.profil_id != profil.id:
         raise ValueError("Le profil n’appartient pas à cette inscription.")
