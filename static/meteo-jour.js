@@ -2,6 +2,9 @@
   const card = document.querySelector('[data-weather]');
   if (!card || !['nouvelle', 'en_cours'].includes(card.dataset.etat)) return;
   const texte = card.querySelector('[data-weather-texte]');
+  const texteJour = card.querySelector('[data-weather-jour]');
+  const fond = card.querySelector('[data-weather-fond]');
+  const texteFond = card.querySelector('[data-weather-fond-texte]');
   const statut = card.querySelector('[data-weather-status]');
   const date = card.querySelector('[data-weather-date]');
   const journal = card.querySelector('[data-weather-journal]');
@@ -17,7 +20,9 @@
   const afficher = data => {
     if (data.visible === false) { card.hidden = true; return false; }
     const pret = data.etat === 'generee' && typeof data.texte === 'string';
-    texte.textContent = pret ? data.texte : '';
+    texteJour.textContent = pret ? (data.texte_jour ?? data.texte) : '';
+    texteFond.textContent = pret ? (data.texte_fond || '') : '';
+    fond.hidden = !pret || !data.texte_fond;
     texte.hidden = !pret;
     if (journal && lienJournal) {
       journal.hidden = !pret || !data.journal_url;

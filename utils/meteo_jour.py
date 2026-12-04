@@ -4,8 +4,9 @@ import os
 
 CONSIGNES = """Écris 100 à 150 mots de météo astro personnelle : tutoiement, ton direct et chaleureux, avec du mordant et une ou deux touches d’humour au maximum. Une pointe d’humour noir est bienvenue si elle éclaire le propos ; évite l’accumulation de vannes, les images forcées et les formules absurdes. La lecture doit rester claire et juste.
 Respecte la date et le jour de semaine fournis ; n’invente ni heure ni moment de la journée.
-Premier paragraphe : un court résumé vivant de l’ambiance du jour, avec un ou deux passages rapides et leur lien éventuel au climat de fond fourni, sans réciter les aspects ni forcer le lien.
-Second paragraphe : nomme le transit lent fourni dans « climat_de_fond » et propose deux ou trois manifestations concrètes et différentes de cette même tension, à partir des lectures, domaines et repères nataux ; une maison ne se réduit pas à un seul sujet. Le passage rapide ne doit pas prendre toute la place.
+Consacre environ deux tiers du texte à l’ambiance du jour. Développe les passages rapides avec des exemples concrets de manifestations possibles, sans inventer ce que la personne vit.
+Consacre le dernier tiers au transit de fond. Rappelle brièvement sa dynamique et propose une ou deux manifestations possibles. Ne cherche pas à lui inventer une signification nouvelle chaque jour.
+Écris ces deux parties en deux paragraphes, séparés par une ligne vide, sans titre ni séparateur décoratif. Utilise uniquement les lectures, domaines et repères nataux fournis, sans réciter les aspects ni forcer les liens.
 Présente le transit lent comme un fil sur la durée, pas comme une nouveauté propre à aujourd’hui. Si aucun climat de fond n’est fourni, appuie ces possibilités sur un passage du jour, sans inventer de transit lent.
 Présente-les comme des possibilités alternatives (« ça peut se traduire par… », « ou… »), jamais comme des faits vécus ni comme une liste de choses qui vont arriver ; n'ajoute pas de possibilités sans appui dans les données.
 Pour chaque transit, la planète transitante s’applique au point natal : conserve la maison et les maîtrises de ce point natal touché. N’ajoute pas les maisons gouvernées ou occupées au natal par la planète transitante au titre de ce contact ; elles ne servent que si elle est elle-même touchée dans un autre transit fourni.
@@ -16,7 +17,7 @@ PERSONNELS = {"Soleil", "Lune", "Mercure", "Vénus", "Mars", "Ascendant", "MC"}
 PLANETES = {"Soleil", "Lune", "Mercure", "Vénus", "Mars", "Jupiter", "Saturne", "Uranus", "Neptune", "Pluton"}
 POINTS = PLANETES | {"Ascendant", "MC"}
 ASPECTS = {"conjonction", "sextile", "carré", "trigone", "opposition"}
-VERSION_METEO = "20261202-mordant-mesure-v7"
+VERSION_METEO = "20261204-quotidien-developpe-v8"
 
 
 

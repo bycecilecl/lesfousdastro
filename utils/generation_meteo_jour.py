@@ -14,6 +14,7 @@ from extensions import db
 from models.espace_personnel import MeteoJour, ProfilAstral
 from utils.acces_abonnement import droits_pour_compte
 from utils.meteo_jour import VERSION_METEO, _json, parametres_meteo, preparer_dossier
+from utils.presentation_meteo_jour import decouper_meteo
 
 
 def actif():
@@ -48,7 +49,7 @@ def _vue(ligne, date_locale, fuseau, signature, profil_id):
     if ligne.signature_profil != signature or ligne.profil_id != profil_id:
         return {**base, "etat": "profil_modifie"}
     if ligne.statut == "generee":
-        return {**base, "etat": "generee", "texte": ligne.texte or "",
+        return {**base, "etat": "generee", "texte": ligne.texte or "", **decouper_meteo(ligne.texte),
                 "journal_url": url_for("espace_personnel.journal", meteo_source=ligne.id,
                                        date=ligne.date_locale.isoformat(), _anchor="page-journal")}
     if ligne.statut == "en_cours":
