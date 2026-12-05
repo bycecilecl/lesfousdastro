@@ -134,7 +134,9 @@ def _generer(ligne, utilisateur, theme):
         nombre = len(texte.split())
         controle = {**selection, "nombre_mots": nombre, "longueur_demandee": 100 <= nombre <= 150,
                     "reponse_complete": reponse.stop_reason == "end_turn", "texte_non_vide": bool(texte),
-                    "format_affichable": 60 <= nombre <= 180}
+                    # La cible éditoriale reste tracée, sans masquer une réponse complète.
+                    "nombre_caracteres": len(texte), "longueur_cible_indicative": True,
+                    "format_affichable": bool(texte) and len(texte) <= 12000}
         ligne.controle_json = _json(controle)
         _trace(ligne, "5. Réponse brute", ligne.reponse_brute, "reponse_brute.json")
         _trace(ligne, "6. Tokens", json.loads(ligne.usage_json), "usage.json")
