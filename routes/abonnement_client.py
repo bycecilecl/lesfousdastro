@@ -338,7 +338,8 @@ def lire_mail(mail_id):
         abort(404)
     mail = MailEvenementAbonne.query.filter_by(id=mail_id, utilisateur_id=utilisateur_connecte().id, statut="envoye").first_or_404()
     from utils.journal_mails import notes_du_mail
-    return render_template("espace_personnel/lire_mail.html", mail=mail, notes_liees=notes_du_mail(mail))
+    return render_template("espace_personnel/lire_mail.html", mail=mail, notes_liees=notes_du_mail(mail),
+        retour_cycles=mail.nature == "rl" and request.args.get("depuis") == "cycles-lunaires")
 
 
 @abonnement_client_bp.route("/mes-mails/<mail_id>/contenu")

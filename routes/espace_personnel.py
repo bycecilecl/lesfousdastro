@@ -1601,9 +1601,11 @@ def cycles_lunaires():
             except (KeyError, TypeError, ValueError):
                 theme, interpretation, date_locale = None, None, None
             cycles.append({"cycle": cycle, "theme": theme, "interpretation": interpretation, "date_locale": date_locale})
+    from utils.archives_cycles_lunaires import completer_archives
+    cycles, cycle_courant_url = completer_archives(utilisateur, profil_astral, cycles)
     return render_template(
         "espace_personnel/cycles_lunaires.html", profil=profil_astral,
-        cycles=cycles, droits=droits,
+        cycles=cycles, droits=droits, cycle_courant_url=cycle_courant_url,
     )
 
 

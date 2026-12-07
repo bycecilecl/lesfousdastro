@@ -12,7 +12,7 @@ body { min-height: 100vh; background: linear-gradient(135deg, #1f628e 0%, #00a8a
 .cycles-title { margin: 7px 0 10px; color: #1f628e; font-size: clamp(2rem, 5vw, 3rem); }
 .cycles-intro { color: #66727c; line-height: 1.6; }
 .cycles-list { display: grid; gap: 17px; }
-.cycle-card { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 20px; padding: 21px; border: 1px solid rgba(31,98,142,.14); border-radius: 18px; background: linear-gradient(135deg, rgba(192,240,247,.22), rgba(255,255,255,.9)); }
+.cycle-card { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 20px; padding: 21px; border: 1px solid rgba(31,98,142,.14); border-radius: 18px; background: linear-gradient(135deg, rgba(192,240,247,.22), rgba(255,255,255,.9)); min-width:0; overflow-wrap:anywhere; }
 .cycle-moon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(135deg, #1f628e, #00a8a8); color: white; font-size: 1.8rem; }
 .cycle-date { color: #1f628e; font-size: 1.12rem; font-weight: 800; }
 .cycle-place { margin-top: 4px; color: #75808a; font-size: .84rem; }
@@ -21,6 +21,10 @@ body { min-height: 100vh; background: linear-gradient(135deg, #1f628e 0%, #00a8a
 .cycles-empty { padding: 42px 20px; border: 1px dashed rgba(31,98,142,.25); border-radius: 18px; text-align: center; }
 .cycles-empty a { display: inline-block; margin-top: 16px; color: #1f628e; font-weight: 800; }
 .cycles-next { text-align: center; margin: 0 0 28px; }
+.cycle-actions { display:flex; flex-direction:column; align-items:center; gap:10px; min-width:0; }
+.cycle-actions .cycle-button { white-space:normal; text-align:center; }
+.cycle-archive-link { color:#1f628e; font-size:.84rem; font-weight:650; text-underline-offset:3px; }
+.cycle-delivery { color:#52747b; font-size:.84rem; line-height:1.6; margin-top:9px; }
 @media (max-width: 650px) { .cycle-card { grid-template-columns: 1fr; text-align: center; } .cycle-moon { margin: 0 auto; } }
 {% endblock %}
 
@@ -33,10 +37,10 @@ body { min-height: 100vh; background: linear-gradient(135deg, #1f628e 0%, #00a8a
             <div class="cycles-symbol">🌙</div>
             <p class="cycles-kicker">Un cycle après l’autre</p>
             <h1 class="cycles-title astral-titre">Mes <em class="astral-accent">cycles lunaires</em></h1>
-            <p class="cycles-intro">Retrouve les tonalités qui ont accompagné chaque période et observe ce qui s’est réellement manifesté dans ta vie.</p>
+            <p class="cycles-intro">Retrouve tes Révolutions Lunaires, les analyses reçues par mail et les cycles déjà explorés, au même endroit.</p>
         </header>
         {% if droits.cycle_lunaire %}
-            <p class="cycles-next"><a class="cycle-button" href="{{ url_for('espace_personnel.apercu_cycle_lunaire') }}">Voir mon cycle lunaire en cours</a></p>
+            <p class="cycles-next"><a class="cycle-button" href="{{ cycle_courant_url or url_for('espace_personnel.apercu_cycle_lunaire') }}">Voir mon cycle lunaire en cours</a></p>
         {% endif %}
         {% if cycles %}
             <div class="cycles-list">
@@ -46,10 +50,14 @@ body { min-height: 100vh; background: linear-gradient(135deg, #1f628e 0%, #00a8a
                         <div class="cycle-moon">☾</div>
                         <div>
                             <p class="cycle-date">{% if element.date_locale %}Cycle du {{ element.date_locale.strftime('%d.%m.%Y') }}{% else %}Cycle lunaire{% endif %}</p>
-                            <p class="cycle-place">{{ cycle.ville }}</p>
+                            {% if cycle %}<p class="cycle-place">{{ cycle.ville }}</p>{% endif %}
                             {% if element.interpretation %}<p class="cycle-fil">« {{ element.interpretation.fil_rouge }} »</p>{% endif %}
+                            {% if element.mail %}<p class="cycle-delivery">Analyse envoyée par mail{% if element.date_envoi_locale %} le {{ element.date_envoi_locale.strftime('%d.%m.%Y') }}{% endif %}</p>{% endif %}
                         </div>
-                        <a class="cycle-button" href="{{ url_for('espace_personnel.fiche_cycle_lunaire', cycle_id=cycle.id) }}">Explorer</a>
+                        <div class="cycle-actions">
+                            {% if element.mail_url %}<a class="cycle-button" href="{{ element.mail_url }}">Lire mon analyse</a>{% endif %}
+                            {% if cycle %}<a class="{{ 'cycle-archive-link' if element.mail_url else 'cycle-button' }}" href="{{ url_for('espace_personnel.fiche_cycle_lunaire', cycle_id=cycle.id) }}">{{ 'Explorer le cycle archivé' if element.mail_url else 'Explorer' }}</a>{% endif %}
+                        </div>
                     </article>
                 {% endfor %}
             </div>
