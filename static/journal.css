@@ -64,6 +64,8 @@
 .cycle-context { margin:0 0 24px; padding:18px; border-left:3px solid #009e9e; border-radius:10px; background:#eef8f6; line-height:1.7; }
 .cycle-context-label { font-weight:700; color:#176d76; }
 .cycle-context h3 { color:#1f628e; }
+.cycle-context .journal-mail-question-label { margin:14px 0 6px; color:#176d76; font-size:.84rem; font-weight:700; }
+.cycle-context .journal-mail-question { margin:0 0 14px; padding:0; border:0; color:#294c56; font:italic 1.08rem/1.65 Georgia,'Times New Roman',serif; overflow-wrap:anywhere; }
 .journal-shell a:focus-visible, .journal-shell button:focus-visible, .journal-shell summary:focus-visible, .journal-field :is(input,select,textarea):focus-visible { outline:3px solid #009e9e; outline-offset:3px; }
 @media (max-width:800px) {
     .journal-shell { width:calc(100% - 28px); margin-top:24px; }

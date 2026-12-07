@@ -9,6 +9,36 @@ from urllib.parse import urlencode, urlsplit
 LIBELLE = "Écrire dans mon journal à partir de ce mail"
 
 
+def question_finale_rl(texte):
+    """Extrait la dernière question du point d'appui, sans la faire réécrire."""
+    if not isinstance(texte, str) or not texte.strip():
+        return None
+    texte = texte.replace("\r\n", "\n").replace("\r", "\n")
+    # La signature et le lien du journal ne font pas partie de la lecture.
+    texte = re.split(r"(?m)^[ \t*_]*Cécile(?:[ \t]+CL)?[ \t]*[—–-][ \t]*Les Fous d['’]Astro[^\n]*$", texte, maxsplit=1)[0]
+    texte = re.split(r"(?m)^[ \t]*" + re.escape(LIBELLE) + r"[ \t]*$", texte, maxsplit=1)[0]
+    titres = list(re.finditer(r"(?im)^[ \t#*_]*Ton point d['’]appui[ \t:*_#]*$", texte))
+    if not titres:
+        return None
+    section = texte[titres[-1].end():].replace("<FIN_MAIL>", "")
+    for paragraphe in reversed(re.split(r"\n[ \t]*\n", section)):
+        paragraphe = re.sub(r"\s+", " ", paragraphe).strip()
+        # Un '?' contenu dans une URL n'est pas une question adressée au membre.
+        masque = re.sub(r"https?://[^\s<>]+", lambda m: " " * len(m.group()), paragraphe)
+        fin = masque.rfind("?")
+        if fin < 0:
+            continue
+        # Conserve la dernière phrase interrogative, pas le paragraphe de bilan.
+        bornes = list(re.finditer(r'''[.!?][»”"')\]*_]*\s+(?=[A-ZÀ-ÖØ-ÞŒ«“])''', masque[:fin]))
+        debut = bornes[-1].end() if bornes else 0
+        question = paragraphe[debut:fin + 1].strip(" \t#*_«“\"")
+        question = re.sub(r"(\*{1,2}|_{1,2})(.+?)\1", r"\2", question)
+        # Retire également l'ouverture d'une emphase dont la fermeture suit le '?'.
+        question = question.lstrip("*_ ")
+        return question if 5 <= len(question) <= 2000 else None
+    return None
+
+
 def lien_journal_mail(mail_id):
     origine = (os.getenv("ESPACE_URL_PUBLIQUE") or os.getenv("ESPACE_PUBLIC_ORIGIN") or "https://lesfousdastro.fr").strip().rstrip("/")
     url = urlsplit(origine)
@@ -37,9 +67,14 @@ def ajouter_lien_journal(mail):
 
 
 def reference_mail(mail):
-    return {"id": mail.id, "objet": mail.objet or "Mon mail astrologique", "nature": mail.nature,
+    reference = {"id": mail.id, "objet": mail.objet or "Mon mail astrologique", "nature": mail.nature,
             "date_envoi": mail.date_envoi.isoformat() if mail.date_envoi else None,
             "disponible": True}
+    if mail.nature == "rl":
+        question = question_finale_rl(mail.contenu_texte)
+        if question:
+            reference["question_journal"] = question
+    return reference
 
 
 def mail_envoye_du_membre(mail_id, utilisateur_id):
@@ -63,9 +98,14 @@ def reference_entree(entree):
     mail = None
     if inspect(db.session.get_bind(mapper=MailEvenementAbonne)).has_table("mails_evenements_abonnes"):
         mail = MailEvenementAbonne.query.filter_by(id=source["id"], utilisateur_id=entree.utilisateur_id, statut="envoye").first()
-    if mail:
-        return reference_mail(mail)
-    return {"id": None, "objet": source.get("objet") or "Mon mail astrologique", "disponible": False}
+    reference = reference_mail(mail) if mail else {
+        "id": None, "objet": source.get("objet") or "Mon mail astrologique", "disponible": False}
+    # La question liée à une note reste celle conservée lors de son écriture.
+    # Les anciennes notes sans copie profitent de l'extraction du mail existant.
+    question = source.get("question_journal")
+    if isinstance(question, str) and 5 <= len(question) <= 2000 and question.endswith("?"):
+        reference["question_journal"] = question
+    return reference
 
 
 def notes_du_mail(mail):
