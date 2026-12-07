@@ -69,7 +69,7 @@ body { background: linear-gradient(135deg, #1f628e 0%, #00a8a8 50%, #c0f0f7 100%
     {% with messages = get_flashed_messages(with_categories=true) %}{% for categorie, message in messages %}<p class="journal-flash {{ categorie }}">{{ message }}</p>{% endfor %}{% endwith %}
     <article class="journal-page">
         <div class="journal-date">{% include "espace_personnel/partials/journal_date.html" %}</div>
-        <h1 class="journal-title">{{ "Ma période" if entree.est_periode else "Mon observation" }}</h1>
+        <h1 class="journal-title">{{ 'Ma réponse' if nature_observation_journal(entree) else ('Ma période' if entree.est_periode else 'Mon observation') }}</h1>
         {% include 'espace_personnel/partials/journal_meteo.html' %}
         {% if entree.niveau_energie is not none %}<span class="journal-energy">Énergie · {{ entree.niveau_energie }}/10</span>{% endif %}
         {% if cycle_source %}<div class="cycle-source">Cette observation est reliée à ton cycle lunaire. <a href="{{ url_for('espace_personnel.fiche_cycle_lunaire', cycle_id=cycle_source.id) }}">Revoir le cycle →</a></div>{% endif %}

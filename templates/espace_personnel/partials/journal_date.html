@@ -7,3 +7,5 @@
 {%- else -%}
     {{ entree.date_observation.strftime('%d.%m.%Y') }}
 {%- endif -%}
+{%- set nature_note = nature_observation_journal(entree) -%}
+{%- if nature_note %} · {{ nature_note.court }}{% endif -%}

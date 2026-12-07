@@ -1,15 +1,22 @@
-{% set periode = request.form.get('type_entree') == 'periode' if request.method == 'POST' else (entree.est_periode if entree is defined else false) %}
+{% set reponses = choix_reponses_journal(mail_source|default(none), cycle_source|default(none), entree|default(none)) %}
+{% set conservee = nature_observation_journal(entree) if entree is defined else none %}
+{% set type_defaut = ('periode' if entree.est_periode else (conservee.code if conservee else 'journee')) if entree is defined else (reponses[0].code if reponses else 'journee') %}
+{% set type_choisi = request.form.get('type_entree', type_defaut) if request.method == 'POST' else type_defaut %}
+{% set periode = type_choisi == 'periode' %}
+{% set reponse_lecture = type_choisi in (reponses|map(attribute='code')|list) %}
 {% set en_cours = request.form.get('toujours_en_cours') == 'oui' if request.method == 'POST' else (not entree.date_fin_periode if entree is defined else true) %}
 {% set champ = journal_classe_champ|default('fiche-field' if entree is defined else 'journal-field') %}
 <div class="{{ champ }} {{ champ }}--wide">
     <label for="type_entree">Cette observation concerne</label>
     <select id="type_entree" name="type_entree">
-        <option value="journee" {% if not periode %}selected{% endif %}>Une journée</option>
+        {% for reponse in reponses %}<option value="{{ reponse.code }}" data-reponse-lecture {% if type_choisi == reponse.code %}selected{% endif %}>{{ reponse.libelle }}</option>{% endfor %}
+        <option value="journee" {% if type_choisi == 'journee' %}selected{% endif %}>Une journée</option>
         <option value="periode" {% if periode %}selected{% endif %}>Une période</option>
     </select>
+    {% if reponses %}<p class="journal-type-aide" data-reponse-aide {% if not reponse_lecture %}hidden{% endif %}>La date ci-dessous situe ta réponse dans ton journal. Tu pourras revenir sur cette lecture dans d’autres notes.</p>{% endif %}
 </div>
 <div class="{{ champ }} journal-date-field">
-    <label for="date_observation" id="label-date-observation">{{ 'Date de début' if periode else 'Date de l’observation' }}</label>
+    <label for="date_observation" id="label-date-observation">{{ 'Date de début' if periode else ('Date de ma réponse' if reponse_lecture else 'Date de l’observation') }}</label>
     <input id="date_observation" name="date_observation" type="date" value="{{ request.form.get('date_observation', '') if request.method == 'POST' else (entree.date_observation.strftime('%Y-%m-%d') if entree is defined else date_du_jour) }}" required>
 </div>
 <div class="{{ champ }} journal-date-field" data-periode {% if not periode %}hidden{% endif %}>
@@ -19,6 +26,8 @@
 </div>
 <style>
 [data-periode][hidden] { display: none; }
+[data-reponse-aide][hidden] { display:none; }
+.journal-type-aide { margin:7px 0 0; color:#60747c; font-size:.86rem; line-height:1.6; }
 .journal-date-field {
     display: flex;
     flex-direction: column;

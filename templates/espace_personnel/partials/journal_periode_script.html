@@ -4,10 +4,13 @@
     const debut = document.getElementById('date_observation');
     const fin = document.getElementById('date_fin_periode');
     const enCours = document.getElementById('toujours_en_cours');
+    if (!type || !debut || !fin || !enCours) return;
     function actualiserPeriode() {
         const periode = type.value === 'periode';
+        const reponse = type.options[type.selectedIndex]?.hasAttribute('data-reponse-lecture') || false;
         document.querySelectorAll('[data-periode]').forEach(champ => { champ.hidden = !periode; });
-        document.getElementById('label-date-observation').textContent = periode ? 'Date de début' : 'Date de l’observation';
+        document.querySelectorAll('[data-reponse-aide]').forEach(aide => { aide.hidden = !reponse; });
+        document.getElementById('label-date-observation').textContent = periode ? 'Date de début' : (reponse ? 'Date de ma réponse' : 'Date de l’observation');
         enCours.disabled = !periode;
         fin.disabled = !periode || enCours.checked;
         fin.required = periode && !enCours.checked;

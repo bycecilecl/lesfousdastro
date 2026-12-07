@@ -1257,7 +1257,8 @@ def journal():
             flash("Vérifie la date et, si tu l’as indiqué, le niveau d’énergie.", "error")
         else:
             try:
-                est_periode, date_fin_periode = _dates_periode_journal(request.form, date_observation)
+                est_periode, date_fin_periode = _dates_periode_journal(request.form, date_observation,
+                    mail_source=mail_source, cycle_source=cycle_source)
                 mecanismes_choisis = _mecanismes_choisis_journal(request.form, utilisateur.id)
                 if request.form.get("action") == "decoder" and not mecanismes_choisis:
                     raise ValueError("Coche au moins un mécanisme à décoder dans « Aller plus loin ».")
@@ -1301,6 +1302,8 @@ def journal():
                 photo["meteo_journal"] = meteo_source
                 photo_transits = json.dumps(photo, ensure_ascii=False)
 
+            from utils.nature_observation_journal import conserver_nature
+            photo_transits = conserver_nature(photo_transits, request.form.get("type_entree", "journee"))
             entree = EntreeJournal(
                 utilisateur_id=utilisateur.id,
                 cycle_lunaire_id=cycle_source.id if cycle_source else None,
@@ -2335,7 +2338,9 @@ def modifier(entree_id):
         return redirect(url_for("espace_personnel.fiche", entree_id=entree.id))
 
     try:
-        est_periode, date_fin_periode = _dates_periode_journal(request.form, date_observation)
+        est_periode, date_fin_periode = _dates_periode_journal(request.form, date_observation, entree=entree)
+        from utils.nature_observation_journal import conserver_nature
+        photo_transits = conserver_nature(entree.transits_actifs, request.form.get("type_entree", "journee"))
     except ValueError as erreur:
         flash(str(erreur), "error")
         if retour_journal:
@@ -2345,6 +2350,7 @@ def modifier(entree_id):
     entree.date_observation = date_observation
     entree.est_periode = est_periode
     entree.date_fin_periode = date_fin_periode
+    entree.transits_actifs = photo_transits
     # Les champs retirés du journal ne doivent pas effacer les anciennes informations.
     if "niveau_energie" in request.form:
         entree.niveau_energie = niveau_energie
@@ -2874,12 +2880,14 @@ def exiger_connexion_espace():
 
 @espace_personnel_bp.app_context_processor
 def contexte_auth_espace():
+    from utils.nature_observation_journal import choix_reponses, nature_observation
     from utils.acces_abonnement import droits_pour_compte
     from utils.automatisation_bilans_journal import automatique_actif as bilans_actifs
     utilisateur = utilisateur_connecte()
     return {"csrf_espace": jeton_csrf_espace, "avatars_espace": AVATARS_ESPACE,
             "droits_compte_espace": droits_pour_compte(utilisateur.id if utilisateur else None),
             "bilans_journal_auto_actifs": bilans_actifs(),
+            "choix_reponses_journal": choix_reponses, "nature_observation_journal": nature_observation,
             "auth_turnstile_actif": True, "outils_mails_admin": administratrice_connectee(), "utilisateur_espace": utilisateur}
 
 
@@ -3240,12 +3248,12 @@ def lire_journal_mail_cycle(email_id, execution, nom):
                                mimetype="text/plain", as_attachment=False)
 
 
-def _dates_periode_journal(formulaire, date_debut):
+def _dates_periode_journal(formulaire, date_debut, *, mail_source=None, cycle_source=None, entree=None):
     """Une période sans fin correspond explicitement à « toujours en cours »."""
     type_entree = formulaire.get("type_entree", "journee")
-    if type_entree not in {"journee", "periode"}:
-        raise ValueError("Choisis une journée ou une période.")
-    if type_entree == "journee":
+    from utils.nature_observation_journal import valider_type
+    valider_type(type_entree, mail_source=mail_source, cycle_source=cycle_source, entree=entree)
+    if type_entree != "periode":
         return False, None
     if formulaire.get("toujours_en_cours") == "oui":
         return True, None
