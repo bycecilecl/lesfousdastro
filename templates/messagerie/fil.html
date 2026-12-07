@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}Échange privé | Les Fous d’Astro{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='messagerie.css', v='20261207') }}">
+{% include 'espace_personnel/_navigation.html' %}
+<main class="mp-shell">
+  <header class="mp-heading"><p class="mp-eyebrow">VOTRE CONVERSATION PRIVÉE</p><h1>Un mot <em>{% if outils_mails_admin %}pour {{ membre.prenom if membre else 'ce membre' }}{% else %}avec Cécile{% endif %}</em></h1>
+    <p>Seuls toi et {% if outils_mails_admin %}ce membre{% else %}Cécile{% endif %} pouvez lire cet échange.</p>
+    <div class="mp-actions"><a class="mp-link" href="{{ url_for('messagerie.index') }}">← Mes messages</a>{% if conversation %}<a class="mp-link" href="{{ url_for('messagerie.fil', conversation_id=conversation.id, _anchor='dernier-message') }}">Actualiser l’échange</a>{% endif %}</div>
+  </header>
+  {% for categorie, message in get_flashed_messages(with_categories=true) %}<p class="mp-feedback" role="status">{{ message }}</p>{% endfor %}
+  {% if erreur %}<p class="mp-feedback mp-error" role="alert">{{ erreur }}</p>{% endif %}
+  <section class="mp-card" aria-label="Votre échange">
+    {% if not pret %}<p>La messagerie est en cours de préparation.</p>{% else %}
+      {% if anciens and messages %}<a class="mp-link" href="{{ url_for('messagerie.fil', conversation_id=conversation.id, avant=messages[0].id) }}">← Voir les messages plus anciens</a>{% endif %}
+      {% if avant and conversation %}<p><a class="mp-link" href="{{ url_for('messagerie.fil', conversation_id=conversation.id, _anchor='dernier-message') }}">Revenir aux derniers messages →</a></p>{% endif %}
+      <ol class="mp-thread" aria-label="Messages">
+      {% for message in messages %}
+        <li class="mp-message{% if message.auteur_id == utilisateur_espace.id %} mp-message--own{% endif %}"{% if loop.last %} id="dernier-message"{% endif %}>
+          <p class="mp-message-meta"><strong>{{ 'Toi' if message.auteur_id == utilisateur_espace.id else ('Cécile' if not outils_mails_admin else (membre.prenom if membre else 'Ancien membre')) }}</strong><span>{{ date_message(message.date_creation) }}</span></p>
+          <p class="mp-message-text">{{ message.texte }}</p>
+        </li>
+      {% else %}<li class="mp-empty">{% if outils_mails_admin %}Ton premier message ouvrira cet échange privé avec {{ membre.prenom }}.{% else %}Aucun message pour le moment.{% endif %}</li>{% endfor %}
+      </ol>
+      {% if peut_envoyer %}
+      <form class="mp-form" method="post" data-message-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_espace() }}">
+        <input type="hidden" name="nonce" value="{{ nonce }}">
+        <label for="message-prive">{% if outils_mails_admin %}Ton message{% else %}Ta réponse à Cécile{% endif %}</label>
+        <textarea id="message-prive" name="texte" rows="5" maxlength="5000" required placeholder="Écris ici…" aria-describedby="message-prive-aide">{{ texte }}</textarea>
+        <p id="message-prive-aide" class="mp-muted">5 000 caractères maximum. Les messages sont conservés dans cet échange.</p>
+        <button class="mp-button" type="submit">Envoyer le message</button>
+      </form>
+      {% else %}<p class="mp-muted">Cet échange est conservé en lecture seule pour le moment.</p>{% endif %}
+    {% endif %}
+  </section>
+</main>
+<script src="{{ url_for('static', filename='messagerie.js', v='20261207') }}" defer></script>
+{% endblock %}

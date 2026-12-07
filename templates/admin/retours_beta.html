@@ -11,6 +11,7 @@
       <article class="membres-retour"><h2>{{ retour.objet }}</h2>
         <p class="membres-aide"><strong>{{ prenom or 'Ancien membre' }}</strong>{% if email %} · {{ email }}{% endif %} · {{ retour.date_creation.strftime('%d.%m.%Y') }}{% if retour.page_concernee %}<br>Rubrique : {{ retour.page_concernee }}{% endif %}</p>
         <p class="membres-texte">{{ retour.texte }}</p>
+        {% if email and retour.utilisateur_id != utilisateur_espace.id %}<p><a class="membres-lien" href="{{ url_for('messagerie.ecrire', membre_id=retour.utilisateur_id) }}">Répondre en message privé →</a></p>{% endif %}
       </article>
     {% else %}<p>Aucune remarque pour le moment.</p>{% endfor %}
     {% if page > 1 or suite %}<nav class="membres-pagination" aria-label="Pages des retours">{% if page > 1 %}<a class="membres-lien" href="{{ url_for('outils_membres.lire_retours_beta', page=page-1) }}">← Plus récents</a>{% endif %}{% if suite %}<a class="membres-lien" href="{{ url_for('outils_membres.lire_retours_beta', page=page+1) }}">Plus anciens →</a>{% endif %}</nav>{% endif %}

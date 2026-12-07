@@ -537,6 +537,38 @@ class DecodageObservationMecanisme(db.Model):
     date_modification = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
 
+class ConversationPrivee(db.Model):
+    """Un échange privé ouvert par Cécile pour un membre, sans salon collectif."""
+    __tablename__ = "conversations_privees"
+    __table_args__ = (
+        CheckConstraint("membre_id <> administratrice_id", name="ck_conversation_privee_distincts"),
+        CheckConstraint("dernier_lu_membre_id >= 0 AND dernier_lu_admin_id >= 0", name="ck_conversation_privee_lecture"),
+    )
+    id = Column(String(36), primary_key=True)
+    membre_id = Column(Integer, nullable=False, unique=True)
+    administratrice_id = Column(Integer, nullable=False, index=True)
+    dernier_lu_membre_id = Column(Integer, nullable=False, default=0, server_default="0")
+    dernier_lu_admin_id = Column(Integer, nullable=False, default=0, server_default="0")
+    date_creation = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+    date_dernier_message = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class MessagePrive(db.Model):
+    """Texte accessible uniquement aux deux participants de la conversation."""
+    __tablename__ = "messages_prives"
+    __table_args__ = (
+        UniqueConstraint("auteur_id", "nonce", name="uq_message_prive_envoi"),
+        CheckConstraint("length(texte) BETWEEN 1 AND 5000", name="ck_message_prive_longueur"),
+        Index("ix_message_prive_conversation_id", "conversation_id", "id"),
+    )
+    id = Column(Integer, primary_key=True)
+    conversation_id = Column(String(36), nullable=False)
+    auteur_id = Column(Integer, nullable=False)
+    texte = Column(Text, nullable=False)
+    nonce = Column(String(32), nullable=False)
+    date_creation = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
 class CarteNataleMembre(db.Model):
     """Document privé déposé par l’administratrice ; aucune interprétation IA."""
 

@@ -16,6 +16,8 @@ try:
     app.register_blueprint(communaute_bp)
     from routes.outils_membres import outils_membres_bp
     app.register_blueprint(outils_membres_bp)
+    from routes.messagerie import messagerie_bp
+    app.register_blueprint(messagerie_bp)
     from routes.admin_essais_mails import admin_essais_mails_bp
     app.register_blueprint(admin_essais_mails_bp)
     from routes.admin_envois_automatiques import admin_envois_automatiques_bp

@@ -24,12 +24,13 @@
 } %}
 {% set rubrique = rubriques_detail.get(rubrique, rubrique) %}
 <details class="espace-navigation" open>
-  <summary>Mon espace <span>{% if outils_mails_admin %}<span class="espace-notifications-badge" data-notifications-count {% if not nombre_notifications_admin %}hidden{% endif %} aria-label="{{ nombre_notifications_admin }} notifications non lues">{{ nombre_notifications_admin }}</span> {% endif %}<span aria-hidden="true">☰</span></span></summary>
+  <summary>Mon espace <span>{% if outils_mails_admin %}<span class="espace-notifications-badge" data-notifications-count {% if not nombre_notifications_admin %}hidden{% endif %} aria-label="{{ nombre_notifications_admin }} notifications non lues">{{ nombre_notifications_admin }}</span> {% endif %}<span class="espace-notifications-badge" data-messages-summary {% if not nombre_messages_prives %}hidden{% endif %}>{{ nombre_messages_prives }} message{% if nombre_messages_prives != 1 %}s{% endif %}</span> <span aria-hidden="true">☰</span></span></summary>
   <nav class="espace-navigation-panel" aria-label="Navigation de mon espace">
     <a class="espace-navigation-brand" href="{{ url_for('espace_personnel.accueil') }}"><span aria-hidden="true">☾</span> Mon espace astral</a>
     {% if outils_mails_admin %}
       <a class="espace-navigation-link{% if rubrique == 'admin_beta.notifications' %} is-current{% endif %}" href="{{ url_for('admin_beta.notifications') }}" data-notifications-url="{{ url_for('admin_beta.compteur_notifications') }}"{% if rubrique == 'admin_beta.notifications' %} aria-current="page"{% endif %}>Notifications <span class="espace-notifications-badge" data-notifications-count {% if not nombre_notifications_admin %}hidden{% endif %} aria-label="{{ nombre_notifications_admin }} notifications non lues">{{ nombre_notifications_admin }}</span></a>
     {% endif %}
+    <a class="espace-navigation-link{% if request.blueprint == 'messagerie' %} is-current{% endif %}" href="{{ url_for('messagerie.index') }}" data-messages-url="{{ url_for('messagerie.compteur') }}"{% if request.blueprint == 'messagerie' %} aria-current="page"{% endif %}>{{ 'Messages privés' if outils_mails_admin else 'Messages de Cécile' }} <span class="espace-notifications-badge" data-messages-count {% if not nombre_messages_prives %}hidden{% endif %} aria-label="{{ nombre_messages_prives }} messages non lus">{{ nombre_messages_prives }}</span></a>
     <p class="espace-navigation-label">Mon exploration</p>
     {% for endpoint, libelle in [
       ('espace_personnel.accueil', 'Accueil'),
@@ -125,3 +126,4 @@
   }
 })();
 </script>
+<script src="{{ url_for('static', filename='messages-notifications.js', v='20261207') }}" defer></script>

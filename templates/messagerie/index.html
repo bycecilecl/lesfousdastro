@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Messages privés | Les Fous d’Astro{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='messagerie.css', v='20261207') }}">
+{% include 'espace_personnel/_navigation.html' %}
+<main class="mp-shell">
+  <header class="mp-heading"><p class="mp-eyebrow">UN ÉCHANGE À DEUX</p><h1>{% if outils_mails_admin %}Mes échanges <em>privés</em>{% else %}Mes messages <em>avec Cécile</em>{% endif %}</h1>
+    <p>{% if outils_mails_admin %}Retrouve tes échanges avec les membres. Pour ouvrir une conversation, choisis un compte.{% else %}Tes échanges personnels avec Cécile restent ici, à l’écart du tchat collectif.{% endif %}</p>
+  </header>
+  <section class="mp-card" aria-label="Conversations privées">
+    {% if not pret %}<p>La messagerie est en cours de préparation.</p>
+    {% elif outils_mails_admin %}
+      <a class="mp-link" href="{{ url_for('admin_beta.comptes') }}">Choisir un membre dans les comptes →</a>
+      <div class="mp-conversations">
+      {% for conversation, membre, dernier, non_lus in conversations %}
+        <a class="mp-conversation{% if non_lus %} mp-conversation--new{% endif %}" href="{{ url_for('messagerie.fil', conversation_id=conversation.id) }}">
+          <div class="mp-conversation-heading"><h2>{{ membre.prenom if membre else 'Ancien membre' }}</h2>{% if non_lus %}<span class="mp-badge">{{ non_lus }} non lu{% if non_lus != 1 %}s{% endif %}</span>{% endif %}</div>
+          {% if membre and membre.email %}<p class="mp-muted">{{ membre.email }}</p>{% endif %}
+          <p class="mp-preview">{% if dernier.auteur_id == utilisateur_espace.id %}Toi : {% endif %}{{ dernier.texte|truncate(160) }}</p>
+          <p class="mp-muted">{{ date_message(dernier.date_creation) }} · heure de Paris</p>
+        </a>
+      {% else %}<p class="mp-empty">Aucun échange pour le moment. Le premier message que tu enverras depuis un compte ouvrira la conversation.</p>{% endfor %}
+      </div>
+      {% if pages > 1 %}<nav class="mp-pagination" aria-label="Pages des conversations">{% if page > 1 %}<a href="{{ url_for('messagerie.index', page=page-1) }}">← Précédents</a>{% endif %}<span>Page {{ page }} sur {{ pages }}</span>{% if page < pages %}<a href="{{ url_for('messagerie.index', page=page+1) }}">Suivants →</a>{% endif %}</nav>{% endif %}
+    {% else %}<p>Cécile ne t’a pas encore envoyé de message privé. Lorsqu’elle t’écrira, tu retrouveras son message ici et tu pourras lui répondre.</p>{% endif %}
+  </section>
+</main>
+{% endblock %}

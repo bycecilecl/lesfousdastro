@@ -33,7 +33,7 @@
         <tbody>
         {% for compte in comptes %}
           <tr>
-            <th scope="row"><strong>{{ compte.prenom or 'Sans prénom' }}</strong><span>{{ compte.email or 'Sans adresse e-mail' }}</span>{% if compte.administratrice %}<small>Administratrice</small>{% endif %}{% if not compte.actif %}<small class="comptes-inactif">Compte désactivé</small>{% endif %}</th>
+            <th scope="row"><strong>{{ compte.prenom or 'Sans prénom' }}</strong><span>{{ compte.email or 'Sans adresse e-mail' }}</span>{% if compte.administratrice %}<small>Administratrice</small>{% endif %}{% if not compte.actif %}<small class="comptes-inactif">Compte désactivé</small>{% endif %}{% if compte.actif and not compte.administratrice %}<small><a href="{{ url_for('messagerie.ecrire', membre_id=compte.id) }}">Écrire un message privé →</a></small>{% endif %}</th>
             <td>{{ compte.formule }}</td>
             <td>{{ compte.acces }}</td>
             <td>{{ 'Administrateur' if compte.administratrice else compte.etat }}</td>
