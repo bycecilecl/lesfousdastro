@@ -20,6 +20,8 @@ try:
     app.register_blueprint(messagerie_bp)
     from routes.etats_journal import etats_journal_bp
     app.register_blueprint(etats_journal_bp)
+    from routes.reponses_mot import reponses_mot_bp
+    app.register_blueprint(reponses_mot_bp)
     from routes.admin_essais_mails import admin_essais_mails_bp
     app.register_blueprint(admin_essais_mails_bp)
     from routes.admin_envois_automatiques import admin_envois_automatiques_bp

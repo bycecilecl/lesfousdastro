@@ -5,7 +5,8 @@
     <p class="home-editorial-text">{{ mot_accueil.texte }}</p>
     {% if mot_accueil.url_lien %}<a class="home-editorial-link" href="{{ mot_accueil.url_lien }}">{{ mot_accueil.libelle_lien }} <span aria-hidden="true">↗</span></a>{% endif %}
     <p class="home-editorial-meta">Cécile · {{ (mot_accueil.date_publication or mot_accueil.date_creation).strftime('%d/%m/%Y') }}</p>
-    <div class="editorial-actions"><a href="{{ url_for('communaute.salon', mot=mot_accueil.id, _anchor='comm-message') }}">En parler dans le tchat →</a><a href="{{ url_for('communaute.mots_accueil') }}">Les mots précédents →</a></div>
+    {% include 'espace_personnel/partials/reponses_mot.html' %}
+    <div class="editorial-actions"><a href="{{ url_for('communaute.mots_accueil') }}">Les mots précédents →</a></div>
 </section>
 {% elif outils_mails_admin %}
 <aside class="home-editorial-empty"><p>Un petit mot pour tes abonnés ?</p><a href="{{ url_for('communaute.administrer_accueil') }}">Écrire mon mot d’accueil →</a></aside>

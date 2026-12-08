@@ -10,7 +10,7 @@
 <p class="home-editorial-text">{{ mot.texte }}</p>
 {% if mot.url_lien %}<a class="home-editorial-link" href="{{ mot.url_lien }}">{{ mot.libelle_lien }} ↗</a>{% endif %}
 <div class="editorial-actions">
-{% if mot.publie %}<a href="{{ url_for('communaute.salon', mot=mot.id, _anchor='comm-message') }}">En parler dans le tchat →</a>{% endif %}
+{% if mot.publie %}<a href="{{ url_for('reponses_mot.lire_mot', mot_id=mot.id, _anchor='reponses-mot-' ~ mot.id) }}">Lire les réponses et répondre →</a>{% endif %}
 <a href="{{ url_for('communaute.lire_mot_accueil', mot_id=mot.id) }}">Lien vers ce mot</a>
 {% if moderatrice %}<a href="{{ url_for('communaute.administrer_accueil', mot_id=mot.id) }}">Modifier</a>{% endif %}
 </div>

@@ -197,7 +197,7 @@ def mots_accueil():
 @communaute_bp.route("/mots-de-cecile/<uuid:mot_id>")
 def lire_mot_accueil(mot_id):
     mot = _mot(mot_id)
-    return _rendre("mots_accueil.html", mots=[mot], page=1, suite=False, stockage=True)
+    return redirect(url_for("reponses_mot.lire_mot", mot_id=mot.id))
 
 
 @communaute_bp.route("/mot-accueil", methods=["GET", "POST"])

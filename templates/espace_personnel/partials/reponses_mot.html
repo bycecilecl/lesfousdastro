@@ -1,0 +1,28 @@
+{% if discussion_mot is defined and discussion_mot and discussion_mot.visible %}
+<link rel="stylesheet" href="{{ url_for('static', filename='mot-reponses.css', v='20261208') }}">
+<section class="mot-reponses" id="reponses-mot-{{ discussion_mot.mot_id }}" data-mot-reponses data-url="{{ url_for('reponses_mot.reponses', mot_id=discussion_mot.mot_id) }}" data-vue="{{ discussion_mot.vue }}" aria-labelledby="mot-reponses-titre-{{ discussion_mot.mot_id }}">
+  <header class="mot-reponses-heading"><h3 id="mot-reponses-titre-{{ discussion_mot.mot_id }}">Vos réponses <span data-mot-count>{{ discussion_mot.nombre }}</span></h3><a href="{{ url_for('reponses_mot.lire_mot', mot_id=discussion_mot.mot_id, _anchor='reponses-mot-' ~ discussion_mot.mot_id) }}" data-mot-refresh>Actualiser</a></header>
+  {% if not discussion_mot.pret %}<p>Les réponses sont en cours de préparation.</p>{% else %}
+    <p class="mot-reponses-status{% if erreur_reponse %} mot-reponses-status--error{% endif %}" data-mot-status role="status" aria-live="polite">{{ erreur_reponse or '' }}</p>
+    <p><a class="mot-reponses-older" data-mot-avant="{{ discussion_mot.avant or '' }}" {% if not discussion_mot.avant %}hidden{% endif %} href="{{ url_for('reponses_mot.lire_mot', mot_id=discussion_mot.mot_id, avant=discussion_mot.avant, _anchor='reponses-mot-' ~ discussion_mot.mot_id) }}">Voir les réponses précédentes →</a></p>
+    <ol class="mot-reponses-list" data-mot-list>
+    {% for reponse in discussion_mot.reponses %}<li data-mot-reponse-id="{{ reponse.id }}">
+      <div class="mot-reponse-meta"><strong>{{ reponse.auteur.pseudo }}</strong>{% if reponse.auteur.creatrice %}<span class="mot-reponse-badge">Créatrice</span>{% endif %}<time datetime="{{ reponse.date_iso }}" title="Heure de Paris">{{ reponse.date_libelle }}</time></div>
+      <p class="mot-reponse-text">{{ reponse.texte }}</p>
+      {% if reponse.retrait_url %}<form method="post" action="{{ reponse.retrait_url }}" data-mot-retirer><input type="hidden" name="csrf_token" value="{{ csrf_espace() }}"><input type="hidden" name="vue" value="{{ discussion_mot.vue }}"><button type="submit">Retirer cette réponse</button></form>{% endif %}
+    </li>{% endfor %}
+    </ol>
+    <p class="mot-reponses-empty" data-mot-empty {% if discussion_mot.nombre %}hidden{% endif %}>Aucune réponse pour le moment.</p>
+    {% if discussion_mot.peut_repondre %}
+    <form method="post" action="{{ url_for('reponses_mot.reponses', mot_id=discussion_mot.mot_id) }}" class="mot-reponses-form" data-mot-form>
+      <input type="hidden" name="csrf_token" value="{{ csrf_espace() }}"><input type="hidden" name="nonce" value="{{ discussion_mot.nonce }}"><input type="hidden" name="vue" value="{{ discussion_mot.vue }}">
+      <label for="mot-reponse-{{ discussion_mot.mot_id }}">Répondre au mot de Cécile</label>
+      <textarea id="mot-reponse-{{ discussion_mot.mot_id }}" name="texte" rows="3" maxlength="2000" required placeholder="Une pensée, une question, un petit mot…" aria-describedby="mot-reponse-info-{{ discussion_mot.mot_id }}">{{ texte_reponse or '' }}</textarea>
+      <p class="mot-reponses-info" id="mot-reponse-info-{{ discussion_mot.mot_id }}">Tu publies sous le nom <strong data-mot-moi>{{ discussion_mot.moi.pseudo }}</strong>. Ta réponse sera visible par les autres abonnés. <a href="{{ url_for('espace_personnel.profil', _anchor='pseudo-communaute') }}" target="_blank" rel="noopener noreferrer">Choisir mon pseudo</a></p>
+      <button class="mot-reponses-submit" type="submit">Publier ma réponse</button>
+    </form>
+    {% else %}<p class="mot-reponses-info">Ce mot est masqué. Ses réponses restent conservées.</p>{% endif %}
+  {% endif %}
+</section>
+<script src="{{ url_for('static', filename='mot-reponses.js', v='20261208') }}" defer></script>
+{% endif %}

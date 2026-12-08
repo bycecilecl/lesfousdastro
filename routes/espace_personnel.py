@@ -386,6 +386,8 @@ def accueil():
     from utils.accueil_espace import reperes_accueil
     from utils.contenus_communaute import mot_accueil_visible
     mot_accueil = mot_accueil_visible(droits_abonnement, administratrice=administratrice_connectee())
+    from utils.reponses_mot_accueil import contexte as contexte_reponses_mot
+    discussion_mot = contexte_reponses_mot(mot_accueil, utilisateur) if mot_accueil else None
     immediat = reperes_accueil(utilisateur, profil_astral, droits_abonnement)
     from utils.generation_meteo_jour import contexte_meteo
     meteo_jour = contexte_meteo(utilisateur, profil_astral)
@@ -456,7 +458,7 @@ def accueil():
         profil=profil_astral,
         droits_abonnement=droits_abonnement,
         immediat=immediat,
-        mot_accueil=mot_accueil,
+        mot_accueil=mot_accueil, discussion_mot=discussion_mot,
         meteo_jour=meteo_jour,
         entrees=entrees,
         analyses=analyses,

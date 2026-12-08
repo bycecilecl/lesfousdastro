@@ -768,6 +768,25 @@ class MotAccueil(db.Model):
     date_modification = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
 
+class ReponseMotAccueil(db.Model):
+    """Réponses publiques des abonnés à un mot précis, conservées avec ses archives."""
+    __tablename__ = "reponses_mots_accueil"
+    __table_args__ = (
+        UniqueConstraint("utilisateur_id", "nonce", name="uq_reponse_mot_envoi"),
+        CheckConstraint("length(texte) BETWEEN 1 AND 2000", name="ck_reponse_mot_longueur"),
+        Index("ix_reponse_mot_fil", "mot_id", "id"),
+    )
+    id = Column(Integer, primary_key=True)
+    mot_id = Column(String(36), nullable=False)
+    utilisateur_id = Column(Integer, nullable=False)
+    texte = Column(Text, nullable=False)
+    nonce = Column(String(32), nullable=False)
+    retire = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    date_creation = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+    date_retrait = Column(DateTime(timezone=True))
+    retire_par = Column(Integer)
+
+
 class ProfilCommunaute(db.Model):
     __tablename__ = "profils_communaute"
     utilisateur_id = Column(Integer, primary_key=True)
