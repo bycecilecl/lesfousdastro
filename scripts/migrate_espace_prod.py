@@ -61,6 +61,7 @@ NOUVELLES_TABLES = (
     'meteos_jour',
     'conversations_privees',
     'messages_prives',
+    'etats_journal_quotidiens',
 )
 INDEX = {
     "uq_espace_administratrice_unique": (
@@ -153,6 +154,7 @@ def main():
                 MotAccueil,
                 MeteoJour,
                 ConversationPrivee, MessagePrive,
+                EtatJournalQuotidien,
             )
             modeles = {m.__tablename__: m.__table__ for m in (
                 NotificationAdminLue,
@@ -176,6 +178,7 @@ def main():
                 MotAccueil,
                 MeteoJour,
                 ConversationPrivee, MessagePrive,
+                EtatJournalQuotidien,
             )}
             for table in tables:
                 modeles[table].create(bind=connexion, checkfirst=True)

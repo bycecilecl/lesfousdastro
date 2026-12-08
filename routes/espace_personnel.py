@@ -1146,6 +1146,12 @@ def _rendre_journal(utilisateur, **contexte):
         **_contexte_mecanismes_journal(utilisateur.id),
     }
     donnees.update(contexte)
+    if "etat_journal" not in donnees:
+        from utils.etats_journal import contexte as contexte_etat_journal
+        try:
+            donnees["etat_journal"] = contexte_etat_journal(utilisateur, request.args.get("etat_date"))
+        except ValueError as exc:
+            abort(400, description=str(exc))
     if donnees.get("entree_ouverte"):
         from utils.journal_mails import reference_entree
         donnees["mail_source"] = reference_entree(donnees["entree_ouverte"])

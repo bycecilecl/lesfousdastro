@@ -4,6 +4,7 @@
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='choix-mecanismes.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='journal.css', v='20261207-question-mail') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='journal-etat.css', v='20261208') }}">
 {% include "espace_personnel/_navigation.html" %}
 <div class="journal-shell" data-journal-mode="{{ 'modifier' if mode_modification else ('lecture' if entree_ouverte else 'nouveau') }}">
     <header class="journal-header">
@@ -11,6 +12,7 @@
         <div class="journal-header-actions"><a href="{{ url_for('espace_personnel.calendrier', mois=date_du_jour[:7]) }}">Mon calendrier</a><a class="journal-new" href="{{ url_for('espace_personnel.journal') }}#page-journal">+ Nouvelle entrée</a></div>
     </header>
     {% with messages = get_flashed_messages(with_categories=true) %}{% for categorie,message in messages %}<p class="journal-flash {{ categorie }}" role="status">{{ message }}</p>{% endfor %}{% endwith %}
+    {% include 'espace_personnel/partials/journal_etat_jour.html' %}
     <div class="journal-layout">
         <section class="journal-page" id="page-journal" aria-label="{{ 'Entrée sélectionnée' if entree_ouverte else 'Écrire dans mon journal' }}" tabindex="-1">
             {% if entree_ouverte and not mode_modification %}{% include "espace_personnel/partials/journal_entree_ouverte.html" %}
@@ -38,4 +40,5 @@
 {% block scripts %}
 {% if not entree_ouverte or mode_modification %}{% include "espace_personnel/partials/journal_periode_script.html" %}{% endif %}
 <script src="{{ url_for('static', filename='journal.js') }}" defer></script>
+<script src="{{ url_for('static', filename='journal-etat.js', v='20261208') }}" defer></script>
 {% endblock %}

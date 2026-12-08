@@ -695,6 +695,22 @@ class MailEvenementAbonne(db.Model):
     date_modification = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
 
+class EtatJournalQuotidien(db.Model):
+    """Un ressenti facultatif par compte et date, sans créer d'entrée de journal."""
+    __tablename__ = "etats_journal_quotidiens"
+    __table_args__ = (
+        CheckConstraint("niveau BETWEEN 1 AND 6", name="ck_etat_journal_niveau"),
+        CheckConstraint("commentaire IS NULL OR length(commentaire) <= 500", name="ck_etat_journal_commentaire"),
+    )
+    utilisateur_id = Column(Integer, primary_key=True)
+    date_locale = Column(Date, primary_key=True)
+    fuseau = Column(String(100), nullable=False)
+    niveau = Column(Integer, nullable=False)
+    commentaire = Column(String(500))
+    date_creation = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    date_modification = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
 class MeteoJour(db.Model):
     """Une seule préparation par membre et date locale, même après un échec."""
     __tablename__ = "meteos_jour"

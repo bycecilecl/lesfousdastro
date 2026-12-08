@@ -1,0 +1,30 @@
+{% if etat_journal is defined and etat_journal.visible %}
+<section class="etat-jour" id="etat-du-jour" data-etat-jour aria-labelledby="etat-jour-titre">
+  <header class="etat-jour-heading">
+    <div><p class="etat-jour-eyebrow">UN REPÈRE POUR TOI</p><h2 id="etat-jour-titre" data-etat-titre>{{ 'Comment je me sens aujourd’hui ?' if etat_journal.est_aujourdhui else 'Comment je me sentais ce jour-là ?' }}</h2></div>
+    <time data-etat-date-libelle datetime="{{ etat_journal.jour }}">{{ etat_journal.date_libelle }}</time>
+  </header>
+  <p class="etat-jour-intro">Un choix si tu en as envie, avec quelques mots ou sans. Tu peux le modifier : un seul état est conservé par journée.</p>
+  <p class="etat-jour-status{% if erreur_etat %} etat-jour-status--error{% endif %}" data-etat-status role="status" aria-live="polite">{{ erreur_etat or '' }}</p>
+  <form method="post" action="{{ url_for('etats_journal.etat_du_jour') }}" data-etat-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_espace() }}">
+    <input type="hidden" name="date_etat" value="{{ etat_journal.jour }}" data-etat-date>
+    <fieldset class="etat-jour-choix"><legend class="etat-jour-sr">Choisis ton état du jour, facultatif</legend>
+      {% for choix in etat_journal.choix %}<label class="etat-jour-option etat-jour-option--{{ choix.niveau }}"><input type="radio" name="niveau" value="{{ choix.niveau }}" {% if etat_journal.niveau == choix.niveau %}checked{% endif %} required><span>{{ choix.libelle }}</span></label>{% endfor %}
+    </fieldset>
+    <label class="etat-jour-comment-label" for="etat-jour-commentaire">Qu’est-ce qui colore ta journée ? <span>Facultatif</span></label>
+    <textarea id="etat-jour-commentaire" name="commentaire" rows="2" maxlength="500" placeholder="Quelques mots, si tu en as envie…" aria-describedby="etat-jour-aide">{{ etat_journal.commentaire }}</textarea>
+    <p id="etat-jour-aide" class="etat-jour-aide">500 caractères maximum. Ce repère reste privé et tu peux l’enregistrer sans ajouter de note.</p>
+    <div class="etat-jour-actions"><button class="etat-jour-button" type="submit" data-etat-save>{{ 'Enregistrer les changements' if etat_journal.existe else 'Enregistrer mon état' }}</button><a href="{{ url_for('etats_journal.historique') }}">Retrouver mes états précédents →</a></div>
+  </form>
+  <footer class="etat-jour-footer">
+    <details class="etat-jour-date-choix"><summary>Consulter ou renseigner un autre jour</summary>
+      <form method="get" action="{{ url_for('etats_journal.etat_du_jour') }}" data-etat-choisir-date><label for="etat-autre-date">Choisir un jour</label><input id="etat-autre-date" type="date" name="date" min="1900-01-01" max="{{ etat_journal.aujourd_hui }}" value="{{ etat_journal.jour }}" required><button type="submit">Afficher</button></form>
+    </details>
+    <form method="post" action="{{ url_for('etats_journal.effacer_etat') }}" data-etat-effacer {% if not etat_journal.existe %}hidden{% endif %}>
+      <input type="hidden" name="csrf_token" value="{{ csrf_espace() }}"><input type="hidden" name="date_etat" value="{{ etat_journal.jour }}" data-etat-date>
+      <button class="etat-jour-delete" type="submit">Effacer cet état</button>
+    </form>
+  </footer>
+</section>
+{% endif %}
