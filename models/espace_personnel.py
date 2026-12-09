@@ -932,7 +932,7 @@ class NotificationAdminLue(db.Model):
     """État de lecture privé, sans modifier les comptes ou leurs paiements."""
     __tablename__ = "notifications_admin_lues"
     __table_args__ = (
-        CheckConstraint("nature IN ('compte_cree', 'paiement_confirme')", name="ck_notification_admin_nature"),
+        CheckConstraint("nature IN ('compte_cree', 'paiement_confirme', 'feedback_recu')", name="ck_notification_admin_nature"),
     )
     administratrice_id = Column(Integer, primary_key=True)
     nature = Column(String(24), primary_key=True)

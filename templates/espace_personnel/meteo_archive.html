@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Ma météo du {{ meteo.date_libelle }} | Les Fous d’Astro{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='archives-meteo.css', v='20261209') }}">
+{% include 'espace_personnel/_navigation.html' %}
+<main class="weather-archive-shell">
+  <header class="weather-archive-heading"><a href="{{ url_for('archives_meteo.historique') }}">← Mes météos</a><h1>Ma météo <em>du {{ meteo.date_libelle }}</em></h1></header>
+  <article class="weather-archive-card weather-archive-reading">
+    <p>{{ meteo.texte_jour }}</p>
+    {% if meteo.texte_fond %}<section class="weather-archive-background" aria-labelledby="weather-background-title"><h2 id="weather-background-title">Le fil de fond</h2><p>{{ meteo.texte_fond }}</p></section>{% endif %}
+    <footer><p class="weather-archive-muted">Lecture conservée pour le {{ meteo.date_libelle }}{% if meteo.fuseau %} · {{ meteo.fuseau }}{% endif %}.</p><div class="weather-archive-actions"><a class="weather-archive-button" href="{{ url_for('espace_personnel.journal', meteo_source=meteo.id, date=meteo.date) }}">Écrire à partir de cette météo</a><a href="{{ url_for('espace_personnel.calendrier', mois=meteo.date[:7], jour=meteo.date) }}">Retrouver cette journée au calendrier →</a></div></footer>
+  </article>
+</main>
+{% endblock %}

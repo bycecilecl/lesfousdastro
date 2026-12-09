@@ -275,9 +275,14 @@ def retours_beta():
 @outils_membres_bp.route("/admin/retours-beta")
 def lire_retours_beta():
     pret = _table_prete(RetourBetaMembre)
+    retour_id = request.args.get("retour", type=int)
     page = max(1, request.args.get("page", 1, type=int))
-    lignes = (db.session.execute(select(RetourBetaMembre, UtilisateurEspace.prenom, UtilisateurEspace.email)
-        .outerjoin(UtilisateurEspace, UtilisateurEspace.id == RetourBetaMembre.utilisateur_id)
-        .order_by(RetourBetaMembre.date_creation.desc(), RetourBetaMembre.id.desc())
+    requete = select(RetourBetaMembre, UtilisateurEspace.prenom, UtilisateurEspace.email).outerjoin(
+        UtilisateurEspace, UtilisateurEspace.id == RetourBetaMembre.utilisateur_id)
+    if retour_id is not None:
+        requete = requete.where(RetourBetaMembre.id == retour_id)
+        page = 1
+    lignes = (db.session.execute(requete.order_by(RetourBetaMembre.date_creation.desc(), RetourBetaMembre.id.desc())
         .offset((page - 1) * 30).limit(31)).all() if pret else [])
-    return render_template("admin/retours_beta.html", pret=pret, retours=lignes[:30], page=page, suite=len(lignes) > 30)
+    return render_template("admin/retours_beta.html", pret=pret, retours=lignes[:30], page=page, suite=len(lignes) > 30,
+        retour_selectionne=retour_id is not None)

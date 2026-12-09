@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}On décortique | Les Fous d’Astro{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='ce-qui-se-joue.css', v='20261209-style-corrige') }}">
+{% include 'espace_personnel/_navigation.html' %}
+<main class="decryptages-shell">
+  <header class="decryptages-header">
+    <a class="decryptages-back" href="{{ url_for('espace_personnel.accueil') }}">← Mon espace astral</a>
+    <p class="decryptages-kicker">Avec Cécile</p>
+    <h1 class="astral-titre">On <em class="astral-accent">décortique</em></h1>
+    <p class="decryptages-intro">Astro, psychologie et situations concrètes : on décortique nos fonctionnements, y compris ceux qu’on préférerait attribuer exclusivement aux autres.</p>
+    {% if en_preparation %}
+      <p class="decryptages-status"><span class="espace-plan-badge espace-plan-badge--soon">Premiers contenus à venir</span></p>
+      <p class="decryptages-membership">Les articles, vidéos et exemples commentés seront inclus dès Boussole lunaire, ainsi que dans Accompagnement astral.</p>
+    {% elif not acces_articles %}
+      <aside class="espace-plan-panel">
+        <span class="espace-plan-badge"><span aria-hidden="true">🔒</span> Inclus dès Boussole lunaire</span>
+        <p>Découvre les sujets ci-dessous. Leur lecture et leurs vidéos sont réservées aux abonnés.</p>
+        <a href="/abonnements#boussole-lunaire">Découvrir Boussole lunaire →</a>
+      </aside>
+    {% else %}
+      <p class="decryptages-membership">Ces contenus sont inclus dans ta formule.</p>
+    {% endif %}
+  </header>
+
+  <section class="decryptages-grid" aria-label="Articles et vidéos de Cécile">
+    {% for article in articles %}
+    <article class="decryptage-card">
+      <div class="decryptage-cover">
+        {% if article.image %}<img src="{{ article.image }}" alt="{{ article.image_alt or '' }}" loading="lazy" width="720" height="450">{% else %}<span class="decryptage-cover-symbol" aria-hidden="true">✦</span>{% endif %}
+        <span class="decryptage-format">{{ article.format or 'Article' }}</span>
+      </div>
+      <div class="decryptage-body">
+        {% if article.categorie %}<p class="decryptage-category">{{ article.categorie }}</p>{% endif %}
+        <h2>{{ article.titre }}</h2>
+        {% if article.description %}<p class="decryptage-excerpt">{{ article.description }}</p>{% endif %}
+        <footer class="decryptage-footer">
+          {% if article.date_libelle %}<span class="decryptage-date">{{ article.date_libelle }}</span>{% endif %}
+          {% if acces_articles %}<a class="decryptage-button" href="{{ article.url }}">{{ 'Regarder la vidéo' if article.format == 'Vidéo' else 'Lire l’article' }} <span aria-hidden="true">→</span></a>{% else %}<a class="decryptage-button decryptage-button--reserved" href="/abonnements#boussole-lunaire"><span aria-hidden="true">🔒</span> Accès abonné</a>{% endif %}
+        </footer>
+      </div>
+    </article>
+    {% else %}
+    <div class="decryptage-card decryptage-empty" role="status">
+      <div class="decryptage-cover"><span class="decryptage-cover-symbol" aria-hidden="true">✦</span><span class="decryptage-format">Articles · Vidéos</span></div>
+      <div class="decryptage-body">
+        <p class="decryptage-category">Astro &amp; psychologie</p>
+        <h2>Les premiers décryptages arrivent</h2>
+        <p class="decryptage-excerpt">Tu retrouveras ici les nouveaux articles et vidéos de Cécile, avec des exemples concrets à explorer.</p>
+        <p class="decryptage-date">Aucun contenu publié pour le moment.</p>
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+</main>
+{% endblock %}

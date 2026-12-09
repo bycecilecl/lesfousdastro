@@ -1,10 +1,10 @@
-"""Notifications privées issues des comptes et paiements enregistrés. Aucun envoi."""
+"""Notifications privées des comptes, paiements et feedbacks. Aucun envoi de mail."""
 from datetime import datetime, timezone
 
 from sqlalchemy import Integer, String, and_, cast, func, inspect, literal, select, union_all
 
 from extensions import db
-from models.espace_personnel import CommandeAbonnementEspace, NotificationAdminLue, UtilisateurEspace
+from models.espace_personnel import CommandeAbonnementEspace, NotificationAdminLue, RetourBetaMembre, UtilisateurEspace
 
 
 def stockage_pret():
@@ -23,6 +23,7 @@ def _requete(administratrice_id):
         cast(literal(None), Integer).label("montant_centimes"),
         cast(literal(None), String(3)).label("devise"),
         cast(literal(None), String(40)).label("statut_paiement"),
+        cast(literal(None), String(140)).label("objet"),
     ).where(UtilisateurEspace.est_administratrice.is_(False))
     paiements = select(
         literal("paiement_confirme").label("nature"),
@@ -31,6 +32,7 @@ def _requete(administratrice_id):
         CommandeAbonnementEspace.date_paiement.label("date_evenement"),
         CommandeAbonnementEspace.montant_centimes, CommandeAbonnementEspace.devise,
         CommandeAbonnementEspace.statut.label("statut_paiement"),
+        cast(literal(None), String(140)).label("objet"),
     ).select_from(CommandeAbonnementEspace).join(
         UtilisateurEspace, UtilisateurEspace.id == CommandeAbonnementEspace.utilisateur_id,
     ).where(
@@ -40,7 +42,26 @@ def _requete(administratrice_id):
         CommandeAbonnementEspace.fournisseur_paiement_id != "",
         CommandeAbonnementEspace.statut.in_(("payee", "active", "rembourse", "revoque")),
     )
-    sources = union_all(comptes, paiements).subquery("notifications_sources")
+    # Relire les retours existants inclut aussi ceux reçus avant cette évolution.
+    # La soumission reste indépendante des alertes : aucune perte ni duplication.
+    retours = select(
+        literal("feedback_recu").label("nature"),
+        cast(RetourBetaMembre.id, String(100)).label("source_id"),
+        UtilisateurEspace.prenom, UtilisateurEspace.email,
+        RetourBetaMembre.date_creation.label("date_evenement"),
+        cast(literal(None), Integer).label("montant_centimes"),
+        cast(literal(None), String(3)).label("devise"),
+        cast(literal(None), String(40)).label("statut_paiement"),
+        RetourBetaMembre.objet.label("objet"),
+    ).select_from(RetourBetaMembre).outerjoin(
+        UtilisateurEspace, UtilisateurEspace.id == RetourBetaMembre.utilisateur_id,
+    )
+    moteur = db.session.get_bind(mapper=RetourBetaMembre)
+    # Les anciennes installations sans table de feedback restent consultables.
+    evenements = [comptes, paiements]
+    if inspect(moteur).has_table(RetourBetaMembre.__tablename__):
+        evenements.append(retours)
+    sources = union_all(*evenements).subquery("notifications_sources")
     jointure = sources.outerjoin(NotificationAdminLue, and_(
         NotificationAdminLue.administratrice_id == administratrice_id,
         NotificationAdminLue.nature == sources.c.nature,
@@ -78,7 +99,7 @@ def marquer_lues(administratrice_id, *, nature=None, source_id=None):
     """Marque seulement les événements présents à la demande, sans toucher aux sources."""
     requete = _requete(administratrice_id).where(NotificationAdminLue.lue_le.is_(None))
     if nature is not None:
-        if nature not in {"compte_cree", "paiement_confirme"} or not source_id or len(source_id) > 100:
+        if nature not in {"compte_cree", "paiement_confirme", "feedback_recu"} or not source_id or len(source_id) > 100:
             return
         requete = requete.where(
             requete.selected_columns.nature == nature,

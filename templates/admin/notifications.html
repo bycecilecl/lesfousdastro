@@ -6,7 +6,7 @@
 {% include 'espace_personnel/_navigation.html' %}
 <main class="essai-shell">
   <header class="essai-entete"><p>ADMINISTRATION</p><h1>Mes notifications</h1>
-    <p>Les créations de comptes et les paiements confirmés, visibles uniquement dans ton espace administratrice.</p>
+    <p>Les créations de comptes, les paiements confirmés et les feedbacks reçus, visibles uniquement dans ton espace administratrice.</p>
   </header>
   {% for categorie, message in get_flashed_messages(with_categories=true) %}<p class="essai-message" role="status">{{ message }}</p>{% endfor %}
   <section class="essai-carte">
@@ -23,17 +23,19 @@
     <div class="notifications-liste">
       {% for notification in notifications %}
       <article class="notification{% if not notification.lue_le %} notification--nouvelle{% endif %}">
-        <div class="notification-entete"><h2>{{ 'Compte créé' if notification.nature == 'compte_cree' else 'Paiement confirmé' }}</h2>
+        <div class="notification-entete"><h2>{{ 'Feedback reçu' if notification.nature == 'feedback_recu' else ('Compte créé' if notification.nature == 'compte_cree' else 'Paiement confirmé') }}</h2>
           {% if not notification.lue_le %}<span class="notification-etat">Non lue</span>{% endif %}
         </div>
         <p><strong>{{ notification.prenom or 'Sans prénom' }}</strong><br>{{ notification.email or 'Sans adresse e-mail' }}</p>
         <p class="essai-aide">{{ utc(notification.date_evenement).astimezone(paris).strftime('%d/%m/%Y à %H h %M') }} · heure de Paris</p>
         {% if notification.nature == 'paiement_confirme' %}
         <p><strong>{{ '%.2f'|format(notification.montant_centimes/100) }} {{ notification.devise }}</strong> · {{ 'Trois mois + Révolution Solaire' if notification.montant_centimes == 7400 else ('Trois mois d’espace abonné' if notification.montant_centimes == 3500 else 'Offre enregistrée') }}<br>État actuel : {{ statuts_paiement.get(notification.statut_paiement, notification.statut_paiement) }}</p>
+        {% elif notification.nature == 'feedback_recu' %}<p>{{ notification.objet }}</p>
         {% else %}<p class="essai-aide">Un compte créé ne signifie pas qu’un abonnement a été payé.</p>{% endif %}
         <div class="notifications-actions">
           <a href="{{ url_for('admin_beta.comptes', q=notification.email or notification.prenom) }}">Voir le compte →</a>
           {% if notification.nature == 'paiement_confirme' %}<a href="{{ url_for('admin_beta.index', _anchor='paiements') }}">Voir les paiements →</a>{% endif %}
+          {% if notification.nature == 'feedback_recu' %}<a href="{{ url_for('outils_membres.lire_retours_beta', retour=notification.source_id) }}">Lire le feedback →</a>{% endif %}
           {% if not notification.lue_le %}<form method="post" action="{{ url_for('admin_beta.lire_notification') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_espace() }}">
             <input type="hidden" name="nature" value="{{ notification.nature }}">
@@ -42,7 +44,7 @@
           </form>{% endif %}
         </div>
       </article>
-      {% else %}<p>{{ 'Aucune notification non lue.' if non_lues else 'Aucune inscription ni aucun paiement à afficher.' }}</p>{% endfor %}
+      {% else %}<p>{{ 'Aucune notification non lue.' if non_lues else 'Aucune notification à afficher.' }}</p>{% endfor %}
     </div>
     {% if pages > 1 %}<nav class="notifications-actions" aria-label="Pages des notifications">
       {% if page > 1 %}<a href="{{ url_for('admin_beta.notifications', page=page-1, filtre='non_lues' if non_lues else 'toutes') }}">← Plus récentes</a>{% endif %}

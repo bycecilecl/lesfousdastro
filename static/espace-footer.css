@@ -31,3 +31,11 @@ body:has(> .espace-footer) > main { flex: 1 0 auto; min-width: 0; }
 @media (max-width: 520px) {
     .espace-footer { margin-right: 14px; margin-left: 14px; font-size: .8rem; }
 }
+
+.espace-footer .espace-formules-legende{flex-basis:100%;margin-bottom:10px;padding:14px 18px;border:1px solid #ffffff50;border-radius:14px;background:#103e4e45;line-height:1.55}
+.espace-formules-legende p{margin:0 0 9px;font-size:.8rem;color:#fff}
+.espace-formules-legende ul{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:12px 26px;list-style:none;padding:0;margin:0}
+.espace-formules-legende a{display:inline-flex;align-items:center;gap:9px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.espace-legende-symbole{display:inline-flex;align-items:center;justify-content:center;flex:0 0 25px;width:25px;height:25px;background:#fffdf8;border-radius:50%;font-size:19px;line-height:1}
+.espace-legende-symbole--boussole{color:#237a53}.espace-legende-symbole--accompagnement{color:#8456a3;font-size:14px}
+@media(max-width:520px){.espace-footer .espace-formules-legende{padding:12px}.espace-formules-legende ul{align-items:flex-start;flex-direction:column;gap:10px}}

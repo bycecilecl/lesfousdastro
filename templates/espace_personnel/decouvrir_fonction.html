@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}{{ fonction.titre }} | Les Fous d’Astro{% endblock %}
+{% block content %}
+{% include 'espace_personnel/_navigation.html' %}
+<main class="espace-discovery">
+  <a href="{{ url_for('espace_personnel.accueil') }}">← Mon espace astral</a>
+  <h1>{{ fonction.titre }}</h1>
+  <p>{{ fonction.description }}</p>
+  <section class="espace-plan-panel"><h2>Concrètement</h2><p>{{ fonction.exemple }}</p></section>
+  {% if fonction.en_preparation %}
+    <span class="espace-plan-badge espace-plan-badge--soon">À venir dès Boussole lunaire</span>
+    <p>Cette rubrique est en préparation. Tu y retrouveras les prochains articles, vidéos et exemples commentés de Cécile.</p>
+  {% elif fonction.incluse %}
+    <p>Cette fonction est incluse dans ta formule actuelle.</p>
+    <a class="espace-plan-button" href="{{ fonction.ouvrir_url }}">Ouvrir cette fonction →</a>
+  {% else %}
+    <span class="espace-plan-badge"><span aria-hidden="true">🔒</span> Inclus avec {{ fonction.formule }}</span>
+    <p>Pour utiliser cette fonction, retrouve le détail de la formule {{ fonction.formule }}.</p>
+    <p><a href="{{ fonction.offre_url }}">Découvrir {{ fonction.formule }} →</a></p>
+    <p class="espace-discovery-note">Ton ciel collectif, les conjonctions de la Lune à ton thème natal et ton journal restent accessibles. Tu conserves la lecture de tes rapports et résultats déjà enregistrés.</p>
+  {% endif %}
+</main>
+{% endblock %}

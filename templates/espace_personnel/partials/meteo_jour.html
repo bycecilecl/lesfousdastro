@@ -9,5 +9,6 @@
     <p class="home-weather-journal" data-weather-journal {% if not meteo_jour.journal_url %}hidden{% endif %}><a class="home-text-link" data-weather-journal-link href="{{ meteo_jour.journal_url or url_for('espace_personnel.journal') }}">Écrire dans mon journal à partir de cette météo →</a></p>
     <p class="home-muted" data-weather-status role="status" {% if meteo_jour.etat == 'generee' %}hidden{% endif %}>{% if meteo_jour.etat == 'profil' %}Complète ton thème natal pour retrouver ta météo personnelle.{% elif meteo_jour.etat == 'profil_modifie' %}Tes informations ont changé. Une nouvelle météo sera préparée demain.{% elif meteo_jour.etat == 'indisponible' %}Ta météo n’a pas pu être préparée aujourd’hui. Ton calendrier reste accessible.{% else %}Je regarde ce que ton ciel mijote…{% endif %}</p>
     {% if meteo_jour.etat == 'profil' %}<a class="home-text-link home-small" href="{{ url_for('espace_personnel.profil') }}">Compléter mon profil →</a>{% else %}<a class="home-text-link home-small" href="{{ url_for('espace_personnel.calendrier', mois=meteo_jour.date[:7]) }}">Retrouver mes transits au calendrier →</a>{% endif %}
+    <p><a class="home-text-link home-small" href="{{ url_for('archives_meteo.historique') }}">Relire mes météos précédentes →</a></p>
 </article>
 {% endif %}

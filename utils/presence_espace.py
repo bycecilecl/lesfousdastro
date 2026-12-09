@@ -13,7 +13,7 @@ def enregistrer_visite_espace(reponse):
     """Une navigation HTML réussie au plus toutes les dix minutes par compte."""
     if (request.method != "GET" or not 200 <= reponse.status_code < 300
             or reponse.mimetype != "text/html" or session.get("connexion_dev_espace")
-            or request.blueprint not in {"espace_personnel", "abonnement_client", "communaute", "outils_membres", "lunaisons"}):
+            or request.blueprint not in {"espace_personnel", "abonnement_client", "communaute", "outils_membres", "lunaisons", "archives_meteo"}):
         return reponse
     # Écarter les sondages, ressources et cadres chargés en arrière-plan.
     if request.headers.get("Sec-Fetch-Mode") not in {None, "navigate"}:

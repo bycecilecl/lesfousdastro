@@ -189,7 +189,8 @@
     {% elif request.blueprint in [
         'espace_personnel', 'communaute', 'outils_membres', 'abonnement_client',
         'paiement_espace', 'lunaisons', 'admin_envois_automatiques', 'admin_essais_mails',
-        'admin_mails_evenements', 'admin_beta'
+        'admin_mails_evenements', 'admin_beta', 'archives_meteo', 'etats_journal',
+        'messagerie', 'reponses_mot'
     ] and utilisateur_espace %}
     {% include "espace_personnel/_footer.html" %}
     {% else %}

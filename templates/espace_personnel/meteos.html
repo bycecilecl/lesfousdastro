@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Mes météos | Les Fous d’Astro{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='archives-meteo.css', v='20261209') }}">
+{% include 'espace_personnel/_navigation.html' %}
+<main class="weather-archive-shell">
+  <header class="weather-archive-heading"><a href="{{ url_for('espace_personnel.accueil') }}">← Mon espace</a><h1>Mes météos <em>au fil des jours</em></h1><p>Retrouve tes météos déjà préparées, même si tu n’as pas écrit dans ton journal. Elles sont aussi accessibles depuis leur date dans ton calendrier.</p></header>
+  <section class="weather-archive-card" aria-labelledby="weather-history-title">
+    <h2 id="weather-history-title">Mes lectures conservées</h2>
+    {% if not pret %}<p>L’historique des météos est en cours de préparation.</p>{% else %}
+    <ol class="weather-archive-list">{% for meteo in meteos %}<li><time datetime="{{ meteo.date }}">{{ meteo.date_libelle }}</time><a href="{{ meteo.url }}">Relire ma météo du {{ meteo.date_libelle }} →</a></li>{% else %}<li>Aucune météo conservée pour le moment. Les jours sans météo générée restent vides.</li>{% endfor %}</ol>
+    {% if pages > 1 %}<nav class="weather-archive-pagination" aria-label="Pages de mes météos">{% if page > 1 %}<a href="{{ url_for('archives_meteo.historique', page=page-1) }}">← Plus récentes</a>{% endif %}<span>Page {{ page }} sur {{ pages }}</span>{% if page < pages %}<a href="{{ url_for('archives_meteo.historique', page=page+1) }}">Plus anciennes →</a>{% endif %}</nav>{% endif %}
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

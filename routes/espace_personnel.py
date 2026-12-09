@@ -1392,6 +1392,15 @@ def calendrier():
         debut, fin, jours = cadre_mois(annee, mois, tzid)
     except ValueError:
         abort(400)
+    jour_selectionne = request.args.get("jour")
+    if jour_selectionne:
+        try:
+            selection = date.fromisoformat(jour_selectionne)
+            if (selection.year, selection.month) != (annee, mois):
+                raise ValueError
+            jour_selectionne = selection.isoformat()
+        except (ValueError, TypeError):
+            abort(400)
     theme = {}
     if profil_astral and profil_astral.theme_natal:
         try:
@@ -1444,9 +1453,12 @@ def calendrier():
             ))
         )
     ]
+    from utils.archives_meteo import reperes_du_mois
+    donnees["meteos"] = reperes_du_mois(utilisateur.id, debut.date(), fin.date())
     donnees.update({
         "jours": jours, "decalage": debut.weekday(), "fuseau": tzid,
         "notes": notes, "journal_url": url_for("espace_personnel.journal"),
+        "date_selectionnee": jour_selectionne,
         "mars": bool(theme) and droits["transits_personnalises"],
         "lune": droits["cycle_lunaire"],
     })
@@ -2892,8 +2904,15 @@ def contexte_auth_espace():
     from utils.acces_abonnement import droits_pour_compte
     from utils.automatisation_bilans_journal import automatique_actif as bilans_actifs
     utilisateur = utilisateur_connecte()
+    from utils.fonctions_espace import fonction_espace, fonctions_espace
+    droits = droits_pour_compte(utilisateur.id if utilisateur else None)
+    presentation = dict(droits,
+        mecanismes=droits.get("mecanismes", droits.get("extraction_ia", False)),
+        articles_abonnes=droits.get("articles_abonnes", droits.get("actif", False)))
     return {"csrf_espace": jeton_csrf_espace, "avatars_espace": AVATARS_ESPACE,
-            "droits_compte_espace": droits_pour_compte(utilisateur.id if utilisateur else None),
+            "fonction_espace": lambda cle: fonction_espace(cle, presentation),
+            "fonctions_espace": fonctions_espace(presentation),
+            "droits_compte_espace": droits,
             "bilans_journal_auto_actifs": bilans_actifs(),
             "choix_reponses_journal": choix_reponses, "nature_observation_journal": nature_observation,
             "auth_turnstile_actif": True, "outils_mails_admin": administratrice_connectee(), "utilisateur_espace": utilisateur}
@@ -4170,3 +4189,48 @@ def trace_suivi_journal(bilan_id, nom):
     if contenu is None:
         abort(404)
     return current_app.response_class(contenu, mimetype="text/plain")
+
+
+
+def _presentation_fonction(cle, statut=200):
+    from utils.acces_abonnement import droits_pour_compte
+    from utils.fonctions_espace import fonction_espace
+    utilisateur = utilisateur_connecte()
+    droits = droits_pour_compte(utilisateur.id if utilisateur else None)
+    presentation = dict(droits,
+        mecanismes=droits.get("mecanismes", droits.get("extraction_ia", False)),
+        articles_abonnes=droits.get("articles_abonnes", droits.get("actif", False)))
+    fonction = fonction_espace(cle, presentation)
+    if fonction is None:
+        abort(404)
+    return render_template("espace_personnel/decouvrir_fonction.html", fonction=fonction), statut
+
+
+
+@espace_personnel_bp.route("/decouvrir/<fonction>")
+def decouvrir_fonction(fonction):
+    if fonction in {"astro-pratique", "ce-qui-se-joue", "on-decortique"}:
+        return redirect(url_for("espace_personnel.on_decortique"))
+    return _presentation_fonction(fonction)
+
+
+
+@espace_personnel_bp.route("/communaute/ce-qui-se-joue")
+def ce_qui_se_joue():
+    return redirect(url_for("espace_personnel.on_decortique"))
+
+
+
+@espace_personnel_bp.route("/communaute/on-decortique")
+def on_decortique():
+    """Structure du blog réservé ; aucun brouillon Bludit n’est chargé."""
+    from utils.acces_abonnement import droits_pour_compte
+    droits = droits_pour_compte(utilisateur_connecte().id)
+    # Le lecteur Bludit privé sera raccordé séparément. Ne jamais utiliser ici
+    # le cache des articles publics, ni proposer des articles fictifs.
+    reponse = current_app.make_response(render_template(
+        "espace_personnel/ce_qui_se_joue.html",
+        articles=[], acces_articles=droits.get("articles_abonnes", droits.get("actif", False)), en_preparation=True,
+    ))
+    reponse.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return reponse
