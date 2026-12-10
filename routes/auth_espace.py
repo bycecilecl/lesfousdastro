@@ -60,8 +60,9 @@ def url_suivante_espace(valeur):
 
 
 def connexion():
+    reprise = session.get("reprendre_abonnement")
     suivant = url_suivante_espace(request.values.get("suivant") or
-        ("/mon-espace/abonnement" if session.get("reprendre_abonnement") else None))
+        ("/mon-espace/abonnement" if reprise is True else reprise))
     email, statut = "", 200
     if request.method == "GET" and utilisateur_connecte():
         return redirect(suivant)
@@ -96,18 +97,13 @@ def connexion():
 def _demander_mot_de_passe(*, inscription=False):
     """Seul le POST explicite peut déclencher l'envoi d'un e-mail."""
     lien_test, email, prenom, statut = None, "", "", 200
+    suivant = url_suivante_espace(request.args.get("suivant"))
     if request.args.get("suivant") == "/mon-espace/abonnement":
         session["reprendre_abonnement"] = True
     if request.method == "POST":
         verifier_csrf_espace()
         email = normaliser_email(request.form.get("email", ""))
         prenom = request.form.get("prenom", "").strip()[:100]
-        if inscription and request.args.get("suivant") == "/mon-espace/abonnement":
-            from utils.invitations_beta import adresse_invitee_beta
-            if not adresse_invitee_beta(email):
-                flash("Cette offre bêta est réservée aux adresses invitées par Cécile. Utilise l’adresse de ton invitation.", "error")
-                return render_template("espace_personnel/demander_mot_de_passe.html",
-                    inscription=True, lien_test=None, email=email, prenom=prenom), 403
         verifier_public = current_app.config.get("ESPACE_VERIFIER_FORMULAIRE_PUBLIC")
         if verifier_public and not verifier_public():
             flash("La vérification de sécurité a échoué. Réessaie.", "error")
@@ -123,11 +119,7 @@ def _demander_mot_de_passe(*, inscription=False):
             statut = 429
         else:
             utilisateur = UtilisateurEspace.query.filter(func.lower(UtilisateurEspace.email) == email).first()
-            autoriser_inscription = current_app.config.get("ESPACE_AUTORISER_INSCRIPTION")
-            parcours_beta = request.args.get("suivant") == "/mon-espace/abonnement"
-            creation_autorisee = (not parcours_beta or autoriser_inscription is None
-                                 or autoriser_inscription(email))
-            if utilisateur is None and inscription and creation_autorisee:
+            if utilisateur is None and inscription:
                 try:
                     utilisateur = trouver_ou_creer_utilisateur(email, prenom)
                     db.session.commit()
@@ -139,6 +131,9 @@ def _demander_mot_de_passe(*, inscription=False):
             if utilisateur is not None and utilisateur.actif == 1:
                 try:
                     lien = creer_lien_mot_de_passe(utilisateur)
+                    if inscription:
+                        from urllib.parse import urlencode
+                        lien += ("&" if "?" in lien else "?") + urlencode({"suivant": suivant})
                     if labo_local():
                         lien_test = lien
                     else:
@@ -148,7 +143,7 @@ def _demander_mot_de_passe(*, inscription=False):
                     current_app.logger.error("Préparation de récupération impossible ; vérifier la configuration de l'espace membre.")
             if not lien_test:
                 flash("Si cette adresse correspond à un compte actif, un e-mail te permettra de définir ton mot de passe. Consulte aussi tes indésirables.", "success")
-                return redirect(url_for("espace_personnel.connexion"))
+                return redirect(url_for("espace_personnel.connexion", suivant=suivant))
     return render_template(
         "espace_personnel/demander_mot_de_passe.html", inscription=inscription,
         lien_test=lien_test, email=email, prenom=prenom,
@@ -169,6 +164,8 @@ def mot_de_passe_oublie():
 
 
 def _formulaire_definition(jeton, *, ancien_lien=False):
+    if request.args.get("suivant"):
+        session["reprendre_abonnement"] = url_suivante_espace(request.args.get("suivant"))
     utilisateur, lien = lire_lien_mot_de_passe(jeton, ancien_lien=ancien_lien)
     if utilisateur is None:
         flash("Ce lien a expiré ou a déjà été utilisé. Demande un nouveau lien pour définir ton mot de passe.", "error")
@@ -188,10 +185,10 @@ def _formulaire_definition(jeton, *, ancien_lien=False):
                 flash(str(erreur), "error")
                 statut = 400
             else:
-                reprendre = bool(session.get("reprendre_abonnement"))
+                reprendre = session.get("reprendre_abonnement")
                 session.clear()
                 flash("Ton mot de passe est enregistré. Tu peux maintenant te connecter.", "success")
-                return redirect(url_for("espace_personnel.connexion", suivant="/mon-espace/abonnement") if reprendre
+                return redirect(url_for("espace_personnel.connexion", suivant=url_suivante_espace("/mon-espace/abonnement" if reprendre is True else reprendre)) if reprendre
                                 else url_for("espace_personnel.connexion"))
     return render_template(
         "espace_personnel/definir_mot_de_passe.html", modification=False,

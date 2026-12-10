@@ -148,7 +148,7 @@ def before_request_handler():
         return None
 
     # Notification signée par PayPal, vérifiée par la route ; aucun accès membre.
-    if path == "/mon-espace/abonnement/paypal/webhook" and request.method == "POST":
+    if path in {"/mon-espace/abonnement/paypal/webhook", "/mon-espace/boussole/stripe/webhook", "/mon-espace/boussole/paypal/webhook"} and request.method == "POST":
         return None
     # La route sert uniquement les cartes collectives publiées, par URL opaque.
     if request.endpoint == "lunaisons.fichier" and request.method in {"GET", "HEAD"}:

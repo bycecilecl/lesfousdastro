@@ -20,11 +20,7 @@ def proteger():
     utilisateur = utilisateur_connecte()
     if utilisateur is None:
         return redirect(url_for("espace_personnel.connexion", suivant=request.path))
-    if not administratrice_connectee():
-        from utils.acces_abonnement import acces_abonnement
-        abonnement = AbonnementEspace.query.filter_by(utilisateur_id=utilisateur.id).first()
-        if not acces_abonnement(abonnement)["actif"]:
-            return render_template("espace_personnel/lunaisons_acces.html"), 403
+
 
 
 @lunaisons_bp.after_request

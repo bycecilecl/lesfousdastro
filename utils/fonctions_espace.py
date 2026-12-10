@@ -4,14 +4,14 @@ from flask import url_for
 FONCTIONS = {
     "transits": {
         "titre": "Tes transits personnels", "droit": "transits_personnalises",
-        "formule": "Espace Astral", "ancre": "accompagnement-astral",
+        "formule": "Accompagnement Astral", "ancre": "accompagnement-astral",
         "description": "Retrouve les transits qui activent ton thème natal, leurs périodes et leurs passages exacts.",
         "exemple": "Voir quand un transit commence, quand il est exact et quand il se termine, puis noter ce que tu vis dans ton journal.",
         "endpoint": "espace_personnel.calendrier", "parametres": {},
     },
     "mecanismes": {
         "titre": "Explorer tes mécanismes", "droit": "mecanismes",
-        "formule": "Espace Astral", "ancre": "accompagnement-astral",
+        "formule": "Accompagnement Astral", "ancre": "accompagnement-astral",
         "description": "Explore les mécanismes de tes analyses et relie-les aux situations que tu vis.",
         "exemple": "Repérer une réaction qui revient, retrouver les situations où elle apparaît et observer ce qui change quand tu réagis autrement.",
         "endpoint": "espace_personnel.laboratoire", "parametres": {},
@@ -25,7 +25,7 @@ FONCTIONS = {
     },
     "bilan": {
         "titre": "Le bilan de ton journal", "droit": "bilan_journal_30j",
-        "formule": "Espace Astral", "ancre": "accompagnement-astral",
+        "formule": "Accompagnement Astral", "ancre": "accompagnement-astral",
         "description": "Reprends le fil de tes observations avec un bilan par période de 30 jours, à partir de cinq notes.",
         "exemple": "Retrouver les situations et les réactions qui reviennent dans tes notes, puis ouvrir de nouvelles questions à explorer.",
         "endpoint": "espace_personnel.mon_suivi", "parametres": {},
@@ -49,7 +49,7 @@ def fonction_espace(cle, droits):
     fonction['incluse'] = bool(droits.get(fonction['droit']))
     fonction['ouverte'] = fonction['incluse'] and not fonction.get('en_preparation', False)
     fonction['decouvrir_url'] = (url_for('espace_personnel.on_decortique') if cle == 'on-decortique' else url_for('espace_personnel.decouvrir_fonction', fonction=cle))
-    fonction['offre_url'] = '/abonnements#' + fonction['ancre']
+    fonction['offre_url'] = url_for('boussole.index') if fonction['formule'] == 'Boussole lunaire' else '/abonnements#' + fonction['ancre']
     if fonction.get('endpoint'):
         fonction['ouvrir_url'] = url_for(fonction['endpoint'], **fonction['parametres'])
     return fonction

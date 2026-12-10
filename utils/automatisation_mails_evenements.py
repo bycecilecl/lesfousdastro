@@ -36,6 +36,9 @@ def verifier_destinataire(mail, maintenant):
     from utils.acces_abonnement import acces_abonnement
     from utils.mails_evenements import signature_profil
     db.session.expire_all()
+    if mail.cle_evenement.startswith("boussole-v1:"):
+        from utils.mails_boussole import verifier_destinataire as verifier_boussole
+        return verifier_boussole(mail, maintenant)
     inscription = db.session.get(InscriptionMailsBeta, mail.utilisateur_id)
     utilisateur = db.session.get(UtilisateurEspace, mail.utilisateur_id)
     profil = db.session.get(ProfilAstral, mail.profil_id)
@@ -280,6 +283,8 @@ def passer_automatisation():
         except Exception as erreur:
             db.session.rollback()
             print("[MAILS BÊTA] Planification non effectuée pour le compte", inscription.utilisateur_id, type(erreur).__name__, flush=True)
+    from utils.mails_boussole import planifier as planifier_boussole
+    resultat["planifies"] += planifier_boussole()
     limite = max(1, min(50, int(os.getenv("MAILS_EVENEMENTS_MAX_PAR_PASSAGE", "10"))))
     from sqlalchemy import case
     priorite = case((MailEvenementAbonne.statut == "pret", 0), (MailEvenementAbonne.statut == "planifie", 1), else_=2)

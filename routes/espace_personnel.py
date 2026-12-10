@@ -932,6 +932,7 @@ def profil():
         csrf = secrets.token_urlsafe(32)
         session["espace_profil_csrf"] = csrf
     profil_astral = ProfilAstral.query.filter_by(utilisateur_id=utilisateur.id).first()
+    nouveau_profil = profil_astral is None
     if request.method == "POST":
         if not hmac.compare_digest(request.form.get("profil_csrf", ""), csrf):
             return render_template(
@@ -1010,6 +1011,9 @@ def profil():
             ), 503
         flash("Ton profil astral est enregistré.", "success")
         if request.args.get("parcours") == "abonnement":
+            return redirect(url_for("abonnement_client.mon_abonnement"))
+        if nouveau_profil:
+            flash("Ton profil est prêt. Tu peux continuer gratuitement ou choisir Boussole.", "success")
             return redirect(url_for("abonnement_client.mon_abonnement"))
         return redirect(url_for("espace_personnel.profil"))
 
@@ -1669,7 +1673,7 @@ def _generer_interpretation_cycle_enregistre(cycle, prenom, theme):
     """Appelé après réservation atomique du cycle, une fois par clic autorisé."""
     from utils.acces_abonnement import exiger_droit_compte
     profil = db.session.get(ProfilAstral, cycle.profil_id)
-    exiger_droit_compte(profil.utilisateur_id if profil else None, "appels_ia")
+    exiger_droit_compte(profil.utilisateur_id if profil else None, "generation_cycle_manuelle")
     interpretation, usage = generer_interpretation_avec_claude(
         prenom, cycle.ville, theme, cycle_id=cycle.id,
     )
@@ -1843,7 +1847,7 @@ def apercu_cycle_lunaire():
             cycles_navigation = CycleLunaire.query.filter_by(profil_id=profil.id).order_by(
                 CycleLunaire.debut_cycle_utc.asc()
             ).all()
-            peut_generer = interpretation is None and (
+            peut_generer = droits.get("generation_cycle_manuelle", False) and interpretation is None and (
                 cycle is None or cycle.statut in {"a_generer", "technique"}
             )
 

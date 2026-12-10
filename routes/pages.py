@@ -114,22 +114,14 @@ def abonnements():
 
 @pages_bp.route("/abonnements/boussole")
 def presentation_boussole():
-    return render_template("pages/boussole_presentation.html", active="abonnements")
+    from flask import url_for
+    return redirect(url_for("boussole.index"))
 
 
 @pages_bp.route("/abonnements-beta")
 def offre_beta():
-    from flask import make_response
-    from utils.auth_espace import utilisateur_connecte
-    from utils.invitations_beta import adresse_invitee_beta
-    from utils.souscription_espace import offre_publique
-    utilisateur = utilisateur_connecte()
-    invite = bool(utilisateur and adresse_invitee_beta(utilisateur.email))
-    reponse = make_response(render_template("pages/offre_beta.html", active="abonnements",
-        invite_beta=invite, connecte=bool(utilisateur), offre=offre_publique()))
-    reponse.headers["Cache-Control"] = "private, no-store"
-    reponse.headers["X-Robots-Tag"] = "noindex, nofollow"
-    return reponse
+    from flask import redirect, url_for, request
+    return redirect(url_for("pages_bp.abonnements"), code=303 if request.method == "POST" else 302)
 
 
 @pages_bp.route("/offre-beta")

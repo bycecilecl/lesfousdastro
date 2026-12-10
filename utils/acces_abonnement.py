@@ -19,9 +19,10 @@ FORMULES_ABONNEMENT = {
         "transits_personnalises": False,
         "journal_contextualise": False,
         "emails_par_mois": 1,
+        "emails_evenements": True,
     },
     "accompagnement_astral": {
-        "libelle": "Espace Astral",
+        "libelle": "Accompagnement Astral",
         "cycle_lunaire": True,
         "revolution_solaire": True,
         "transits_personnalises": True,
@@ -29,7 +30,7 @@ FORMULES_ABONNEMENT = {
         "emails_par_mois": 2,
     },
     "beta_accompagnement": {
-        "libelle": "Espace Astral — bêta",
+        "libelle": "Accompagnement Astral — bêta",
         "cycle_lunaire": True,
         "revolution_solaire": True,
         "transits_personnalises": True,
@@ -51,9 +52,9 @@ DROITS_ACTIONS_ESPACE = {
     "envoyer_brouillon_cycle": "emails_accompagnement",
     "preparer_suivi_journal": "bilan_journal_30j",
     "generer_suivi_journal": "bilan_journal_30j",
-    "generer_bilan_mecanisme": "appels_ia",
-    "apercu_cycle_lunaire": "appels_ia",
-    "relancer_cycle_lunaire": "appels_ia",
+    "generer_bilan_mecanisme": "extraction_ia",
+    "apercu_cycle_lunaire": "generation_cycle_manuelle",
+    "relancer_cycle_lunaire": "generation_cycle_manuelle",
 }
 
 
@@ -89,9 +90,10 @@ def acces_abonnement(abonnement, maintenant=None):
         "date_debut": abonnement.date_debut if abonnement and actif else None,
         "date_fin": abonnement.date_fin if abonnement and actif else None,
         "appels_ia": code_formule != "espace_gratuit",
-        "extraction_ia": code_formule != "espace_gratuit",
+        "extraction_ia": code_formule in {"accompagnement_astral", "beta_accompagnement"},
         "emails_accompagnement": code_formule != "espace_gratuit",
-        "bilan_journal_30j": code_formule != "espace_gratuit",
+        "bilan_journal_30j": code_formule in {"accompagnement_astral", "beta_accompagnement"},
+        "generation_cycle_manuelle": code_formule in {"accompagnement_astral", "beta_accompagnement"},
         "meteo_jour": code_formule in {"accompagnement_astral", "beta_accompagnement"},
     })
     return droits

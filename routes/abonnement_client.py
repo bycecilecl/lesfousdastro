@@ -52,6 +52,7 @@ def _fuseau(profil):
 
 @abonnement_client_bp.route("/abonnement")
 def mon_abonnement():
+    from utils.boussole_mensuelle import contexte as contexte_boussole
     utilisateur = utilisateur_connecte()
     profil = ProfilAstral.query.filter_by(utilisateur_id=utilisateur.id).first()
     try:
@@ -71,7 +72,7 @@ def mon_abonnement():
         MailEvenementAbonne.date_prevue >= datetime.now(timezone.utc),
         MailEvenementAbonne.statut.in_(("planifie", "attente_analyse", "pret"))
     ).order_by(MailEvenementAbonne.date_prevue).limit(4).all() if pret and inscription and inscription.actif else []
-    return render_template("espace_personnel/mon_abonnement.html", profil=profil,
+    return render_template("espace_personnel/mon_abonnement.html", profil=profil, boussole=contexte_boussole(utilisateur),
         natal=natal, ville=ville, choix_journal=choix_journal, stockage_pret=pret,
         commande=commande, inscription=inscription, prochains=prochains, natures=NATURES,
         choix_commande=formule_commande(commande) if commande else None, rs_pack=rs_pack,

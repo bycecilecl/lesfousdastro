@@ -3,6 +3,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='espace-navigation.css', v='20261125-notifications') }}">
 {% set rubrique = request.endpoint %}
 {% set rubriques_detail = {
+  'boussole.index': 'abonnement_client.mon_abonnement',
   'espace_personnel.fiche': 'espace_personnel.journal',
   'espace_personnel.modifier': 'espace_personnel.journal',
   'espace_personnel.fiche_mecanisme': 'espace_personnel.laboratoire',
@@ -32,6 +33,8 @@
   <summary>Mon espace <span>{% if outils_mails_admin %}<span class="espace-notifications-badge" data-notifications-count {% if not nombre_notifications_admin %}hidden{% endif %} aria-label="{{ nombre_notifications_admin }} notifications non lues">{{ nombre_notifications_admin }}</span> {% endif %}<span class="espace-notifications-badge" data-messages-summary {% if not nombre_messages_prives %}hidden{% endif %}>{{ nombre_messages_prives }} message{% if nombre_messages_prives != 1 %}s{% endif %}</span> <span aria-hidden="true">☰</span></span></summary>
   <nav class="espace-navigation-panel" aria-label="Navigation de mon espace">
     <a class="espace-navigation-brand" href="{{ url_for('espace_personnel.accueil') }}"><span aria-hidden="true">☾</span> Mon espace astral</a>
+    <link rel="stylesheet" href="{{ url_for('static', filename='parcours-abonnement.css', v='20261210') }}">
+    <a class="espace-navigation-link formule-navigation" href="{{ url_for('abonnement_client.mon_abonnement') }}"><span>{{ 'Abonnement gratuit' if droits_compte_espace.code == 'espace_gratuit' else droits_compte_espace.libelle }}</span><small>{{ 'Choisir ou mettre à jour ma formule →' if droits_compte_espace.code == 'espace_gratuit' else 'Gérer mon abonnement →' }}</small></a>
     {% if outils_mails_admin %}
       <a class="espace-navigation-link{% if rubrique == 'admin_beta.notifications' %} is-current{% endif %}" href="{{ url_for('admin_beta.notifications') }}" data-notifications-url="{{ url_for('admin_beta.compteur_notifications') }}"{% if rubrique == 'admin_beta.notifications' %} aria-current="page"{% endif %}>Notifications <span class="espace-notifications-badge" data-notifications-count {% if not nombre_notifications_admin %}hidden{% endif %} aria-label="{{ nombre_notifications_admin }} notifications non lues">{{ nombre_notifications_admin }}</span></a>
     {% endif %}

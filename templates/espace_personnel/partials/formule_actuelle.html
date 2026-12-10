@@ -1,0 +1,6 @@
+<link rel="stylesheet" href="{{ url_for('static', filename='parcours-abonnement.css', v='20261210-compact') }}">
+<aside class="formule-actuelle{% if formule_compacte|default(false) %} formule-actuelle--compact{% endif %}" aria-label="Mon abonnement actuel">
+  <div>{% if not formule_compacte|default(false) %}<p>Ma formule actuelle</p>{% endif %}<strong>{{ 'Abonnement gratuit' if droits_compte_espace.code == 'espace_gratuit' else droits_compte_espace.libelle }}</strong>
+  {% if not formule_compacte|default(false) %}{% if droits_compte_espace.code == 'espace_gratuit' %}<span>Ton espace gratuit reste accessible sans abonnement payant.</span>{% elif droits_compte_espace.code == 'boussole_lunaire' %}<span>Boussole lunaire · 4,99 €/mois</span>{% endif %}{% endif %}</div>
+  <a aria-label="Modifier mon abonnement" href="{{ url_for('abonnement_client.mon_abonnement') if formule_compacte|default(false) else (url_for('boussole.index') if droits_compte_espace.code == 'espace_gratuit' else url_for('abonnement_client.mon_abonnement')) }}">{% if formule_compacte|default(false) %}Modifier{% else %}{{ 'Passer à Boussole · 4,99 €/mois' if droits_compte_espace.code == 'espace_gratuit' else 'Gérer mon abonnement' }}{% endif %}</a>
+</aside>

@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from sqlalchemy import Integer, String, and_, cast, func, inspect, literal, select, union_all
 
 from extensions import db
-from models.espace_personnel import CommandeAbonnementEspace, NotificationAdminLue, RetourBetaMembre, UtilisateurEspace, MailEvenementAbonne
+from models.espace_personnel import FactureBoussole, CommandeAbonnementEspace, NotificationAdminLue, RetourBetaMembre, UtilisateurEspace, MailEvenementAbonne
 
 
 def stockage_pret():
@@ -61,6 +61,17 @@ def _requete(administratrice_id):
     evenements = [comptes, paiements]
     if inspect(moteur).has_table(RetourBetaMembre.__tablename__):
         evenements.append(retours)
+    if inspect(moteur).has_table(FactureBoussole.__tablename__):
+        evenements.append(select(
+            literal("paiement_confirme").label("nature"),
+            (literal("boussole:") + cast(FactureBoussole.id, String(90))).label("source_id"),
+            UtilisateurEspace.prenom, UtilisateurEspace.email,
+            FactureBoussole.payee_le.label("date_evenement"),
+            FactureBoussole.montant_centimes, literal("EUR").label("devise"),
+            literal("active").label("statut_paiement"),
+            literal("Boussole lunaire · mensualité").label("objet"),
+        ).select_from(FactureBoussole).join(
+            UtilisateurEspace, UtilisateurEspace.id == FactureBoussole.utilisateur_id))
     if inspect(moteur).has_table(MailEvenementAbonne.__tablename__):
         evenements.append(select(
             literal("mail_bloque").label("nature"),

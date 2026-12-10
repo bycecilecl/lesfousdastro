@@ -231,6 +231,9 @@ def preparer_dossier_evenement(mail, profil, maintenant):
     from utils.contexte_journal_cycle import construire_contexte_client_cycle
     from utils.confidentialite_journal_mails import lire_choix_journal_mails, journal_non_autorise
     from utils.enjeux_annuels import contexte_enjeux_annuels
+    if mail.cle_evenement.startswith("boussole-v1:"):
+        from utils.mails_boussole import preparer_dossier
+        return preparer_dossier(mail, profil, maintenant)
     natal, lieu = _donnees_profil(profil)
     natal = natal_pour_mail(natal)
     instant = utc(mail.instant_evenement)
@@ -299,6 +302,9 @@ def preparer_dossier_evenement(mail, profil, maintenant):
 
 
 def construire_prompt_evenement(prenom, mail, dossier):
+    if mail.cle_evenement.startswith("boussole-v1:"):
+        from utils.mails_boussole import construire_prompt
+        return construire_prompt(prenom, mail, dossier)
     from utils.dossier_mail_essentiel import sans_point_illumination
     dossier = sans_point_illumination(dossier)
     titres = TITRES_RL if mail.nature == "rl" else TITRES_LUNAISON

@@ -1,8 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Mon suivi | Les Fous d'Astro{% endblock %}
 {% block extra_css %}
+body{background:linear-gradient(135deg,#1f628e,#00a8a8,#c0f0f7);font-family:'Segoe UI',Tahoma,sans-serif;min-height:100vh}
+.suivi-shell>.suivi-card:first-child{border-top:4px solid #caac72}.suivi-shell a{color:#1f628e}.suivi-shell a.suivi-action{color:white}
+
+
 .suivi-shell{max-width:940px;margin:40px auto 70px;padding:0 16px;min-width:0;box-sizing:border-box;color:#263d48}
-.suivi-card{padding:clamp(22px,4vw,38px);margin-bottom:22px;border-radius:23px;background:#fff;box-shadow:0 12px 35px #164f7817}
+.suivi-card{padding:clamp(22px,4vw,38px);margin-bottom:22px;border-radius:23px;background:#fffdf8;box-shadow:0 12px 35px #164f7817}
 .suivi-card h1,.suivi-card h2,.suivi-card h3{color:#164f78;margin-bottom:14px}
 .suivi-card p{line-height:1.7;margin:12px 0}.suivi-meta{color:#71838b;font-size:.9rem}
 .suivi-action{display:inline-block;padding:12px 18px;border:0;border-radius:25px;background:#1f628e;color:#fff;font:inherit;font-weight:700;text-decoration:none;margin:12px 8px 8px 0;cursor:pointer}
@@ -40,7 +44,7 @@
         {% else %}
             {% if droits_compte_espace.bilan_journal_30j %}
             <p class="suivi-meta">Ton abonnement comprend un bilan par période de 30 jours, avec au moins cinq notes. {% if bilans_journal_auto_actifs %}Ton bilan est préparé automatiquement à l’échéance et conservé ici.{% else %}L’automatisation n’est pas encore activée. Tu peux préparer les sources et demander ton bilan ici.{% endif %}</p>
-            {% else %}<p>Le compte gratuit ne comprend aucun appel IA ni mail d’accompagnement. Le bilan du journal tous les 30 jours fait partie de l’abonnement payant.</p><a class="suivi-action" href="{{ url_for('abonnement_client.mon_abonnement') }}">Voir mon abonnement</a>{% endif %}
+            {% else %}<p>Le bilan de tes notes est réservé à Accompagnement Astral, dont l’ouverture est prévue en janvier 2027. Tu peux déjà écrire gratuitement dans ton journal et retrouver l’évolution de tes humeurs.</p><a class="suivi-action" href="{{ url_for('pages_bp.abonnements') }}#liste-attente-espace-astral">Me prévenir à l’ouverture</a><a class="suivi-action" href="{{ url_for('espace_personnel.journal') }}">Ouvrir mon journal</a>{% endif %}
         {% endif %}
     </section>
     {% if periode and droits_compte_espace.bilan_journal_30j %}
@@ -76,7 +80,7 @@
         {% endif %}
     </section>
     {% endif %}
-    {% if historique is not none %}
+    {% if historique is not none and (historique.total or droits_compte_espace.bilan_journal_30j) %}
     <section class="suivi-card">
         <h2>Mon historique</h2>
         {% if historique.total %}

@@ -29,14 +29,14 @@
         <p><strong>{{ notification.prenom or 'Sans prénom' }}</strong><br>{{ notification.email or 'Sans adresse e-mail' }}</p>
         <p class="essai-aide">{{ utc(notification.date_evenement).astimezone(paris).strftime('%d/%m/%Y à %H h %M') }} · heure de Paris</p>
         {% if notification.nature == 'paiement_confirme' %}
-        <p><strong>{{ '%.2f'|format(notification.montant_centimes/100) }} {{ notification.devise }}</strong> · {{ 'Trois mois + Révolution Solaire' if notification.montant_centimes == 7400 else ('Trois mois d’espace abonné' if notification.montant_centimes == 3500 else 'Offre enregistrée') }}<br>État actuel : {{ statuts_paiement.get(notification.statut_paiement, notification.statut_paiement) }}</p>
+        <p><strong>{{ '%.2f'|format(notification.montant_centimes/100) }} {{ notification.devise }}</strong> · {{ 'Boussole lunaire · mensualité' if notification.montant_centimes == 499 else ('Trois mois + Révolution Solaire' if notification.montant_centimes == 7400 else ('Trois mois d’espace abonné' if notification.montant_centimes == 3500 else 'Offre enregistrée')) }}<br>État actuel : {{ statuts_paiement.get(notification.statut_paiement, notification.statut_paiement) }}</p>
         {% elif notification.nature == 'mail_bloque' %}<p><strong>{{ notification.objet or 'Un envoi automatique nécessite une vérification.' }}</strong></p><p>État : {{ notification.statut_paiement }}. Aucun renvoi ni nouvel appel IA n’est déclenché par cette alerte.</p>
         {% elif notification.nature == 'feedback_recu' %}<p>{{ notification.objet }}</p>
         {% else %}<p class="essai-aide">Un compte créé ne signifie pas qu’un abonnement a été payé.</p>{% endif %}
         <div class="notifications-actions">
           {% if notification.nature == 'mail_bloque' %}<a href="{{ url_for('admin_envois_automatiques.index') }}">Vérifier les envois →</a>{% endif %}
           <a href="{{ url_for('admin_beta.comptes', q=notification.email or notification.prenom) }}">Voir le compte →</a>
-          {% if notification.nature == 'paiement_confirme' %}<a href="{{ url_for('admin_beta.index', _anchor='paiements') }}">Voir les paiements →</a>{% endif %}
+          {% if notification.nature == 'paiement_confirme' and notification.montant_centimes != 499 %}<a href="{{ url_for('admin_beta.index', _anchor='paiements') }}">Voir les paiements →</a>{% endif %}
           {% if notification.nature == 'feedback_recu' %}<a href="{{ url_for('outils_membres.lire_retours_beta', retour=notification.source_id) }}">Lire le feedback →</a>{% endif %}
           {% if not notification.lue_le %}<form method="post" action="{{ url_for('admin_beta.lire_notification') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_espace() }}">

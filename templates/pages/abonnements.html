@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}Les Abonnements | Les Fous d'Astro{% endblock %}
-{% block meta_description %}Compare le compte gratuit avec journal et calendrier, Boussole à 4,99 €/mois et Espace Astral, dont l’ouverture est prévue en janvier 2027.{% endblock %}
+{% block meta_description %}Compare le compte gratuit avec journal et calendrier, Boussole à 4,99 €/mois et Accompagnement Astral, dont l’ouverture est prévue en janvier 2027.{% endblock %}
 
 {% block extra_css %}
 :root { --navy:#1f628e; --navy-dark:#123f5d; --teal:#00a8a8; --mist:#eafafa; --pink:#d3b1c2; --ink:#243943; }
@@ -56,7 +56,7 @@ body { min-height:100vh; background:linear-gradient(145deg,#164f78 0%,#00a8a8 48
         <header class="subscriptions-hero">
             <div class="badge-d-wrap"><div class="badge-d astral-bandeau"><span aria-hidden="true">✦</span> Les abonnements <span aria-hidden="true">✦</span></div></div>
             <h1 class="sr-only">Les abonnements</h1>
-            <p class="subscriptions-status">Gratuit, Boussole ou Espace Astral : choisis ta formule</p>
+            <p class="subscriptions-status">Gratuit, Boussole ou Accompagnement Astral : choisis ta formule</p>
             <p class="subscriptions-tagline">Ton ciel ne s'arrête pas après un PDF.</p>
             <p class="subscriptions-description">Une lecture régulière pour comprendre le climat du moment, suivre ce qui se répète et éviter de découvrir trois mois plus tard que Saturne avait encore déplacé les meubles sans prévenir.</p>
         </header>
@@ -93,7 +93,7 @@ body { min-height:100vh; background:linear-gradient(145deg,#164f78 0%,#00a8a8 48
                 <span id="accompagnement-astral" aria-hidden="true"></span>
                 <span class="plan-ribbon">Ouverture janvier 2027</span>
                 <p class="plan-label">Pour relier ton ciel et ce que tu vis</p>
-                <h2>Espace Astral</h2>
+                <h2>Accompagnement Astral</h2>
                 <p class="plan-summary">Les outils de Boussole, les transits personnels et des lectures qui peuvent tenir compte de ton journal.</p>
                 <p class="plan-price plan-price--pending">Ouverture prévue en janvier 2027</p>
                 <ul class="plan-list">
@@ -115,9 +115,9 @@ body { min-height:100vh; background:linear-gradient(145deg,#164f78 0%,#00a8a8 48
 
         <section class="free-space waiting-space" id="liste-attente-espace-astral" aria-labelledby="attente-titre">
             <div>
-                <p class="section-kicker">Espace Astral · janvier 2027</p>
+                <p class="section-kicker">Accompagnement Astral · janvier 2027</p>
                 <h2 id="attente-titre">On se retrouve à l’ouverture ?</h2>
-                <p>Laisse ton email pour recevoir un message quand Espace Astral ouvrira ses portes. Cette inscription est gratuite et ne crée aucun abonnement.</p>
+                <p>Laisse ton email pour recevoir un message quand Accompagnement Astral ouvrira ses portes. Cette inscription est gratuite et ne crée aucun abonnement.</p>
             </div>
             <div class="waiting-form-wrap">
                 {% if message_attente %}<p class="waiting-status" role="status">{{ message_attente }}</p>{% endif %}
@@ -142,7 +142,7 @@ body { min-height:100vh; background:linear-gradient(145deg,#164f78 0%,#00a8a8 48
             <div class="comparison-scroll" role="region" aria-label="Comparatif des trois offres" tabindex="0">
             <table class="comparison-table">
                 <caption>Ce qui est inclus dans chaque formule</caption>
-                <thead><tr><th scope="col">Dans ton espace</th><th scope="col">Compte gratuit</th><th scope="col">Boussole lunaire</th><th scope="col">Espace Astral · janvier 2027</th></tr></thead>
+                <thead><tr><th scope="col">Dans ton espace</th><th scope="col">Compte gratuit</th><th scope="col">Boussole lunaire</th><th scope="col">Accompagnement Astral · janvier 2027</th></tr></thead>
                 <tbody>
                     <tr><th scope="row">Prix</th><td>0 €</td><td>4,99 €/mois</td><td>À annoncer</td></tr>
                     <tr><th scope="row">Renouvellement automatique</th><td>Sans objet</td><td>Oui, résiliable</td><td>Modalités à venir</td></tr>
@@ -167,11 +167,11 @@ body { min-height:100vh; background:linear-gradient(145deg,#164f78 0%,#00a8a8 48
                 </tbody>
             </table>
             </div>
-            <p class="plan-note plan-note--detail"><strong>Le journal est accessible dans les trois formules.</strong> Ce qui change, c’est son utilisation pour personnaliser les mails et produire un bilan. La météo du jour est réservée à Espace Astral et à la bêta existante. Les lectures déjà générées restent dans tes archives.</p>
+            <p class="plan-note plan-note--detail"><strong>Le journal est accessible dans les trois formules.</strong> Ce qui change, c’est son utilisation pour personnaliser les mails et produire un bilan. La météo du jour est réservée à Accompagnement Astral et à la bêta existante. Les lectures déjà générées restent dans tes archives.</p>
             <p class="plan-note plan-note--detail">* La rubrique « On décortique » est incluse dans les formules payantes ; les premiers articles privés sont encore en préparation.</p>
         </section>
 
-        <p class="fine-print">Le compte gratuit reste accessible après la fin d’un abonnement, avec ton journal et tes archives. Boussole est un abonnement mensuel à 4,99 €. Espace Astral ouvrira en janvier 2027. Les membres de la bêta conservent leur accès actuel.</p>
+        <p class="fine-print">Le compte gratuit reste accessible après la fin d’un abonnement, avec ton journal et tes archives. Boussole est un abonnement mensuel à 4,99 €. Accompagnement Astral ouvrira en janvier 2027. Les nouvelles inscriptions bêta sont terminées. Les membres actuels conservent leur accès payé.</p>
     </div>
 </div>
 {% endblock %}

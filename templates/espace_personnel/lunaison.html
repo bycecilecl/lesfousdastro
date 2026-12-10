@@ -12,7 +12,7 @@
     <figcaption>La carte collective de cette lunaison · <a href="{{ url_for('lunaisons.fichier',identifiant=carte.id) }}" target="_blank" rel="noopener">Ouvrir en grand</a></figcaption>
   </figure>{% endif %}
   <div class="lunaison-texte">{{ analyse.texte_valide }}</div>
-  <p class="lunaison-repere">Cette lecture collective décrit le ciel de la lunaison. Tes mails personnalisés la rapprochent de ton thème natal et de tes cycles.</p>
-  <a class="lunaison-bouton" href="{{ url_for('abonnement_client.mes_mails') }}">Retrouver mes mails</a>
+  <p class="lunaison-repere">Cette lecture collective est accessible avec le compte gratuit. Les mails personnalisés qui la rapprochent de ton thème natal et de tes cycles sont inclus dans Accompagnement Astral.</p>
+  {% if droits_compte_espace.journal_contextualise %}<a class="lunaison-bouton" href="{{ url_for('abonnement_client.mes_mails') }}">Retrouver mes mails</a>{% else %}<a class="lunaison-bouton" href="/abonnements#accompagnement-astral">Découvrir Accompagnement Astral</a>{% endif %}
 </article></main>
 {% endblock %}

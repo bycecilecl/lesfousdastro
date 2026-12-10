@@ -351,6 +351,8 @@ body {
         <p class="header-hook">Ton ciel du moment. Une trace de ta journée. Le fil de tes observations.</p>
     </div>
 
+    {% with formule_compacte=true %}{% include 'espace_personnel/partials/formule_actuelle.html' %}{% endwith %}
+
     {% include 'espace_personnel/partials/mot_accueil.html' %}
     {% include 'espace_personnel/partials/accueil_immediat.html' %}
 

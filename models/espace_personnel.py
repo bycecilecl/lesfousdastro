@@ -657,6 +657,46 @@ class RevolutionSolairePackBeta(db.Model):
     date_generation = Column(DateTime(timezone=True))
 
 
+class SouscriptionBoussole(db.Model):
+    """Paiement mensuel distinct de la bêta ; seul un mois payé ouvre les droits."""
+    __tablename__ = "souscriptions_boussole"
+    id = Column(String(36), primary_key=True)
+    utilisateur_id = Column(Integer, nullable=False, unique=True)
+    tentative = Column(String(36), nullable=False)
+    email_destinataire = Column(String(255), nullable=False)
+    fournisseur = Column(String(20), nullable=False, default="stripe", server_default="stripe")
+    abonnement_paypal = Column(String(80), unique=True)
+    approbation_paypal = Column(Text)
+    etat_paypal = Column(String(40))
+    session_stripe = Column(String(255), unique=True)
+    client_stripe = Column(String(255))
+    abonnement_stripe = Column(String(255), unique=True)
+    statut = Column(String(40), nullable=False, default="preparation")
+    annulation_fin_periode = Column(Boolean, nullable=False, default=False)
+    debut_paye = Column(DateTime(timezone=True))
+    fin_payee = Column(DateTime(timezone=True))
+    profil_id = Column(Integer)
+    signature_profil = Column(String(64))
+    date_planification = Column(DateTime(timezone=True))
+    cgv_version = Column(String(80), nullable=False)
+    conditions_acceptees_le = Column(DateTime(timezone=True), nullable=False)
+    date_creation = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+    date_modification = Column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+
+
+class FactureBoussole(db.Model):
+    """Reçu mensuel vérifié Stripe ou PayPal, dédupliqué par référence fournisseur."""
+    __tablename__ = "factures_boussole"
+    __table_args__ = (CheckConstraint("montant_centimes = 499", name="ck_facture_boussole_montant"),)
+    id = Column(String(255), primary_key=True)
+    souscription_id = Column(String(36), nullable=False, index=True)
+    utilisateur_id = Column(Integer, nullable=False, index=True)
+    debut = Column(DateTime(timezone=True), nullable=False)
+    fin = Column(DateTime(timezone=True), nullable=False)
+    montant_centimes = Column(Integer, nullable=False)
+    payee_le = Column(DateTime(timezone=True), nullable=False)
+
+
 class InscriptionMailsBeta(db.Model):
     """Adhésion explicite au calendrier bêta, indépendante des anciens brouillons."""
     __tablename__ = "inscriptions_mails_beta"

@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from extensions import db
-from models.espace_personnel import CommandeAbonnementEspace, InscriptionMailsBeta
+from models.espace_personnel import AbonnementEspace, CommandeAbonnementEspace, InscriptionMailsBeta, SouscriptionBoussole, UtilisateurEspace
 from utils.invitations_beta import verifier_invitation_beta
 from utils.souscription_espace import OFFRE, FORMULES_BETA, CGV_VERSION, configuration_paiement, _requete
 
@@ -98,6 +98,17 @@ def preparer_commande(utilisateur, accepter, formule, fournisseur):
     config = _configuration(fournisseur)
     if not accepter or formule not in FORMULES_BETA:
         raise ValueError("Choisis ton offre et accepte les conditions avant de continuer.")
+    # Partage le verrou du compte avec le checkout mensuel Boussole.
+    db.session.execute(select(UtilisateurEspace.id).where(UtilisateurEspace.id == utilisateur.id).with_for_update()).scalar_one()
+    from utils.acces_abonnement import acces_abonnement
+    abonnement = AbonnementEspace.query.filter_by(utilisateur_id=utilisateur.id).first()
+    if acces_abonnement(abonnement)["code"] == "boussole_lunaire":
+        raise ValueError("Tu as déjà Boussole. Contacte Cécile pour passer à Espace Astral sans payer deux abonnements en parallèle.")
+    from utils.boussole_mensuelle import stockage_pret as boussole_prete
+    if boussole_prete():
+        mensuel = SouscriptionBoussole.query.filter_by(utilisateur_id=utilisateur.id).first()
+        if mensuel and mensuel.statut not in {"canceled", "incomplete_expired"}:
+            raise ValueError("Une souscription Boussole est déjà enregistrée. Vérifie-la avant de choisir une autre offre.")
     selection = FORMULES_BETA[formule]
     inscription = db.session.get(InscriptionMailsBeta, utilisateur.id)
     if inscription and inscription.actif:
