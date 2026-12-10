@@ -106,6 +106,10 @@ def contexte(utilisateur):
             "retractation": retractation_enregistree(ligne),
             "paypal_ouvert": configuration_paypal(),
             "paypal": bool(ligne and ligne.fournisseur == "paypal"),
+            "abandon_paypal_possible": bool(ligne and ligne.fournisseur == "paypal"
+                and ligne.abonnement_paypal and ligne.etat_paypal == "APPROVAL_PENDING"
+                and ligne.statut in {"preparation", "incomplete"}
+                and ligne.debut_paye is None and ligne.fin_payee is None),
             "changer_moyen": bool(ligne and (ligne.statut in {"canceled", "incomplete_expired"} or
                 (ligne.annulation_fin_periode and (not ligne.fin_payee or utc(ligne.fin_payee) <= maintenant)))),
             "contrat": contrat(ligne), "paiement_prepare": bool(ligne and (ligne.session_stripe or ligne.abonnement_paypal))}

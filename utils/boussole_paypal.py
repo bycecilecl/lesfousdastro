@@ -200,6 +200,53 @@ def actualiser(utilisateur):
     return synchroniser(ligne.id, ligne.abonnement_paypal)
 
 
+def abandonner_paiement(utilisateur, tentative):
+    """Ferme chez PayPal une autorisation inachevée, avant de rendre le choix.
+
+    Un retour navigateur ne suffit pas. Le verrou et la tentative du formulaire
+    empêchent un ancien onglet d'annuler un autre contrat. Aucun paiement, accès
+    ou abonnement déjà approuvé n'est modifié par ce parcours.
+    """
+    if commun.configuration()["local"] or not commun.stockage_pret():
+        raise ValueError("Le choix du paiement est géré uniquement sur le site en ligne.")
+    db.session.execute(select(UtilisateurEspace.id).where(
+        UtilisateurEspace.id == utilisateur.id).with_for_update()).scalar_one()
+    ligne = commun.trouver(utilisateur.id, verrou=True)
+    if (not ligne or ligne.fournisseur != "paypal" or not ligne.abonnement_paypal
+            or not tentative or ligne.tentative != tentative
+            or ligne.debut_paye is not None or ligne.fin_payee is not None):
+        raise ValueError("Ce paiement a changé. Actualise ton abonnement avant de choisir un autre moyen.")
+    reference = identifiant(ligne.abonnement_paypal)
+
+    def verifier(objet):
+        if (objet.get("id") != reference or objet.get("custom_id") != ligne.id + ":" + ligne.tentative
+                or objet.get("plan_id") != os.getenv("PAYPAL_PLAN_BOUSSOLE")
+                or objet.get("plan_overridden") is True or objet.get("quantity", "1") != "1"):
+            raise ValueError("La tentative PayPal ne correspond pas à ton compte.")
+        info = objet.get("billing_info") or {}
+        if (info.get("last_payment") or info.get("last_failed_payment")
+                or any(c.get("cycles_completed", 0) != 0 for c in info.get("cycle_executions", []))):
+            raise ValueError("Un paiement PayPal est déjà engagé. Actualise ton abonnement avant de payer autrement.")
+
+    objet = api("GET", "/v1/billing/subscriptions/" + reference)
+    verifier(objet)
+    if objet.get("status") == "APPROVAL_PENDING":
+        api("POST", "/v1/billing/subscriptions/" + reference + "/cancel",
+            donnees={"reason": "Paiement non approuvé : choix d’un autre moyen demandé par la cliente."},
+            cle="abandon-boussole-" + ligne.tentative)
+        objet = api("GET", "/v1/billing/subscriptions/" + reference)
+        verifier(objet)
+    if objet.get("status") not in {"CANCELLED", "EXPIRED"}:
+        raise ValueError("PayPal n’a pas confirmé l’annulation. Le choix reste bloqué pour éviter deux abonnements ; actualise ton abonnement.")
+    # Conserve la référence fermée pour les webhooks. Le prochain paiement crée
+    # une nouvelle tentative via preparer_fournisseur, sous le même verrou.
+    ligne.etat_paypal = objet["status"]
+    ligne.statut, ligne.annulation_fin_periode = "canceled", True
+    ligne.approbation_paypal = None
+    db.session.commit()
+    return ligne
+
+
 def resilier(utilisateur):
     ligne = commun.trouver(utilisateur.id)
     if not ligne or ligne.fournisseur != "paypal" or not ligne.abonnement_paypal:

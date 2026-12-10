@@ -164,6 +164,18 @@ def retour_paypal():
     return redirect(url_for("boussole.index"))
 
 
+@boussole_bp.route("/paypal/abandonner", methods=["POST"])
+def abandonner_paypal():
+    from utils.boussole_paypal import abandonner_paiement
+
+    def abandonner():
+        ligne = abandonner_paiement(utilisateur_connecte(), request.form.get("tentative"))
+        flash("La tentative PayPal est annulée. Tu peux maintenant choisir Stripe ou PayPal ci-dessous.", "success")
+        return ligne
+
+    return _action(abandonner)
+
+
 @boussole_bp.route("/paypal/webhook", methods=["POST"])
 def webhook_paypal():
     from utils.boussole_paypal import notification, configuration
