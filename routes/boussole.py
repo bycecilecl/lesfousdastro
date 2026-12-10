@@ -76,6 +76,25 @@ def actualiser():
     return _action(lambda: moteur.actualiser(utilisateur_connecte()))
 
 
+@boussole_bp.route("/paiement/changer", methods=["POST"])
+def changer_paiement():
+    fournisseur = request.form.get("fournisseur")
+    if fournisseur not in {"stripe", "paypal"}:
+        abort(400)
+
+    def quitter():
+        if fournisseur == "paypal":
+            from utils.boussole_paypal import abandonner_paiement
+            ligne = abandonner_paiement(utilisateur_connecte(), request.form.get("tentative"))
+            flash("Tu as quitté cette tentative PayPal. Ferme son ancien onglet sans y valider de paiement ; tu peux maintenant choisir Stripe ou PayPal ci-dessous.", "success")
+        else:
+            ligne = moteur.abandonner_checkout(utilisateur_connecte(), request.form.get("tentative"))
+            flash("L’ancienne page Stripe est fermée. Tu peux maintenant choisir PayPal ou Stripe ci-dessous.", "success")
+        return ligne
+
+    return _action(quitter)
+
+
 @boussole_bp.route("/resilier", methods=["POST"])
 def resilier():
     if request.form.get("confirmer") != "oui":

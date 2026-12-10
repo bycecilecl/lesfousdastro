@@ -110,6 +110,10 @@ def contexte(utilisateur):
                 and ligne.abonnement_paypal and ligne.etat_paypal == "APPROVAL_PENDING"
                 and ligne.statut in {"preparation", "incomplete"}
                 and ligne.debut_paye is None and ligne.fin_payee is None),
+            "abandon_stripe_possible": bool(ligne and ligne.fournisseur == "stripe"
+                and ligne.session_stripe and not ligne.abonnement_stripe
+                and ligne.statut in {"preparation", "incomplete"}
+                and ligne.debut_paye is None and ligne.fin_payee is None),
             "changer_moyen": bool(ligne and (ligne.statut in {"canceled", "incomplete_expired", "abandonne"} or
                 (ligne.annulation_fin_periode and (not ligne.fin_payee or utc(ligne.fin_payee) <= maintenant)))),
             "contrat": contrat(ligne), "paiement_prepare": bool(ligne and (ligne.session_stripe or ligne.abonnement_paypal))}
@@ -225,6 +229,42 @@ def creer_checkout(utilisateur, conditions):
     ligne.session_stripe = session_id
     db.session.commit()
     return url
+
+
+def abandonner_checkout(utilisateur, tentative):
+    """Ferme une session Stripe impayée, puis rend le choix du fournisseur."""
+    if configuration()["local"] or not stockage_pret():
+        raise ValueError("Le choix du paiement est géré uniquement sur le site en ligne.")
+    db.session.execute(select(UtilisateurEspace.id).where(
+        UtilisateurEspace.id == utilisateur.id).with_for_update()).scalar_one()
+    ligne = trouver(utilisateur.id, verrou=True)
+    if (not ligne or ligne.fournisseur != "stripe" or not tentative or ligne.tentative != tentative
+            or not ligne.session_stripe or ligne.abonnement_stripe
+            or ligne.debut_paye is not None or ligne.fin_payee is not None):
+        raise ValueError("Ce paiement a changé. Actualise ton abonnement avant de choisir un autre moyen.")
+    sid = _id(ligne.session_stripe, "cs_")
+
+    def verifier(session):
+        _verifier_meta(ligne, session)
+        if (session.get("id") != sid or session.get("client_reference_id") != ligne.id
+                or session.get("mode") != "subscription"):
+            raise ValueError("Cette page Stripe ne correspond pas à ton compte.")
+        if session.get("subscription") or session.get("payment_status") != "unpaid":
+            raise ValueError("Un paiement Stripe est déjà engagé. Actualise ton abonnement avant de payer autrement.")
+
+    session = _api("GET", "/v1/checkout/sessions/" + sid)
+    verifier(session)
+    if session.get("status") == "open":
+        _api("POST", "/v1/checkout/sessions/" + sid + "/expire", cle="boussole-expire-" + ligne.tentative)
+        session = _api("GET", "/v1/checkout/sessions/" + sid)
+        verifier(session)
+    if session.get("status") != "expired":
+        raise ValueError("Cette page Stripe n’est pas encore fermée. Actualise ton abonnement avant de payer autrement.")
+    # L'ancienne page ne peut plus être payée. Une nouvelle tentative sera
+    # créée sous verrou lors du choix suivant, avec ses propres métadonnées.
+    ligne.statut, ligne.annulation_fin_periode = "abandonne", False
+    db.session.commit()
+    return ligne
 
 
 def _verifier_meta(ligne, objet):
