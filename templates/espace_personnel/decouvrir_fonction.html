@@ -1,23 +1,61 @@
 {% extends 'base.html' %}
 {% block title %}{{ fonction.titre }} | Les Fous d’Astro{% endblock %}
+{% block extra_css %}
+body{background:linear-gradient(135deg,#1f628e 0%,#00a8a8 55%,#c0f0f7 100%);font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;min-height:100vh}
+.espace-discovery.espace-discovery--soignee{width:min(1040px,calc(100% - 40px));margin:40px auto 72px;padding:0;background:none;border-radius:0;color:#263d48;min-width:0}
+.espace-discovery--soignee a.discovery-back{display:inline-block;margin-bottom:22px;color:#fff;font-size:.95rem;font-weight:650;text-decoration:none}
+.espace-discovery--soignee a.discovery-back:hover{text-decoration:underline;text-underline-offset:4px}
+.discovery-card{overflow:hidden;padding:clamp(24px,4vw,48px);border:1px solid #ffffffb3;border-top:4px solid #caac72;border-radius:26px;background:#fffdf8;box-shadow:0 20px 50px #103b4b26}
+.espace-discovery--soignee .discovery-eyebrow{margin:0 0 12px;color:#147680;font-size:.75rem;font-weight:750;line-height:1.6;letter-spacing:.13em;text-transform:uppercase}
+.espace-discovery--soignee .discovery-title{margin:0 0 18px;font-size:clamp(1.9rem,3.2vw,2.8rem);color:#164f78;overflow-wrap:break-word}
+.espace-discovery--soignee .discovery-intro{max-width:65ch;margin:0;color:#536c76;font-size:1.06rem;line-height:1.8;text-wrap:pretty}
+.discovery-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:22px;margin-top:30px;align-items:start}
+.espace-discovery--soignee .discovery-use{margin:0;padding:24px;border:1px solid #c8dfe4;border-radius:18px;background:linear-gradient(135deg,#edf8f7,#f8fbfb)}
+.espace-discovery--soignee .discovery-use h2{margin:0 0 12px;color:#164f78;font-size:1.15rem;font-weight:700}
+.espace-discovery--soignee .discovery-use p{margin:0;font-size:1rem;line-height:1.8}
+.discovery-access{padding:4px 0;min-width:0}
+.espace-discovery--soignee .discovery-access p{margin:14px 0;color:#536c76;font-size:.98rem;line-height:1.75}
+.espace-discovery--soignee .discovery-plan{display:inline-flex;align-items:center;gap:9px;color:#65437e;font-size:.82rem;font-weight:650;line-height:1.5}
+.discovery-plan-symbol{font-size:.75rem;color:#8456a3}
+.discovery-plan--boussole .discovery-plan-symbol{font-size:1rem;color:#237a53}
+.espace-discovery--soignee a.discovery-button{display:inline-block;max-width:100%;padding:12px 20px;border-radius:999px;background:linear-gradient(110deg,#009e9e,#1f628e);box-shadow:0 6px 16px #164f781a;color:#fff;font-size:.95rem;font-weight:700;line-height:1.5;text-decoration:none;transition:box-shadow .15s,background .15s}
+.espace-discovery--soignee a.discovery-button:hover{background:#1f628e;box-shadow:0 8px 20px #164f7830}
+.espace-discovery--soignee a:focus-visible{outline:3px solid #a97223;outline-offset:5px}
+.espace-discovery--soignee .discovery-note{margin:28px 0 0;padding-top:22px;border-top:1px solid #dce8e6;color:#627780;font-size:.9rem;line-height:1.8}
+@media(max-width:760px){.discovery-grid{grid-template-columns:1fr;gap:24px}.discovery-access{padding:0}.espace-discovery--soignee .discovery-use{padding:21px}}
+@media(max-width:600px){.espace-discovery.espace-discovery--soignee{width:calc(100% - 28px);margin:24px auto 48px}.discovery-card{padding:25px 22px;border-radius:22px}.espace-discovery--soignee .discovery-title{font-size:2rem}.espace-discovery--soignee .discovery-intro{font-size:1rem}.espace-discovery--soignee .discovery-eyebrow{font-size:.7rem;letter-spacing:.1em}.espace-discovery--soignee a.discovery-button{width:100%;text-align:center}}
+{% endblock %}
 {% block content %}
 {% include 'espace_personnel/_navigation.html' %}
-<main class="espace-discovery">
-  <a href="{{ url_for('espace_personnel.accueil') }}">← Mon espace astral</a>
-  <h1>{{ fonction.titre }}</h1>
-  <p>{{ fonction.description }}</p>
-  <section class="espace-plan-panel"><h2>Concrètement</h2><p>{{ fonction.exemple }}</p></section>
-  {% if fonction.en_preparation %}
-    <span class="espace-plan-badge espace-plan-badge--soon">À venir dès Boussole lunaire</span>
-    <p>Cette rubrique est en préparation. Tu y retrouveras les prochains articles, vidéos et exemples commentés de Cécile.</p>
-  {% elif fonction.incluse %}
-    <p>Cette fonction est incluse dans ta formule actuelle.</p>
-    <a class="espace-plan-button" href="{{ fonction.ouvrir_url }}">Ouvrir cette fonction →</a>
-  {% else %}
-    <span class="espace-plan-badge"><span aria-hidden="true">🔒</span> Inclus avec {{ fonction.formule }}</span>
-    <p>Pour utiliser cette fonction, retrouve le détail de la formule {{ fonction.formule }}.</p>
-    <p><a href="{{ fonction.offre_url }}">Découvrir {{ fonction.formule }} →</a></p>
-    <p class="espace-discovery-note">Ton ciel collectif, les conjonctions de la Lune à ton thème natal et ton journal restent accessibles. Tu conserves la lecture de tes rapports et résultats déjà enregistrés.</p>
-  {% endif %}
-</main>
+<div class="espace-discovery espace-discovery--soignee">
+  <a class="discovery-back" href="{{ url_for('espace_personnel.accueil') }}">← Mon espace astral</a>
+  <article class="discovery-card" aria-labelledby="discovery-title">
+    <header>
+      <p class="discovery-eyebrow">Pour aller plus loin</p>
+      {% set titres = {'transits': ('Tes transits', 'personnels'), 'mecanismes': ('Explorer tes', 'mécanismes'), 'boussole': ('Ta Boussole', 'lunaire'), 'bilan': ('Le bilan', 'de ton journal'), 'on-decortique': ('On', 'décortique')} %}
+      {% set titre = titres.get(fonction.cle) %}
+      <h1 class="astral-titre discovery-title" id="discovery-title">{% if titre %}{{ titre[0] }} <em class="astral-accent">{{ titre[1] }}</em>{% else %}{{ fonction.titre }}{% endif %}</h1>
+      <p class="discovery-intro">{{ fonction.description }}</p>
+    </header>
+    <div class="discovery-grid">
+      <section class="espace-plan-panel discovery-use" aria-labelledby="discovery-use-title"><h2 id="discovery-use-title">Concrètement</h2><p>{{ fonction.exemple }}</p></section>
+      <div class="discovery-access">
+        {% if fonction.en_preparation %}
+          <span class="discovery-plan discovery-plan--boussole"><span class="discovery-plan-symbol" aria-hidden="true">✦</span>À venir dès Boussole lunaire</span>
+          <p>Cette rubrique est en préparation. Tu y retrouveras les prochains articles, vidéos et exemples commentés de Cécile.</p>
+        {% elif fonction.incluse %}
+          <p>Cette fonction est incluse dans ta formule actuelle.</p>
+          <a class="discovery-button" href="{{ fonction.ouvrir_url }}">Ouvrir cette fonction →</a>
+        {% else %}
+          <span class="discovery-plan{% if fonction.formule == 'Boussole lunaire' %} discovery-plan--boussole{% endif %}"><span class="discovery-plan-symbol" aria-hidden="true">{{ '✦' if fonction.formule == 'Boussole lunaire' else '◆' }}</span>Inclus avec {{ fonction.formule }}</span>
+          <p>Pour utiliser cette fonction, retrouve le détail de la formule {{ fonction.formule }}.</p>
+          <a class="discovery-button" href="{{ fonction.offre_url }}">{{ 'Souscrire à Boussole · 4,99 €/mois' if fonction.formule == 'Boussole lunaire' else 'Découvrir ' ~ fonction.formule }} →</a>
+        {% endif %}
+      </div>
+    </div>
+    {% if not fonction.en_preparation and not fonction.incluse %}
+      <p class="discovery-note">Ton ciel collectif, les conjonctions de la Lune à ton thème natal et ton journal restent accessibles. Tu conserves la lecture de tes rapports et résultats déjà enregistrés.</p>
+    {% endif %}
+  </article>
+</div>
 {% endblock %}
