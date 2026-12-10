@@ -1,0 +1,25 @@
+<link rel="stylesheet" href="{{ url_for('static', filename='cadeaux-code.css', v='20261210') }}">
+<aside id="bon-cadeau" class="cadeau-code-acces" aria-label="Utiliser un bon cadeau">
+  <details {% if cadeau_verifie or request.args.get('code_cadeau') == '1' %}open{% endif %}>
+    <summary>
+      <span>{% if cadeau_verifie %}Ton bon cadeau est vérifié.{% else %}Tu as un bon cadeau ?{% endif %}</span>
+      <span class="cadeau-code-lien">{% if cadeau_verifie %}Voir mon cadeau{% else %}Utiliser mon code{% endif %}</span>
+    </summary>
+    <div class="cadeau-code-panneau">
+    {% if cadeau_verifie %}
+      <p role="status"><strong>{{ cadeau_verifie.libelle }}</strong> · Déjà réglé. Aucun paiement à ajouter.</p>
+      <p>Renseigne tes données de naissance ci-dessous. Ton code sera utilisé quand tu confirmeras la génération.</p>
+      <form method="post" action="{{ url_for('cadeaux.annuler_verification') }}"><input type="hidden" name="csrf_token" value="{{ cadeau_csrf() }}"><button type="submit">Changer de code / revenir aux analyses</button></form>
+    {% else %}
+      <form method="post" action="{{ url_for('cadeaux.verifier') }}">
+        <input type="hidden" name="csrf_token" value="{{ cadeau_csrf() }}">
+        <label for="code-cadeau">Le code inscrit sur ta carte</label>
+        <input id="code-cadeau" name="code" required maxlength="64" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="FDA-…">
+        <button type="submit">Vérifier mon code</button>
+      </form>
+      <p>Vérifier le code ne l’utilise pas et ne lance aucune analyse.</p>
+      <p><a href="/carte-cadeau/">Utiliser un ancien bon cadeau</a></p>
+    {% endif %}
+    </div>
+  </details>
+</aside>

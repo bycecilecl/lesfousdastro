@@ -58,6 +58,15 @@ def analyses():
     from config.products import presentation_offre_rs
     return render_template("pages/analyses.html", active="analyses", **presentation_offre_rs())
 
+@pages_bp.route("/boutique")
+def boutique():
+    from config.boutique import EBOOKS
+    from config.cadeaux import catalogue
+    cadeaux = catalogue()
+    return render_template("pages/boutique.html", active="boutique", ebooks=EBOOKS,
+        cadeaux=cadeaux, prix_cadeau_min=min((p["price_cents"] for p in cadeaux), default=None))
+
+
 @pages_bp.route("/abonnements")
 def abonnements():
     return render_template("pages/abonnements.html", active="abonnements")

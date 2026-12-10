@@ -322,6 +322,8 @@ else:
 app.register_blueprint(profil_amoureux_module)
 app.register_blueprint(gift_api_bp)
 app.register_blueprint(gift_bp)
+from routes.cadeaux import cadeaux_bp
+app.register_blueprint(cadeaux_bp)
 app.register_blueprint(analyse_karmique_bp)
 app.register_blueprint(versions_beta_bp)
 app.register_blueprint(commande_formulaire_bp)

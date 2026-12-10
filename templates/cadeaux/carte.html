@@ -1,0 +1,26 @@
+{% extends 'cadeaux/base.html' %}
+{% block contenu %}
+<div class="no-print cadeaux-outils">
+  <h1>Ta carte cadeau est prête</h1>
+  <p>Imprime-la ou choisis « Enregistrer en PDF » dans la fenêtre d’impression.</p>
+  <button type="button" class="cadeaux-bouton" onclick="window.print()">Imprimer / Enregistrer en PDF</button>
+  {% if bon.email_etat == 'sent' %}<p>Le lien vers cette carte a aussi été envoyé par email.</p>
+  {% elif bon.email_etat == 'failed' %}<p>L’email n’a pas pu être confirmé. Ta carte reste disponible ici.</p>
+    <form method="post" action="{{ url_for('cadeaux.renvoyer', jeton=request.view_args.jeton) }}"><input type="hidden" name="csrf_token" value="{{ cadeau_csrf() }}"><button class="cadeaux-secondaire">Réessayer l’envoi de l’email</button></form>
+  {% elif bon.email_etat == 'sending' %}<p>L’envoi de l’email est en cours de vérification. Tu peux déjà imprimer la carte.</p>
+  {% else %}<p>Tu peux déjà imprimer cette carte. {% if mode_test %}Aucun email réel n’est envoyé sans activation explicite.{% endif %}</p>{% endif %}
+</div>
+<article class="cadeau-carte">
+  {% if mode_test %}<p class="cadeau-test">SPÉCIMEN · BON DE TEST</p>{% endif %}
+  <img class="cadeau-illustration" src="{{ url_for('static', filename='images/christmas_gift.webp') }}" alt="" width="180">
+  <p class="cadeaux-surtitre">Les Fous d’Astro</p><h2>Bon cadeau</h2>
+  {% if bon.destinataire %}<p class="cadeau-prenom">Pour {{ bon.destinataire }}</p>{% endif %}
+  <h3>{{ bon.libelle }}</h3>
+  {% if bon.message %}<p class="cadeau-message">{{ bon.message }}</p>{% endif %}
+  <p>Une analyse astrologique personnalisée t’attend.</p>
+  <p class="cadeau-code-label">Ton code cadeau</p><p class="cadeau-code">{{ code }}</p>
+  <ol><li>Rends-toi sur <strong>lesfousdastro.fr</strong>.</li><li>Près du formulaire des analyses, clique sur <strong>« Utiliser mon code »</strong> et entre ton code.</li><li>Renseigne ta date, ton heure et ton lieu de naissance, puis confirme pour obtenir ton analyse.</li></ol>
+  <p class="cadeau-detail">Code à usage unique, pour l’analyse indiquée. Aucun paiement à ajouter pour cette analyse.</p>
+  <p class="cadeau-reference">Référence : {{ bon.id }}</p>
+</article>
+{% endblock %}

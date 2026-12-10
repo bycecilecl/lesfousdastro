@@ -26,5 +26,5 @@
       bouton.focus();
     }
   });
-  window.matchMedia('(min-width: 1101px)').addEventListener('change', () => ouvrirMenu(false));
+  window.matchMedia('(min-width: 1241px)').addEventListener('change', () => ouvrirMenu(false));
 })();

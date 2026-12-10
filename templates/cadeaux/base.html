@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+  <title>{% block title %}Bon cadeau — Les Fous d’Astro{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='cadeaux.css') }}">
+</head>
+<body class="cadeaux-page">
+  <header class="cadeaux-navigation no-print"><a href="/boutique">La Boutique des Fous d’Astro</a><a href="{{ url_for('main.index', code_cadeau='1', _anchor='bon-cadeau') }}">Utiliser mon code</a></header>
+  <main class="cadeaux-conteneur">{% block contenu %}{% endblock %}</main>
+</body>
+</html>

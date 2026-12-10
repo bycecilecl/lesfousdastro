@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}La Boutique · Bons cadeaux{% if ebooks %} & ebooks{% endif %} | Les Fous d’Astro{% endblock %}
+{% block meta_description %}Offre une analyse astrologique personnalisée ou un pack avec les bons cadeaux des Fous d’Astro.{% if ebooks %} Découvre aussi les ebooks de Cécile.{% endif %}{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='boutique.css', v='20261210') }}">
+<div class="boutique">
+  <header class="boutique-entete">
+    <p class="boutique-surtitre"><span aria-hidden="true">✦</span> La Boutique des Fous d’Astro</p>
+    <h1 class="astral-titre astral-titre--clair">À s’offrir.<br><span class="astral-accent">À offrir.</span></h1>
+    <p class="boutique-intro">Un peu de ciel à partager.<br>Des lectures pour explorer le tien.</p>
+    <nav class="boutique-reperes" aria-label="Les rayons de la boutique">
+      <a href="#bons-cadeaux">Les bons cadeaux</a>
+      {% if ebooks %}<a href="#ebooks">Les ebooks</a>{% endif %}
+    </nav>
+  </header>
+
+  <section class="boutique-cadeaux" id="bons-cadeaux" aria-labelledby="titre-cadeaux">
+    <div class="boutique-cadeau-scene">
+      <div class="boutique-orbite boutique-orbite--une" aria-hidden="true"></div>
+      <div class="boutique-orbite boutique-orbite--deux" aria-hidden="true"></div>
+      <span class="boutique-etoile boutique-etoile--une" aria-hidden="true">✦</span>
+      <span class="boutique-etoile boutique-etoile--deux" aria-hidden="true">✧</span>
+      <div class="boutique-carte" role="img" aria-label="Un bon cadeau Les Fous d’Astro pour une analyse astrologique personnalisée">
+        <div class="boutique-carte-marque">
+          <img src="{{ url_for('static', filename='images/logo_les_fous_dastro.webp') }}" width="42" height="42" alt="">
+          <span>Les Fous d’Astro</span>
+          <span class="boutique-carte-signe" aria-hidden="true">✦</span>
+        </div>
+        <p class="boutique-carte-label">Bon cadeau</p>
+        <p class="boutique-carte-titre">Un ciel.<br><em>Une histoire.</em><br>La tienne.</p>
+        <p class="boutique-carte-sous-titre">Une analyse astrologique personnalisée</p>
+        <img class="boutique-carte-personnages" src="{{ url_for('static', filename='images/les-fous-dastro-planetes.webp') }}" width="1086" height="239" alt="">
+      </div>
+      <span class="boutique-carte-legende">Un cadeau qui parle de la personne qui le reçoit.</span>
+    </div>
+    <div class="boutique-cadeau-texte">
+      <p class="boutique-etiquette">Les bons cadeaux</p>
+      <h2 id="titre-cadeaux" class="astral-titre">Son ciel,<br> <span class="astral-accent">en cadeau.</span></h2>
+      <p>Pour un anniversaire, une occasion particulière… ou juste pour faire plaisir. Offre une analyse ou un pack pour découvrir son thème à son rythme.</p>
+      <ul class="boutique-cadeau-details">
+        <li>Tu choisis l’analyse ou le pack à offrir.</li>
+        <li>Tu reçois une carte à imprimer ou à transmettre.</li>
+        <li>La personne renseigne elle-même ses données de naissance.</li>
+      </ul>
+      <div class="boutique-cadeau-achat">
+        {% if prix_cadeau_min is not none %}<p class="boutique-prix"><span>À partir de</span> {{ ('%g' % (prix_cadeau_min / 100)).replace('.', ',') }} <span class="boutique-euro">€</span></p>{% endif %}
+        <a class="boutique-bouton" href="{{ url_for('cadeaux.offrir') }}">Choisir un bon cadeau</a>
+      </div>
+      {% if not cadeaux_vente_ouverte %}<p class="boutique-disponibilite">Les bons cadeaux sont en préparation. Découvre les analyses à offrir.</p>{% endif %}
+    </div>
+  </section>
+
+  <p class="boutique-code">Tu as reçu un bon cadeau ? <a href="{{ url_for('main.index', code_cadeau='1', _anchor='bon-cadeau') }}">Utiliser mon code</a></p>
+
+  {% if ebooks %}<section class="boutique-ebooks" id="ebooks" aria-labelledby="titre-ebooks">
+    <div class="boutique-section-entete">
+      <div>
+        <p class="boutique-surtitre">À lire à ton rythme</p>
+        <h2 id="titre-ebooks" class="astral-titre astral-titre--clair">Les <span class="astral-accent">ebooks</span> de Cécile</h2>
+      </div>
+      <p>Pour approfondir l’astrologie,<br>une page après l’autre.</p>
+    </div>
+    {% if ebooks %}
+    <div class="boutique-livres">
+      {% for ebook in ebooks %}
+      <article class="boutique-livre">
+        <div class="boutique-livre-visuel">
+          <img src="{{ url_for('static', filename=ebook.couverture) }}" alt="Couverture de {{ ebook.titre }}" loading="lazy" width="600" height="850">
+        </div>
+        <div class="boutique-livre-texte">
+          <p class="boutique-etiquette">Ebook{% if ebook.format %} · {{ ebook.format }}{% endif %}</p>
+          <h3>{{ ebook.titre }}</h3>
+          <p>{{ ebook.description }}</p>
+          <div class="boutique-livre-achat">
+            {% if ebook.prix_cents is not none %}<span class="boutique-livre-prix">{{ ('%g' % (ebook.prix_cents / 100)).replace('.', ',') }} €</span>{% endif %}
+            {% if ebook.url_achat %}<a class="boutique-bouton boutique-bouton--secondaire" href="{{ ebook.url_achat }}">Découvrir cet ebook</a>
+            {% else %}<span class="boutique-disponibilite">Bientôt dans la boutique</span>{% endif %}
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="boutique-ebooks-attente">
+      <div class="boutique-livre-dessin" aria-hidden="true"><span>Les Fous d’Astro</span><strong>Des lectures<br>à explorer.</strong><i>✦</i></div>
+      <div>
+        <p class="boutique-etiquette">Bientôt dans cette boutique</p>
+        <h3>Mes ebooks prennent place ici.</h3>
+        <p>Tu retrouveras ici mes lectures pour explorer l’astrologie à ton rythme.</p>
+      </div>
+    </div>
+    {% endif %}
+  </section>{% endif %}
+
+  <aside class="boutique-bas-de-page" aria-label="Autres découvertes">
+    <span aria-hidden="true">✧</span>
+    <p>La boutique grandit au fil des créations.<br><a href="{{ url_for('main.index', _anchor='choix-analyses') }}">Tu préfères explorer ton propre thème ? Découvre les analyses.</a></p>
+  </aside>
+</div>
+{% endblock %}

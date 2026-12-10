@@ -859,6 +859,8 @@ input[type="time"]:focus, input[type="email"]:focus {
 {% endblock %}
 
 {% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='cadeaux.css', v='20261210') }}">
+{% if cadeau_verifie %}<script>document.body.classList.add('cadeau-actif');</script>{% endif %}
 {% include "_sandbox_banner.html" %}
 <div class="stars" id="stars"></div>
 <div class="container">
@@ -921,8 +923,9 @@ input[type="time"]:focus, input[type="email"]:focus {
 </div>
 
     <div class="form-container">
-        <form id="form-analyse" method="POST">
-            <div class="analysis-intro">Générer mon analyse</div>
+        {% include 'cadeaux/bloc_code.html' %}
+        <form id="form-analyse" method="POST" data-cadeau-action="{{ url_for('cadeaux.utiliser') }}">
+            <div class="analysis-intro">{% if cadeau_verifie %}Ton cadeau : {{ cadeau_verifie.libelle }}{% else %}Générer mon analyse{% endif %}</div>
             <div class="form-section" id="informations-personnelles">
                 <h3 class="section-title">🌟 Tes informations personnelles</h3>
                 <div class="form-row">
@@ -975,6 +978,7 @@ input[type="time"]:focus, input[type="email"]:focus {
                 </div>
             </div>
 
+            <div id="choix-analyses">
             <div class="form-section">
                 <h3 class="section-title">🔮 Les Analyses Cosmiques</h3>
                 <div class="options-grid">
@@ -1049,7 +1053,7 @@ input[type="time"]:focus, input[type="email"]:focus {
                         </div>
                     </div>
 
-                    <input type="hidden" id="product_key" name="product_key" value="flash_astral">
+                    <input type="hidden" id="product_key" name="product_key" value="{{ cadeau_verifie.produit if cadeau_verifie else 'flash_astral' }}">
 
                   <div class="option-card pink" onclick="addToCart('profil_amoureux', 'Mon Profil Amoureux', {{ analysis_prices['profil_amoureux']|tojson }}, this)">
                         <span class="icon"><img src="/static/icons/profil-amoureux-icon.webp" alt="" width="120" height="120"></span>
@@ -1154,6 +1158,17 @@ input[type="time"]:focus, input[type="email"]:focus {
                 </div>
 
             </div>
+            </div>{# fin choix-analyses #}
+            {% if cadeau_verifie %}
+            <section class="cadeau-validation">
+              <input type="hidden" name="csrf_token" value="{{ cadeau_csrf() }}">
+              <p><strong>{{ cadeau_verifie.libelle }}</strong> · Déjà réglé avec ton bon cadeau.</p>
+              <label><input type="checkbox" name="consentement" required> J’accepte que mes données de naissance soient utilisées pour créer les rapports de mon cadeau.</label>
+              <p>Vérifie tes données : le code est à usage unique et sera utilisé à la confirmation.</p>
+              <button type="button" id="utiliser-cadeau" onclick="preparerCadeau()">Utiliser mon bon cadeau</button>
+              <div id="cadeau-progression" role="status" hidden><p>Ton cadeau se prépare. Ne lance pas une nouvelle demande.</p><a href="{{ url_for('cadeaux.resultat') }}">Retrouver l’état de ma demande</a></div>
+            </section>
+            {% endif %}
         </form>
     </div>
 
@@ -1337,6 +1352,7 @@ input[type="time"]:focus, input[type="email"]:focus {
 {% endblock %}
 
 {% block scripts %}
+{% if cadeau_verifie %}<script src="{{ url_for('static', filename='cadeaux.js', v='20261210') }}"></script>{% endif %}
 <script src="https://www.paypal.com/sdk/js?client-id={{ PAYPAL_CLIENT_ID }}&currency={{ PAYPAL_CURRENCY }}&intent=capture&components=buttons"></script>
 <script>
     const trackConversion = (event, params) => window.fdaTrack?.(event, params);
@@ -1651,6 +1667,7 @@ input[type="time"]:focus, input[type="email"]:focus {
     }
 
     function _doProceedAfterBirthConfirm() {
+        {% if cadeau_verifie %}envoyerCadeau(); return;{% endif %}
         const freeAnalyses = [];
         const paidAnalyses = [];
         if (selectedPack) {
@@ -2146,6 +2163,7 @@ input[type="time"]:focus, input[type="email"]:focus {
     updateSubmitButtonText();
 
     document.getElementById('form-analyse').addEventListener('submit', function(e) {
+        {% if cadeau_verifie %}e.preventDefault(); preparerCadeau(); return;{% endif %}
         const pk = document.getElementById('product_key').value.trim();
         if (!pk) { e.preventDefault(); showNotification("Choisis d'abord une analyse avant de payer.", 'error'); }
     });

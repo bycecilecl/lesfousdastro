@@ -1,0 +1,2 @@
+{% extends 'cadeaux/base.html' %}
+{% block contenu %}<section class="cadeaux-panneau"><h1>Vérification du paiement</h1><p>Le paiement n’est pas encore confirmé. Aucun code n’a été délivré.</p><p><a class="cadeaux-bouton" href="{{ url_for('cadeaux.retour', jeton=jeton) }}">Vérifier le paiement</a></p><p>Si tu as déjà payé, ne recommence pas l’achat. Contacte-moi avec la référence <strong>{{ bon.id }}</strong>.</p><a href="mailto:contact@lesfousdastro.fr">contact@lesfousdastro.fr</a></section>{% endblock %}

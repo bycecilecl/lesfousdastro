@@ -1,0 +1,2 @@
+{% extends 'cadeaux/base.html' %}
+{% block contenu %}<section class="cadeaux-panneau"><h1>Ton bon cadeau</h1><p role="alert">{{ message }}</p><p><a class="cadeaux-bouton" href="{{ url_for('main.index', _anchor='bon-cadeau') }}">Revenir aux analyses</a></p><p>Besoin d’aide ? <a href="mailto:contact@lesfousdastro.fr">contact@lesfousdastro.fr</a></p></section>{% endblock %}

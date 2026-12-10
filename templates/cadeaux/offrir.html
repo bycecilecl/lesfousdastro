@@ -1,0 +1,30 @@
+{% extends 'cadeaux/base.html' %}
+{% block contenu %}
+<section class="cadeaux-panneau">
+  <p class="cadeaux-surtitre">Un cadeau à découvrir à son rythme</p>
+  <h1>Offrir une analyse astrologique</h1>
+  <p>Tu choisis l’analyse. Tu reçois la carte avec son code, à imprimer ou à transmettre. La personne renseigne ensuite elle-même ses données de naissance.</p>
+  {% if mode_test %}<p class="cadeaux-alerte" role="status">Aperçu local · paiements Stripe de test.</p>{% endif %}
+  {% if request.args.get('annule') %}<p role="status">Tu as quitté le paiement. Aucun bon n’a été délivré.</p>{% endif %}
+  {% if not cadeaux_vente_ouverte %}<p class="cadeaux-alerte">Les bons cadeaux arrivent bientôt. La vente n’est pas encore ouverte.</p>{% endif %}
+  <form method="post" action="{{ url_for('cadeaux.acheter') }}">
+    <input type="hidden" name="csrf_token" value="{{ cadeau_csrf() }}">
+    <input type="hidden" name="achat_id" value="{{ session['cadeau_achat'] }}">
+    <fieldset class="cadeaux-choix"><legend>Quelle analyse ou quel pack veux-tu offrir ?</legend>
+      {% for produit in produits %}
+      <label class="cadeaux-option"><input type="radio" name="produit" value="{{ produit.key }}" required><span>{{ produit.label }}{% if produit.analyses|length > 1 %}<small style="display:block;font-weight:400;line-height:1.6;">{{ produit.analyses|join(' · ') }}</small>{% endif %}</span><strong>{{ ('%.2f' % (produit.price_cents / 100)).replace('.', ',') }} €</strong></label>
+      {% endfor %}
+    </fieldset>
+    <label for="cadeau-email">Ton email pour recevoir le bon</label>
+    <input id="cadeau-email" name="email" type="email" required maxlength="254" autocomplete="email">
+    <label for="cadeau-prenom">Prénom de la personne à qui tu l’offres <small>(facultatif)</small></label>
+    <input id="cadeau-prenom" name="destinataire" maxlength="100">
+    <label for="cadeau-message">Ton petit mot <small>(facultatif)</small></label>
+    <textarea id="cadeau-message" name="message" rows="3" maxlength="600"></textarea>
+    <p>Un paiement unique pour l’analyse choisie. Aucun abonnement. Les données de naissance seront demandées au bénéficiaire, au moment d’utiliser le bon.</p>
+    <label style="display:flex;align-items:flex-start;gap:10px;font-weight:400;"><input style="width:auto;margin-top:6px;" type="checkbox" name="cgv" value="on" required> <span>J’accepte les <a href="/cgv" target="_blank" rel="noopener">conditions générales de vente</a>. La génération commencera lorsque le bénéficiaire utilisera son code.</span></label>
+    <button class="cadeaux-bouton" {% if not cadeaux_vente_ouverte %}disabled{% endif %}>Acheter le bon cadeau</button>
+  </form>
+  <p><a href="{{ url_for('cadeaux.offrir', nouveau='1') }}">Commencer une nouvelle commande</a></p>
+</section>
+{% endblock %}
