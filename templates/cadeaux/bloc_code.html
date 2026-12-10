@@ -1,8 +1,7 @@
-<link rel="stylesheet" href="{{ url_for('static', filename='cadeaux-code.css', v='20261210') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='cadeaux-code.css', v='20261210-compact') }}">
 <aside id="bon-cadeau" class="cadeau-code-acces" aria-label="Utiliser un bon cadeau">
   <details {% if cadeau_verifie or request.args.get('code_cadeau') == '1' %}open{% endif %}>
     <summary>
-      <span>{% if cadeau_verifie %}Ton bon cadeau est vérifié.{% else %}Tu as un bon cadeau ?{% endif %}</span>
       <span class="cadeau-code-lien">{% if cadeau_verifie %}Voir mon cadeau{% else %}Utiliser mon code{% endif %}</span>
     </summary>
     <div class="cadeau-code-panneau">
@@ -18,7 +17,6 @@
         <button type="submit">Vérifier mon code</button>
       </form>
       <p>Vérifier le code ne l’utilise pas et ne lance aucune analyse.</p>
-      <p><a href="/carte-cadeau/">Utiliser un ancien bon cadeau</a></p>
     {% endif %}
     </div>
   </details>

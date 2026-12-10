@@ -70,7 +70,7 @@ def load_products():
         },
     
         "profil_amoureux": {
-            "label": "Analyse Amoureuse complète",
+            "label": "Profil amoureux",
             "price_id": os.getenv("ANALYSE_AMOUR_PRICE_ID", "").strip(),
             "price_cents": _int_env("ANALYSE_AMOUR_PRICE_CENTS", 2500),
             "success_route": "profil_amoureux_module.profil_amoureux_complet",

@@ -5,9 +5,12 @@
   <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
   <title>{% block title %}Bon cadeau — Les Fous d’Astro{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='cadeaux.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='navigation-principale.css', v='20261210') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='cadeaux-menu.css', v='20261210') }}">
+  <script src="{{ url_for('static', filename='navigation-principale.js', v='20261210') }}" defer></script>
 </head>
 <body class="cadeaux-page">
-  <header class="cadeaux-navigation no-print"><a href="/boutique">La Boutique des Fous d’Astro</a><a href="{{ url_for('main.index', code_cadeau='1', _anchor='bon-cadeau') }}">Utiliser mon code</a></header>
+  <header class="cadeaux-menu no-print">{% include 'partials/navigation_principale.html' %}</header>
   <main class="cadeaux-conteneur">{% block contenu %}{% endblock %}</main>
 </body>
 </html>

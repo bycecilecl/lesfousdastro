@@ -17,7 +17,7 @@
       </li>
       <li><a href="/abonnements"{% if chemin.startswith('/abonnements') %} class="active" aria-current="page"{% endif %}>Abonnements</a></li>
       <li><a href="/prestations"{% if chemin == '/prestations' %} class="active" aria-current="page"{% endif %}>Consultations</a></li>
-      <li><a href="/boutique"{% if chemin.startswith('/boutique') or chemin.startswith('/bons-cadeaux') %} class="active" aria-current="page"{% endif %}>Boutique</a></li>
+      <li><a href="/boutique"{% if chemin.startswith('/boutique') or chemin.startswith('/carte-cadeau') or chemin.startswith('/bons-cadeaux') %} class="active" aria-current="page"{% endif %}>Boutique</a></li>
       <li><a href="/temoignages"{% if chemin.startswith('/temoignages') %} class="active" aria-current="page"{% endif %}>Avis</a></li>
       <li>
         <details class="navbar__submenu">
