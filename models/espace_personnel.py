@@ -684,6 +684,17 @@ class SouscriptionBoussole(db.Model):
     date_modification = Column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
 
 
+class TentativePayPalQuittee(db.Model):
+    """Autorisation non approuvée quittée ; référence gardée pour les webhooks."""
+    __tablename__ = "tentatives_paypal_quittees"
+    reference = Column(String(80), primary_key=True)
+    souscription_id = Column(String(36), nullable=False, index=True)
+    utilisateur_id = Column(Integer, nullable=False, index=True)
+    tentative = Column(String(36), nullable=False)
+    plan_paypal = Column(String(80), nullable=False)
+    date_creation = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
 class FactureBoussole(db.Model):
     """Reçu mensuel vérifié Stripe ou PayPal, dédupliqué par référence fournisseur."""
     __tablename__ = "factures_boussole"

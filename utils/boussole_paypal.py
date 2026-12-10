@@ -5,13 +5,16 @@ l'autre fournisseur, sous le même verrou de compte que Stripe.
 """
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
+import logging
+from hashlib import sha256
 import os
+import re
 from urllib.parse import urlencode, urlsplit
 from uuid import uuid4
 
 from sqlalchemy import select
 from extensions import db
-from models.espace_personnel import AbonnementEspace, CommandeAbonnementEspace, FactureBoussole, SouscriptionBoussole, UtilisateurEspace
+from models.espace_personnel import AbonnementEspace, CommandeAbonnementEspace, FactureBoussole, RetourBetaMembre, SouscriptionBoussole, TentativePayPalQuittee, UtilisateurEspace
 from utils import boussole_mensuelle as commun
 
 
@@ -30,7 +33,25 @@ def api(methode, chemin, *, donnees=None, cle=None):
     try:
         return _requete({"sandbox": False, "client_id": os.getenv("PAYPAL_CLIENT_ID_LIVE", "").strip(),
                          "base": "https://api-m.paypal.com"}, methode, chemin, donnees=donnees, cle=cle)
-    except Exception:
+    except Exception as exc:
+        # Conserver uniquement les codes du fournisseur, sans clé, corps de
+        # requête, coordonnées ni référence du contrat. Le message public ne
+        # dépend jamais d'une description libre renvoyée par PayPal.
+        reponse = getattr(exc, "response", None)
+        codes = []
+        if reponse is not None:
+            try:
+                erreur = reponse.json()
+                if isinstance(erreur, dict):
+                    candidats = [erreur.get("name")] + [d.get("issue") for d in erreur.get("details", []) if isinstance(d, dict)]
+                    codes = [c for c in candidats if isinstance(c, str) and re.fullmatch(r"[A-Z_]{1,100}", c)]
+            except (ValueError, TypeError):
+                pass
+        operation = "annulation" if chemin.endswith("/cancel") else "lecture" if methode == "GET" else "requete"
+        logging.getLogger(__name__).warning("[BOUSSOLE] PayPal %s : HTTP %s, codes=%s",
+            operation, getattr(reponse, "status_code", "indisponible"), ",".join(codes) or "indisponible")
+        if operation == "annulation":
+            raise ValueError("PayPal n’a pas confirmé l’annulation de cette tentative. Aucun paiement Stripe n’a été ouvert. Le problème est enregistré pour Cécile.") from None
         raise ValueError("PayPal n’a pas confirmé cette opération. Actualise ton abonnement avant de recommencer.") from None
 
 
@@ -137,6 +158,8 @@ def synchroniser(ligne_id, reference, *, relire_paiement=True):
     reference = identifiant(reference)
     uid = db.session.execute(select(SouscriptionBoussole.utilisateur_id).where(SouscriptionBoussole.id == ligne_id)).scalar_one()
     db.session.execute(select(UtilisateurEspace.id).where(UtilisateurEspace.id == uid).with_for_update()).scalar_one()
+    if db.session.get(TentativePayPalQuittee, reference) is not None:
+        raise ValueError("Cette tentative PayPal a été quittée. Utilise le moyen de paiement choisi dans Mon abonnement.")
     ligne = commun.trouver(uid, verrou=True)
     objet = api("GET", "/v1/billing/subscriptions/" + reference)
     if (ligne.fournisseur != "paypal" or objet.get("id") != reference
@@ -197,15 +220,18 @@ def actualiser(utilisateur):
     ligne = commun.trouver(utilisateur.id)
     if not ligne or ligne.fournisseur != "paypal" or not ligne.abonnement_paypal:
         raise ValueError("La préparation PayPal doit être vérifiée avant de recommencer.")
+    if ligne.statut == "abandonne":
+        return ligne
     return synchroniser(ligne.id, ligne.abonnement_paypal)
 
 
 def abandonner_paiement(utilisateur, tentative):
-    """Ferme chez PayPal une autorisation inachevée, avant de rendre le choix.
+    """Quitte une autorisation non approuvée en gardant son suivi fournisseur.
 
     Un retour navigateur ne suffit pas. Le verrou et la tentative du formulaire
     empêchent un ancien onglet d'annuler un autre contrat. Aucun paiement, accès
-    ou abonnement déjà approuvé n'est modifié par ce parcours.
+    ou abonnement déjà approuvé n'est modifié par ce parcours. PayPal ne ferme
+    pas cette ressource non approuvée via /cancel : elle reste donc surveillée.
     """
     if commun.configuration()["local"] or not commun.stockage_pret():
         raise ValueError("Le choix du paiement est géré uniquement sur le site en ligne.")
@@ -230,21 +256,60 @@ def abandonner_paiement(utilisateur, tentative):
 
     objet = api("GET", "/v1/billing/subscriptions/" + reference)
     verifier(objet)
-    if objet.get("status") == "APPROVAL_PENDING":
-        api("POST", "/v1/billing/subscriptions/" + reference + "/cancel",
-            donnees={"reason": "Paiement non approuvé : choix d’un autre moyen demandé par la cliente."},
-            cle="abandon-boussole-" + ligne.tentative)
-        objet = api("GET", "/v1/billing/subscriptions/" + reference)
-        verifier(objet)
-    if objet.get("status") not in {"CANCELLED", "EXPIRED"}:
-        raise ValueError("PayPal n’a pas confirmé l’annulation. Le choix reste bloqué pour éviter deux abonnements ; actualise ton abonnement.")
-    # Conserve la référence fermée pour les webhooks. Le prochain paiement crée
-    # une nouvelle tentative via preparer_fournisseur, sous le même verrou.
+    if objet.get("status") not in {"APPROVAL_PENDING", "CANCELLED", "EXPIRED"}:
+        raise ValueError("La tentative PayPal a déjà été approuvée. Actualise ton abonnement avant de payer autrement.")
+    if objet.get("status") == "APPROVAL_PENDING" and objet.get("subscriber"):
+        raise ValueError("Une validation PayPal semble engagée. Termine ou ferme la fenêtre PayPal, puis actualise ton abonnement.")
+    if db.session.get(TentativePayPalQuittee, reference) is None:
+        db.session.add(TentativePayPalQuittee(reference=reference, souscription_id=ligne.id,
+            utilisateur_id=utilisateur.id, tentative=ligne.tentative, plan_paypal=objet["plan_id"]))
     ligne.etat_paypal = objet["status"]
-    ligne.statut, ligne.annulation_fin_periode = "canceled", True
+    ligne.statut, ligne.annulation_fin_periode = "abandonne", False
     ligne.approbation_paypal = None
     db.session.commit()
     return ligne
+
+
+def traiter_tentative_quittee(archive):
+    """Intercepte une approbation tardive sans créditer le contrat courant.
+
+    Annule son renouvellement lorsqu'il est actif. Si un paiement est déjà
+    passé ou la fermeture reste à vérifier, crée une vraie alerte administratrice.
+    Aucun remboursement ni nouveau prélèvement n'est lancé ici.
+    """
+    db.session.execute(select(UtilisateurEspace.id).where(
+        UtilisateurEspace.id == archive.utilisateur_id).with_for_update()).scalar_one()
+    objet = api("GET", "/v1/billing/subscriptions/" + identifiant(archive.reference))
+    if (objet.get("id") != archive.reference or objet.get("custom_id") != archive.souscription_id + ":" + archive.tentative
+            or objet.get("plan_id") != archive.plan_paypal):
+        raise ValueError("Référence de tentative quittée incohérente.")
+    etat = objet.get("status")
+    paiement = bool((objet.get("billing_info") or {}).get("last_payment"))
+    non_fermee = etat not in {"APPROVAL_PENDING", "CANCELLED", "EXPIRED"}
+    if etat in {"ACTIVE", "SUSPENDED"}:
+        try:
+            api("POST", "/v1/billing/subscriptions/" + archive.reference + "/cancel",
+                donnees={"reason": "Tentative de paiement quittee par la cliente avant approbation."})
+            fermeture = api("GET", "/v1/billing/subscriptions/" + archive.reference)
+            if fermeture.get("id") != archive.reference:
+                raise ValueError("Fermeture de tentative à vérifier.")
+            non_fermee = fermeture.get("status") not in {"CANCELLED", "EXPIRED"}
+            paiement = paiement or bool((fermeture.get("billing_info") or {}).get("last_payment"))
+        except ValueError:
+            non_fermee = True
+    if paiement or non_fermee:
+        nature = "paiement" if paiement else "autorisation"
+        nonce = sha256(("boussole-quittee:" + archive.reference + ":" + nature).encode()).hexdigest()[:32]
+        if RetourBetaMembre.query.filter_by(nonce=nonce).first() is None:
+            db.session.add(RetourBetaMembre(utilisateur_id=archive.utilisateur_id,
+                objet="Boussole : ancienne tentative PayPal à vérifier",
+                texte=("Une tentative PayPal quittée avant approbation a été validée tardivement. "
+                    + ("Un paiement est signalé par PayPal : vérifier et rembourser si nécessaire. " if paiement else "Aucun paiement confirmé dans cette notification. ")
+                    + ("La fermeture du contrat doit être vérifiée. " if non_fermee else "Le contrat ne doit plus se renouveler. ")
+                    + "Référence PayPal : " + archive.reference),
+                page_concernee="Boussole lunaire · Paiement à vérifier", nonce=nonce))
+    db.session.commit()
+    return "tentative_quittee_surveillee"
 
 
 def resilier(utilisateur):
@@ -280,6 +345,9 @@ def notification(evenement, entetes):
     reference = ressource.get("id") if nature.startswith("BILLING.SUBSCRIPTION.") else ressource.get("billing_agreement_id")
     if not reference or not str(reference).startswith("I-"):
         return "ignore"
+    archive = db.session.get(TentativePayPalQuittee, reference)
+    if archive is not None:
+        return traiter_tentative_quittee(archive)
     ligne = SouscriptionBoussole.query.filter_by(abonnement_paypal=reference, fournisseur="paypal").first()
     if ligne is None:
         # La notification peut précéder l'enregistrement de la réponse de création.

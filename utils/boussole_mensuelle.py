@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from sqlalchemy import inspect, select
 
 from extensions import db
-from models.espace_personnel import AbonnementEspace, FactureBoussole, ProfilAstral, SouscriptionBoussole, UtilisateurEspace
+from models.espace_personnel import AbonnementEspace, FactureBoussole, ProfilAstral, SouscriptionBoussole, TentativePayPalQuittee, UtilisateurEspace
 from utils.acces_abonnement import acces_abonnement
 from utils.mails_evenements import _donnees_profil, signature_profil, utc
 from utils.stripe_abonnement import _requete, url_session
@@ -20,7 +20,7 @@ BASE = "https://lesfousdastro.fr"
 
 def stockage_pret():
     schema = inspect(db.session.get_bind(mapper=SouscriptionBoussole))
-    return all(schema.has_table(m.__tablename__) for m in (SouscriptionBoussole, FactureBoussole))
+    return all(schema.has_table(m.__tablename__) for m in (SouscriptionBoussole, FactureBoussole, TentativePayPalQuittee))
 
 
 def configuration():
@@ -110,7 +110,7 @@ def contexte(utilisateur):
                 and ligne.abonnement_paypal and ligne.etat_paypal == "APPROVAL_PENDING"
                 and ligne.statut in {"preparation", "incomplete"}
                 and ligne.debut_paye is None and ligne.fin_payee is None),
-            "changer_moyen": bool(ligne and (ligne.statut in {"canceled", "incomplete_expired"} or
+            "changer_moyen": bool(ligne and (ligne.statut in {"canceled", "incomplete_expired", "abandonne"} or
                 (ligne.annulation_fin_periode and (not ligne.fin_payee or utc(ligne.fin_payee) <= maintenant)))),
             "contrat": contrat(ligne), "paiement_prepare": bool(ligne and (ligne.session_stripe or ligne.abonnement_paypal))}
 
@@ -123,7 +123,7 @@ def preparer_fournisseur(ligne, fournisseur):
     if ligne is None:
         return
     maintenant = datetime.now(timezone.utc)
-    terminee = (ligne.statut in {"canceled", "incomplete_expired"} or
+    terminee = (ligne.statut in {"canceled", "incomplete_expired", "abandonne"} or
         (ligne.fournisseur == "paypal" and ligne.etat_paypal in {"CANCELLED", "EXPIRED"}
          and (ligne.fin_payee is None or utc(ligne.fin_payee) <= maintenant)))
     if terminee:

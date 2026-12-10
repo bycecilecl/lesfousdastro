@@ -170,7 +170,7 @@ def abandonner_paypal():
 
     def abandonner():
         ligne = abandonner_paiement(utilisateur_connecte(), request.form.get("tentative"))
-        flash("La tentative PayPal est annulée. Tu peux maintenant choisir Stripe ou PayPal ci-dessous.", "success")
+        flash("Tu as quitté cette tentative PayPal. Ferme son ancien onglet sans y valider de paiement ; tu peux maintenant choisir Stripe ou PayPal ci-dessous.", "success")
         return ligne
 
     return _action(abandonner)

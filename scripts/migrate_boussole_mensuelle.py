@@ -31,8 +31,8 @@ def main():
     mode.add_argument("--check", action="store_true")
     parser.add_argument("--production", action="store_true")
     options = parser.parse_args()
-    from models.espace_personnel import SouscriptionBoussole, FactureBoussole
-    tables = [SouscriptionBoussole.__table__, FactureBoussole.__table__]
+    from models.espace_personnel import SouscriptionBoussole, FactureBoussole, TentativePayPalQuittee
+    tables = [SouscriptionBoussole.__table__, FactureBoussole.__table__, TentativePayPalQuittee.__table__]
     if options.production:
         from sqlalchemy import create_engine, inspect, text
         uri = os.getenv("DATABASE_URL", "").replace("postgres://", "postgresql://", 1)
