@@ -72,7 +72,8 @@ def etat_du_jour():
         niveau, commentaire = valider_saisie(request.form)
         if not autoriser_tentative("etat_journal", str(utilisateur.id), maximum=60, secondes=3600):
             return _erreur("Tu as fait beaucoup de modifications. Réessaie un peu plus tard.", 429)
-        enregistrer(utilisateur, jour, fuseau, niveau, commentaire)
+        enregistrer(utilisateur, jour, fuseau, niveau, commentaire,
+                    modifier_commentaire="commentaire" in request.form)
     except ValueError as exc:
         return _erreur(str(exc))
     except Exception:

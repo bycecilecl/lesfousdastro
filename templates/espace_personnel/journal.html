@@ -4,7 +4,7 @@
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='choix-mecanismes.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='journal.css', v='20261207-question-mail') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='journal-etat.css', v='20261208') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='journal-etat.css', v='20261210-humeur-simple') }}">
 {% include "espace_personnel/_navigation.html" %}
 <div class="journal-shell" data-journal-mode="{{ 'modifier' if mode_modification else ('lecture' if entree_ouverte else 'nouveau') }}">
     <header class="journal-header">
@@ -40,5 +40,5 @@
 {% block scripts %}
 {% if not entree_ouverte or mode_modification %}{% include "espace_personnel/partials/journal_periode_script.html" %}{% endif %}
 <script src="{{ url_for('static', filename='journal.js') }}" defer></script>
-<script src="{{ url_for('static', filename='journal-etat.js', v='20261208') }}" defer></script>
+<script src="{{ url_for('static', filename='journal-etat.js', v='20261210-humeur-simple') }}" defer></script>
 {% endblock %}

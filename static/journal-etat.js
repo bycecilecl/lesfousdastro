@@ -4,7 +4,6 @@
   const formulaire = carte.querySelector('[data-etat-form]');
   const effacer = carte.querySelector('[data-etat-effacer]');
   const choisirDate = carte.querySelector('[data-etat-choisir-date]');
-  const commentaire = formulaire.querySelector('textarea');
   const dateChoisie = choisirDate.querySelector('input[type="date"]');
   const statut = carte.querySelector('[data-etat-status]');
   let enCours = false, modifie = false;
@@ -22,7 +21,6 @@
     carte.querySelector('[data-etat-titre]').textContent = etat.est_aujourdhui
       ? 'Comment je me sens aujourd’hui ?' : 'Comment je me sentais ce jour-là ?';
     formulaire.querySelectorAll('input[name="niveau"]').forEach(radio => { radio.checked = Number(radio.value) === etat.niveau; });
-    commentaire.value = etat.commentaire || '';
     effacer.hidden = !etat.existe;
     carte.querySelector('[data-etat-save]').textContent = etat.existe ? 'Enregistrer les changements' : 'Enregistrer mon état';
     modifie = false;

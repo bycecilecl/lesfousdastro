@@ -71,7 +71,7 @@ def contexte(utilisateur, date_texte=None):
             "commentaire": (ligne.commentaire or "") if ligne else "", "choix": ETATS}
 
 
-def enregistrer(utilisateur, jour, fuseau, niveau, commentaire):
+def enregistrer(utilisateur, jour, fuseau, niveau, commentaire, *, modifier_commentaire=True):
     dialecte = db.session.get_bind(mapper=EtatJournalQuotidien).dialect.name
     if dialecte == "postgresql":
         from sqlalchemy.dialects.postgresql import insert
@@ -85,8 +85,13 @@ def enregistrer(utilisateur, jour, fuseau, niveau, commentaire):
     requete = insert(EtatJournalQuotidien).values(utilisateur_id=utilisateur.id, date_locale=jour,
         fuseau=fuseau, niveau=niveau, commentaire=commentaire,
         date_creation=maintenant, date_modification=maintenant)
+    changements = {"niveau": niveau, "fuseau": fuseau, "date_modification": maintenant}
+    # Le formulaire simplifié n'envoie plus de texte. Une modification d'humeur
+    # doit conserver les mots éventuellement saisis avec l'ancienne interface.
+    if modifier_commentaire:
+        changements["commentaire"] = commentaire
     requete = requete.on_conflict_do_update(index_elements=("utilisateur_id", "date_locale"),
-        set_={"niveau": niveau, "commentaire": commentaire, "fuseau": fuseau, "date_modification": maintenant})
+        set_=changements)
     db.session.execute(requete)
     db.session.commit()
     db.session.expire_all()

@@ -1,10 +1,10 @@
 {% extends 'base.html' %}
 {% block title %}Mes états du jour | Les Fous d’Astro{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='journal-etat.css', v='20261208') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='journal-etat.css', v='20261210-humeur-simple') }}">
 {% include 'espace_personnel/_navigation.html' %}
 <main class="etat-history-shell">
-  <header class="etat-history-heading"><a href="{{ url_for('espace_personnel.journal') }}">← Mon journal</a><h1>Mes états <em>du jour</em></h1><p>Un fil de tes ressentis, avec les mots que tu as choisis. Les jours non renseignés restent vides.</p></header>
+  <header class="etat-history-heading"><a href="{{ url_for('espace_personnel.journal') }}">← Mon journal</a><h1>Mes humeurs <em>au fil des jours</em></h1><p>Retrouve tes ressentis dans le temps. Les jours non renseignés restent vides.</p></header>
   {% include 'espace_personnel/partials/journal_etat_jour.html' %}
   {% if not etat_journal.visible %}<section class="etat-history-card"><p>Le suivi des états est en cours de préparation.</p></section>{% elif nombre is not none %}
   <section class="etat-history-card" aria-labelledby="etat-history-title">
@@ -17,5 +17,5 @@
     {% if pages > 1 %}<nav class="etat-history-pagination" aria-label="Pages de mes états">{% if page > 1 %}<a href="{{ url_for('etats_journal.historique', page=page-1, etat_date=etat_journal.jour) }}">← Plus récents</a>{% endif %}<span>Page {{ page }} sur {{ pages }}</span>{% if page < pages %}<a href="{{ url_for('etats_journal.historique', page=page+1, etat_date=etat_journal.jour) }}">Plus anciens →</a>{% endif %}</nav>{% endif %}
   </section>{% endif %}
 </main>
-<script src="{{ url_for('static', filename='journal-etat.js', v='20261208') }}" defer></script>
+<script src="{{ url_for('static', filename='journal-etat.js', v='20261210-humeur-simple') }}" defer></script>
 {% endblock %}
