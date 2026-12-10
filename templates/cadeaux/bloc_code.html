@@ -1,8 +1,8 @@
-<link rel="stylesheet" href="{{ url_for('static', filename='cadeaux-code.css', v='20261210-compact') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='cadeaux-code.css', v='20261210-entete') }}">
 <aside id="bon-cadeau" class="cadeau-code-acces" aria-label="Utiliser un bon cadeau">
   <details {% if cadeau_verifie or request.args.get('code_cadeau') == '1' %}open{% endif %}>
     <summary>
-      <span class="cadeau-code-lien">{% if cadeau_verifie %}Voir mon cadeau{% else %}Utiliser mon code{% endif %}</span>
+      <span class="cadeau-code-lien">{% if cadeau_verifie %}Voir mon cadeau{% else %}Utiliser un bon cadeau{% endif %}</span>
     </summary>
     <div class="cadeau-code-panneau">
     {% if cadeau_verifie %}

@@ -174,7 +174,7 @@ def envoyer_carte(bon):
     texte = ("Ton bon cadeau est prêt !\n\n" + bon.libelle + "\n\n"
              "Ouvre cette carte pour l’imprimer ou l’enregistrer en PDF :\n" + lien + "\n\n"
              "Le code figure sur la carte. Tu peux ensuite l’offrir ; la personne renseignera "
-             "elle-même ses données de naissance sur lesfousdastro.fr, en cliquant sur « Utiliser mon code ».\n\n"
+             "elle-même ses données de naissance sur lesfousdastro.fr, en cliquant sur « Utiliser un bon cadeau ».\n\n"
              "Garde ce lien privé : il donne accès au bon.\nLes Fous d’Astro")
     try:
         succes = envoyer_email_avec_analyse(

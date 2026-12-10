@@ -1,4 +1,8 @@
 /* Accès compact au code ; le formulaire n'apparaît qu'à l'ouverture. */
+.analysis-entete { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 24px; margin-bottom: 28px; padding-bottom: 16px; border-bottom: 1px solid #1b587f; }
+.analysis-entete .analysis-intro { flex: 1 1 200px; width: auto; margin: 0; padding: 0; border: 0; line-height: 1.4; text-align: left; }
+.analysis-entete .cadeau-code-acces { flex: 0 1 auto; min-width: 0; max-width: 100%; margin: 0; }
+.analysis-entete .cadeau-code-panneau { margin-bottom: 0; }
 .cadeau-code-acces { margin: 0 0 8px; scroll-margin-top: 100px; font-size: 1rem; }
 .cadeau-code-acces summary { display: flex; align-items: center; justify-content: flex-end; width: fit-content; min-height: 32px; margin-left: auto; padding: 4px 0; color: #536e77; list-style: none; font-size: .875rem; line-height: 1.4; cursor: pointer; }
 .cadeau-code-acces summary::-webkit-details-marker { display: none; }
