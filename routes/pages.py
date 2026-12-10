@@ -67,9 +67,54 @@ def boutique():
         cadeaux=cadeaux, prix_cadeau_min=min((p["price_cents"] for p in cadeaux), default=None))
 
 
-@pages_bp.route("/abonnements")
+@pages_bp.route("/abonnements", methods=["GET", "POST"])
 def abonnements():
-    return render_template("pages/abonnements.html", active="abonnements")
+    from flask import current_app, make_response, redirect, request, session, url_for
+    from extensions import db
+    from utils.auth_espace import jeton_csrf_espace, limiter_formulaire, verifier_csrf_espace
+    from utils.attente_espace_astral import CONSENTEMENT, email_valide, inscrire, stockage_pret
+    pret = stockage_pret()
+    erreur, code, email = None, 200, ""
+    if request.method == "POST":
+        if request.content_length is not None and request.content_length > 8192:
+            from flask import abort
+            abort(413)
+        verifier_csrf_espace()
+        try:
+            if not pret:
+                raise ValueError("La liste d’attente n’est pas encore ouverte. Reviens dans quelques instants.")
+            email = email_valide(request.form.get("email"))
+            if not limiter_formulaire("attente_espace_astral", email):
+                erreur, code = "Trop de tentatives. Réessaie un peu plus tard.", 429
+            elif request.form.get("consentement") != "oui":
+                raise ValueError("Confirme que tu souhaites recevoir l’email d’ouverture.")
+            else:
+                # Champ invisible anti-robot. Même réponse, sans création d'inscription.
+                if not request.form.get("site_web"):
+                    inscrire(email)
+                session["attente_espace_astral_message"] = "Ta demande est enregistrée. Je te préviendrai à l’ouverture d’Espace Astral."
+                return redirect(url_for("pages_bp.abonnements", _anchor="liste-attente-espace-astral"), code=303)
+        except ValueError as exc:
+            erreur, code = str(exc), 400
+        except Exception:
+            db.session.rollback()
+            current_app.logger.warning("[ATTENTE ESPACE ASTRAL] Inscription non confirmée ; aucune adresse journalisée")
+            erreur, code = "L’inscription n’a pas pu être confirmée. Tu peux réessayer.", 503
+    reponse = make_response(render_template(
+        "pages/abonnements.html", active="abonnements", attente_prete=pret,
+        csrf_attente=jeton_csrf_espace(), consentement_attente=CONSENTEMENT,
+        erreur_attente=erreur, email_attente=email,
+        url_boussole=url_for("boussole.index") if "boussole.index" in current_app.view_functions
+        else url_for("pages_bp.presentation_boussole"),
+        message_attente=session.pop("attente_espace_astral_message", None),
+    ), code)
+    reponse.headers["Cache-Control"] = "private, no-store"
+    return reponse
+
+
+@pages_bp.route("/abonnements/boussole")
+def presentation_boussole():
+    return render_template("pages/boussole_presentation.html", active="abonnements")
 
 
 @pages_bp.route("/abonnements-beta")

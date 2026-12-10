@@ -4,14 +4,14 @@ from flask import url_for
 FONCTIONS = {
     "transits": {
         "titre": "Tes transits personnels", "droit": "transits_personnalises",
-        "formule": "Accompagnement astral", "ancre": "accompagnement-astral",
+        "formule": "Espace Astral", "ancre": "accompagnement-astral",
         "description": "Retrouve les transits qui activent ton thème natal, leurs périodes et leurs passages exacts.",
         "exemple": "Voir quand un transit commence, quand il est exact et quand il se termine, puis noter ce que tu vis dans ton journal.",
         "endpoint": "espace_personnel.calendrier", "parametres": {},
     },
     "mecanismes": {
         "titre": "Explorer tes mécanismes", "droit": "mecanismes",
-        "formule": "Accompagnement astral", "ancre": "accompagnement-astral",
+        "formule": "Espace Astral", "ancre": "accompagnement-astral",
         "description": "Explore les mécanismes de tes analyses et relie-les aux situations que tu vis.",
         "exemple": "Repérer une réaction qui revient, retrouver les situations où elle apparaît et observer ce qui change quand tu réagis autrement.",
         "endpoint": "espace_personnel.laboratoire", "parametres": {},
@@ -25,7 +25,7 @@ FONCTIONS = {
     },
     "bilan": {
         "titre": "Le bilan de ton journal", "droit": "bilan_journal_30j",
-        "formule": "Accompagnement astral", "ancre": "accompagnement-astral",
+        "formule": "Espace Astral", "ancre": "accompagnement-astral",
         "description": "Reprends le fil de tes observations avec un bilan par période de 30 jours, à partir de cinq notes.",
         "exemple": "Retrouver les situations et les réactions qui reviennent dans tes notes, puis ouvrir de nouvelles questions à explorer.",
         "endpoint": "espace_personnel.mon_suivi", "parametres": {},

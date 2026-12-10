@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}Les Abonnements | Les Fous d'Astro{% endblock %}
-{% block meta_description %}Découvre les futurs abonnements des Fous d'Astro : une météo lunaire personnelle ou un accompagnement astrologique contextualisé tout au long de l'année.{% endblock %}
+{% block meta_description %}Compare le compte gratuit avec journal et calendrier, Boussole à 4,99 €/mois et Espace Astral, dont l’ouverture est prévue en janvier 2027.{% endblock %}
 
 {% block extra_css %}
 :root { --navy:#1f628e; --navy-dark:#123f5d; --teal:#00a8a8; --mist:#eafafa; --pink:#d3b1c2; --ink:#243943; }
@@ -45,6 +45,9 @@ body { min-height:100vh; background:linear-gradient(145deg,#164f78 0%,#00a8a8 48
 .comparison-table th { color:var(--navy); }
 .fine-print { max-width:760px; margin:28px auto 0; color:rgba(255,255,255,.83); font-size:.86rem; line-height:1.55; text-align:center; }
 @media(max-width:760px){ .plans{grid-template-columns:1fr}.plan--premium{transform:none}.free-space{grid-template-columns:1fr}.comparison{overflow-x:auto}.comparison-table{min-width:620px} }
+.plan-button--active{display:block;background:linear-gradient(45deg,#008f8f,#1f628e);color:#fff;text-decoration:none}.plan-button--active:focus-visible{outline:3px solid #b78a43;outline-offset:3px}
+ .plan-note--detail{text-align:left;margin:16px 0;color:#526b75;line-height:1.65}.plan-list+.plan-note--detail{margin-top:-12px;margin-bottom:22px}.comparison-scroll{overflow-x:auto;border-radius:12px;max-width:100%;margin-top:20px}.comparison-scroll:focus-visible{outline:3px solid #b78a43;outline-offset:3px}.comparison-table{margin-top:0;min-width:720px}.comparison-table caption{text-align:left;color:#526b75;padding:0 12px 14px;font-size:.9rem}.comparison-table tbody th{font-weight:600;line-height:1.5;color:#40545d;min-width:210px}.comparison-table td{line-height:1.5}.comparison-table tbody tr:nth-child(even){background:#f1f8f7}.plan--premium{padding-top:56px}@media(max-width:760px){.comparison{overflow:visible}.comparison-scroll{margin-right:-12px}.plan{padding:26px}.plan--premium{padding-top:56px}}
+.waiting-space{grid-template-columns:1fr 1fr;align-items:start;scroll-margin-top:100px}.waiting-form{display:grid;gap:12px}.waiting-form>label{font-weight:650;color:var(--navy-dark)}.waiting-form input[type=email]{box-sizing:border-box;width:100%;min-width:0;padding:13px 15px;border:1px solid #b9d1d5;border-radius:12px;font:inherit;color:var(--ink)}.waiting-form .waiting-consent{display:flex;align-items:flex-start;gap:10px;font-size:.88rem;font-weight:400;line-height:1.55}.waiting-consent input{margin-top:5px;flex-shrink:0}.waiting-form button{border:0;cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;line-height:1.5;white-space:normal}.waiting-note{font-size:.8rem;margin-top:12px}.waiting-note a{color:var(--navy)}.waiting-status{padding:12px 15px;margin-bottom:16px;background:#e6f4ed;border-radius:12px;color:#205d52}.waiting-status--error{background:#fff0e8;color:#843c2c}.waiting-form :focus-visible{outline:3px solid #b78a43;outline-offset:3px}@media(max-width:760px){.waiting-space{grid-template-columns:1fr}}
 {% endblock %}
 
 {% block content %}
@@ -53,7 +56,7 @@ body { min-height:100vh; background:linear-gradient(145deg,#164f78 0%,#00a8a8 48
         <header class="subscriptions-hero">
             <div class="badge-d-wrap"><div class="badge-d astral-bandeau"><span aria-hidden="true">✦</span> Les abonnements <span aria-hidden="true">✦</span></div></div>
             <h1 class="sr-only">Les abonnements</h1>
-            <p class="subscriptions-status">Bientôt disponibles</p>
+            <p class="subscriptions-status">Gratuit, Boussole ou Espace Astral : choisis ta formule</p>
             <p class="subscriptions-tagline">Ton ciel ne s'arrête pas après un PDF.</p>
             <p class="subscriptions-description">Une lecture régulière pour comprendre le climat du moment, suivre ce qui se répète et éviter de découvrir trois mois plus tard que Saturne avait encore déplacé les meubles sans prévenir.</p>
         </header>
@@ -62,69 +65,112 @@ body { min-height:100vh; background:linear-gradient(145deg,#164f78 0%,#00a8a8 48
             <div>
                 <p class="section-kicker">Toujours gratuit</p>
                 <h2 id="espace-gratuit">Ton espace astral personnel</h2>
-                <p>Profil astral, analyses et journal : cet espace reste gratuit. Il est actuellement ouvert sur invitation pendant les tests.</p>
+                <p>Crée ton compte sans invitation ni carte bancaire. Tu peux écrire dans ton journal, noter comment tu te sens, consulter le calendrier du ciel collectif et retrouver ton thème natal ainsi que tes PDF déjà achetés ou importés. Les nouveaux rapports restent des achats séparés.</p>
             </div>
-            <a class="free-link" href="{{ url_for('espace_personnel.connexion') }}">Accéder à mon espace</a>
+            <a class="free-link" href="{{ url_for('espace_personnel.inscription') }}">Créer mon compte gratuit</a>
         </section>
 
         <section class="plans" aria-label="Formules d'abonnement">
-            <article class="plan">
-                <p class="plan-label">La météo personnelle du mois</p>
+            <article class="plan" id="boussole-lunaire">
+                <p class="plan-label">Au rythme de tes cycles lunaires</p>
                 <h2>Boussole lunaire</h2>
-                <p class="plan-summary">Un rendez-vous mensuel pour comprendre la tonalité émotionnelle de ton nouveau cycle lunaire.</p>
+                <p class="plan-summary">Ton journal et ton calendrier, avec une lecture de ta Révolution Lunaire à chaque nouveau cycle.</p>
                 <p class="plan-price">4,99 € <span>/ mois</span></p>
                 <ul class="plan-list">
+                    <li>Tout le compte gratuit : journal, ressentis, thème natal et bibliothèque de PDF</li>
+                    <li>Le calendrier du ciel collectif et les repères de tes cycles lunaires</li>
                     <li>Une Révolution Lunaire interprétée avec ton thème natal</li>
-                    <li>Un email par cycle lunaire</li>
-                    <li>Les domaines de vie et mouvements émotionnels du mois</li>
-                    <li>Une lecture simple, personnelle et directement utilisable</li>
-                    <li class="is-not">Sans journal ni situation personnelle</li>
-                    <li class="is-not">Sans cadre annuel de Révolution Solaire</li>
-                    <li class="is-not">Sans suivi personnalisé des transits</li>
+                    <li>Un mail à chaque nouveau cycle, conservé dans ton espace</li>
+                    <li>L’accès aux articles privés d’« On décortique »*</li>
                 </ul>
-                <span class="plan-button">Bientôt disponible</span>
-                <p class="plan-note">Un cycle, un email. Le ciel parle déjà beaucoup, inutile de lui donner un mégaphone.</p>
+                <p class="plan-note plan-note--detail">Tu peux tenir ton journal avec Boussole. Tes notes et ta situation personnelle ne sont pas utilisées pour rédiger les mails de cette formule.</p>
+                <a class="plan-button plan-button--active" href="{{ url_boussole }}">Découvrir Boussole — 4,99 €/mois</a>
+                <p class="plan-note">Renouvellement automatique chaque mois. Résiliation depuis ton espace, avec accès jusqu’à la fin de la période payée.</p>
+                <p class="plan-note">* Les premiers contenus privés d’« On décortique » sont en préparation.</p>
             </article>
 
-            <article class="plan plan--premium">
-                <span class="plan-ribbon">Le plus personnalisé</span>
-                <p class="plan-label">L'accompagnement au fil de l'année</p>
-                <h2>Accompagnement astral</h2>
-                <p class="plan-summary">Une lecture croisée de ton année, du mois et de ce que tu vis réellement.</p>
-                <p class="plan-price plan-price--pending">Tarif annoncé à l’ouverture</p>
+            <article class="plan plan--premium" id="espace-astral">
+                <span id="accompagnement-astral" aria-hidden="true"></span>
+                <span class="plan-ribbon">Ouverture janvier 2027</span>
+                <p class="plan-label">Pour relier ton ciel et ce que tu vis</p>
+                <h2>Espace Astral</h2>
+                <p class="plan-summary">Les outils de Boussole, les transits personnels et des lectures qui peuvent tenir compte de ton journal.</p>
+                <p class="plan-price plan-price--pending">Ouverture prévue en janvier 2027</p>
                 <ul class="plan-list">
-                    <li>Deux à trois mails personnalisés par mois, selon les cycles</li>
-                    <li>Ta Révolution Solaire prise en compte comme fil de l’année, si tu as le rapport</li>
-                    <li>Révolution Lunaire reliée au natal et à ta RS si elle est disponible</li>
-                    <li>Transits, lunaisons et résonances importantes</li>
-                    <li>Prise en compte de tes domaines de vie actualisés</li>
-                    <li>Journal utilisé pour contextualiser les analyses</li>
-                    <li>Questions et fils conducteurs qui évoluent avec toi</li>
-                    <li>Une extraction des mécanismes incluse par rapport compatible</li>
+                    <li>Tout Boussole : journal, calendrier, cycles lunaires et articles privés*</li>
+                    <li>Ta météo astrale personnalisée chaque jour, préparée à ta connexion</li>
+                    <li>Des mails personnalisés pour ta Révolution Lunaire, chaque Nouvelle Lune et chaque Pleine Lune</li>
+                    <li>Les transits personnels dans ton calendrier</li>
+                    <li>Ton journal utilisé dans les mails si tu l’autorises</li>
+                    <li>Ta situation actuelle pour personnaliser les lectures</li>
+                    <li>Le bilan de ton journal, à partir de cinq notes sur une période de 30 jours</li>
+                    <li>Une extraction incluse par rapport compatible, puis le suivi de tes mécanismes dans ton espace</li>
+                    <li>La communauté pour échanger avec les autres membres</li>
                 </ul>
-                <span class="plan-button">Bientôt disponible</span>
-                <p class="plan-note">Le rapport de Révolution Solaire est facultatif et vendu séparément.</p>
+                <a class="plan-button plan-button--active" href="#liste-attente-espace-astral">Être prévenu de l’ouverture</a>
+                <p class="plan-note">Les tarifs et modalités seront annoncés avant l’ouverture. Aucun paiement sur liste d’attente.</p>
+                <p class="plan-note plan-note--detail">Le rapport de Révolution Solaire reste un achat séparé. Si tu possèdes déjà ta RS, tu peux l’importer dans ton espace.</p>
             </article>
+        </section>
+
+        <section class="free-space waiting-space" id="liste-attente-espace-astral" aria-labelledby="attente-titre">
+            <div>
+                <p class="section-kicker">Espace Astral · janvier 2027</p>
+                <h2 id="attente-titre">On se retrouve à l’ouverture ?</h2>
+                <p>Laisse ton email pour recevoir un message quand Espace Astral ouvrira ses portes. Cette inscription est gratuite et ne crée aucun abonnement.</p>
+            </div>
+            <div class="waiting-form-wrap">
+                {% if message_attente %}<p class="waiting-status" role="status">{{ message_attente }}</p>{% endif %}
+                {% if erreur_attente %}<p class="waiting-status waiting-status--error" role="alert">{{ erreur_attente }}</p>{% endif %}
+                {% if attente_prete %}
+                <form method="post" action="{{ url_for('pages_bp.abonnements', _anchor='liste-attente-espace-astral') }}" class="waiting-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_attente }}">
+                    <div hidden aria-hidden="true"><label>Site web<input type="text" name="site_web" tabindex="-1" autocomplete="off"></label></div>
+                    <label for="attente-email">Ton email</label>
+                    <input id="attente-email" type="email" name="email" autocomplete="email" maxlength="255" required value="{{ email_attente or '' }}" placeholder="toi@exemple.fr">
+                    <label class="waiting-consent"><input type="checkbox" name="consentement" value="oui" required><span>{{ consentement_attente }}</span></label>
+                    <button class="free-link" type="submit">Me prévenir à l’ouverture</button>
+                </form>
+                <p class="waiting-note">Ton adresse sert uniquement à ce message d’ouverture. Pour te retirer, écris-moi via <a href="{{ url_for('pages_bp.contact') }}">Contact</a>. <a href="{{ url_for('legal_bp.politique_confidentialite') }}">Confidentialité</a>.</p>
+                {% else %}<p>La liste d’attente est en cours de préparation.</p>{% endif %}
+            </div>
         </section>
 
         <section class="comparison" aria-labelledby="comparaison">
             <p class="section-kicker">Comparer sans sortir un tableur de la NASA</p>
             <h2 id="comparaison">Quelle formule pour toi ?</h2>
+            <div class="comparison-scroll" role="region" aria-label="Comparatif des trois offres" tabindex="0">
             <table class="comparison-table">
-                <thead><tr><th>Ce que tu reçois</th><th>Boussole lunaire</th><th>Accompagnement astral</th></tr></thead>
+                <caption>Ce qui est inclus dans chaque formule</caption>
+                <thead><tr><th scope="col">Dans ton espace</th><th scope="col">Compte gratuit</th><th scope="col">Boussole lunaire</th><th scope="col">Espace Astral · janvier 2027</th></tr></thead>
                 <tbody>
-                    <tr><td>Mails personnels</td><td>1 par cycle</td><td>2 à 3 par mois</td></tr>
-                    <tr><td>Révolution Lunaire + natal</td><td>Oui</td><td>Oui</td></tr>
-                    <tr><td>Prise en compte de ton rapport de Révolution Solaire</td><td>Non</td><td>Si tu as le rapport</td></tr>
-                    <tr><td>Transits et lunaisons personnalisés</td><td>Non</td><td>Oui</td></tr>
-                    <tr><td>Journal et situation actuelle</td><td>Non</td><td>Oui</td></tr>
-                    <tr><td>Extraction des mécanismes de tes rapports</td><td>Non</td><td>Incluse : une par rapport compatible</td></tr>
+                    <tr><th scope="row">Prix</th><td>0 €</td><td>4,99 €/mois</td><td>À annoncer</td></tr>
+                    <tr><th scope="row">Renouvellement automatique</th><td>Sans objet</td><td>Oui, résiliable</td><td>Modalités à venir</td></tr>
+                    <tr><th scope="row">Profil et thème natal</th><td>Oui</td><td>Oui</td><td>Oui</td></tr>
+                    <tr><th scope="row">Journal et état du jour</th><td>Oui</td><td>Oui</td><td>Oui</td></tr>
+                    <tr><th scope="row">Calendrier du ciel collectif</th><td>Oui</td><td>Oui</td><td>Oui</td></tr>
+                    <tr><th scope="row">Conserver et relire tes PDF</th><td>Oui</td><td>Oui</td><td>Oui</td></tr>
+                    <tr><th scope="row">Météo du jour personnalisée</th><td>Non</td><td>Non</td><td>Oui</td></tr>
+                    <tr><th scope="row">Révolution Lunaire interprétée avec ton natal</th><td>Non</td><td>Oui, un mail par cycle</td><td>Oui, un mail par cycle</td></tr>
+                    <tr><th scope="row">Repères de tes cycles lunaires au calendrier</th><td>Non</td><td>Oui</td><td>Oui</td></tr>
+                    <tr><th scope="row">Articles privés « On décortique »*</th><td>Non</td><td>Inclus</td><td>Inclus</td></tr>
+                    <tr><th scope="row">Mails personnalisés de Nouvelle et Pleine Lune</th><td>Non</td><td>Non</td><td>Oui</td></tr>
+                    <tr><th scope="row">Transits personnels au calendrier</th><td>Non</td><td>Non</td><td>Oui</td></tr>
+                    <tr><th scope="row">Journal pris en compte dans les mails</th><td>Non</td><td>Non</td><td>Si tu l’autorises</td></tr>
+                    <tr><th scope="row">Situation personnelle prise en compte dans les mails</th><td>Non</td><td>Non</td><td>Oui</td></tr>
+                    <tr><th scope="row">Bilan du journal</th><td>Non</td><td>Non</td><td>Dès 5 notes sur 30 jours</td></tr>
+                    <tr><th scope="row">Extraction et suivi des mécanismes</th><td>Non</td><td>Non</td><td>Une extraction par rapport compatible, puis le suivi</td></tr>
+                    <tr><th scope="row">Communauté : partages, tchat et ressources</th><td>Non</td><td>Non</td><td>Oui</td></tr>
+                    <tr><th scope="row">Ton rapport de RS pris en compte dans les lectures</th><td>Non</td><td>Non</td><td>Si tu as le rapport</td></tr>
+                    <tr><th scope="row">Nouveau rapport de Révolution Solaire</th><td>Achat séparé</td><td>Achat séparé</td><td>Achat séparé</td></tr>
                 </tbody>
             </table>
-            <p class="plan-note">Une extraction peut faire ressortir plusieurs mécanismes. Tu conserves les pistes retenues dans ton Labo et tu les approfondis avec tes situations, sans refaire l’extraction du même rapport.</p>
+            </div>
+            <p class="plan-note plan-note--detail"><strong>Le journal est accessible dans les trois formules.</strong> Ce qui change, c’est son utilisation pour personnaliser les mails et produire un bilan. La météo du jour est réservée à Espace Astral et à la bêta existante. Les lectures déjà générées restent dans tes archives.</p>
+            <p class="plan-note plan-note--detail">* La rubrique « On décortique » est incluse dans les formules payantes ; les premiers articles privés sont encore en préparation.</p>
         </section>
 
-        <p class="fine-print">Cette page présente le projet en cours de construction. Les contenus, tarifs et modalités pourront évoluer avant l'ouverture officielle des abonnements.</p>
+        <p class="fine-print">Le compte gratuit reste accessible après la fin d’un abonnement, avec ton journal et tes archives. Boussole est un abonnement mensuel à 4,99 €. Espace Astral ouvrira en janvier 2027. Les membres de la bêta conservent leur accès actuel.</p>
     </div>
 </div>
 {% endblock %}

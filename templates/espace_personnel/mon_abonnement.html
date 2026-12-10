@@ -30,7 +30,7 @@ body{background:linear-gradient(135deg,#1f628e,#00a8a8,#c0f0f7);font-family:'Seg
 <p>{{ commande.erreur or 'Une commande est enregistrée pour ton compte.' }}</p>
 <form method="post" action="{{ url_for('abonnement_client.verifier_paiement') }}"><input type="hidden" name="csrf_token" value="{{ csrf_espace() }}"><button class="bouton" type="submit">Vérifier mon paiement · sans nouveau débit</button></form></section>{% endif %}
 {% if not invite_beta and not (inscription and inscription.actif) %}<section><h2>Offre bêta sur invitation</h2><p>Pour souscrire, connecte-toi avec l’adresse e-mail à laquelle Cécile t’a envoyé son invitation.</p><p>Tu peux continuer à utiliser ton espace gratuit.</p></section>{% endif %}
-{% if invite_beta and not (inscription and inscription.actif) %}<section id="souscription"><h2>Accompagnement astral · offre bêta sur invitation</h2>
+{% if invite_beta and not (inscription and inscription.actif) %}<section id="souscription"><h2>Espace Astral · offre bêta sur invitation</h2>
 <p class="prix">35 € au total pour les trois mois</p>
 <p><strong>Trois mois à partir de l’activation de ton abonnement, après paiement confirmé et informations complétées.</strong> Un seul paiement. Aucun renouvellement automatique.</p>
 <p>Ton calendrier personnel, ton journal, tes mécanismes, tes analyses et des rendez-vous par mail : une Révolution Lunaire, une Nouvelle Lune et une Pleine Lune. Les dates suivent les cycles ; leur nombre peut varier selon le mois.</p>

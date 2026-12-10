@@ -21,7 +21,7 @@ FORMULES_ABONNEMENT = {
         "emails_par_mois": 1,
     },
     "accompagnement_astral": {
-        "libelle": "Accompagnement astral",
+        "libelle": "Espace Astral",
         "cycle_lunaire": True,
         "revolution_solaire": True,
         "transits_personnalises": True,
@@ -29,7 +29,7 @@ FORMULES_ABONNEMENT = {
         "emails_par_mois": 2,
     },
     "beta_accompagnement": {
-        "libelle": "Accompagnement astral — bêta",
+        "libelle": "Espace Astral — bêta",
         "cycle_lunaire": True,
         "revolution_solaire": True,
         "transits_personnalises": True,
@@ -92,7 +92,7 @@ def acces_abonnement(abonnement, maintenant=None):
         "extraction_ia": code_formule != "espace_gratuit",
         "emails_accompagnement": code_formule != "espace_gratuit",
         "bilan_journal_30j": code_formule != "espace_gratuit",
-        "meteo_jour": code_formule != "espace_gratuit",
+        "meteo_jour": code_formule in {"accompagnement_astral", "beta_accompagnement"},
     })
     return droits
 

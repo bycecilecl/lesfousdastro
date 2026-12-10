@@ -45,6 +45,43 @@ def _table_prete(modele):
     return inspect(db.session.get_bind(mapper=modele)).has_table(modele.__tablename__)
 
 
+@admin_beta_bp.route('/liste-attente-espace-astral', methods=['GET', 'POST'])
+def attente_espace_astral():
+    import csv
+    import io
+    from flask import Response
+    from models.espace_personnel import AttenteEspaceAstral
+    prete = _table_prete(AttenteEspaceAstral)
+    if request.method == 'POST':
+        if not prete:
+            abort(503)
+        if request.form.get('action') == 'retirer':
+            ligne = db.session.get(AttenteEspaceAstral, request.form.get('id', ''))
+            if ligne:
+                db.session.delete(ligne)
+                db.session.commit()
+            flash('Adresse retirée de la liste d’attente.', 'success')
+            return redirect(url_for('admin_beta.attente_espace_astral'), code=303)
+        if request.form.get('action') == 'exporter':
+            sortie = io.StringIO(newline='')
+            ecrire = csv.writer(sortie)
+            ecrire.writerow(['Email', 'Inscription UTC', 'Consentement'])
+            for ligne in AttenteEspaceAstral.query.order_by(AttenteEspaceAstral.date_inscription).all():
+                # Neutraliser les formules lors d'une ouverture dans un tableur.
+                email = ("'" + ligne.email) if ligne.email[:1] in '=+-@' else ligne.email
+                ecrire.writerow([email, utc(ligne.date_inscription).isoformat(), ligne.consentement_version])
+            reponse = Response('\ufeff' + sortie.getvalue(), content_type='text/csv; charset=utf-8')
+            reponse.headers['Content-Disposition'] = 'attachment; filename="attente-espace-astral.csv"'
+            return reponse
+        abort(400)
+    nombre = AttenteEspaceAstral.query.count() if prete else 0
+    pages = max(1, (nombre + 49) // 50)
+    page = min(pages, max(1, request.args.get('page', 1, type=int) or 1))
+    lignes = AttenteEspaceAstral.query.order_by(AttenteEspaceAstral.date_inscription.desc()).offset((page-1)*50).limit(50).all() if prete else []
+    return render_template('admin/attente_espace_astral.html', lignes=lignes, nombre=nombre,
+                           prete=prete, page=page, pages=pages)
+
+
 @admin_beta_bp.route('/comptes')
 def comptes():
     """Tous les comptes et leurs droits actuels, sans charger leurs données privées."""

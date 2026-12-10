@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Liste d’attente Espace Astral | Administration{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='essais-mails.css') }}">
+{% include 'espace_personnel/_navigation.html' %}
+<main class="essai-shell">
+  <header class="essai-entete"><h1>Liste d’attente <em>Espace Astral</em></h1><p>Ouverture prévue en janvier 2027 · {{ nombre }} adresse{% if nombre != 1 %}s{% endif %} inscrite{% if nombre != 1 %}s{% endif %}.</p></header>
+  {% for categorie,message in get_flashed_messages(with_categories=true) %}<p role="status" class="essai-message">{{ message }}</p>{% endfor %}
+  <section class="essai-carte">
+    {% if not prete %}<p>La liste d’attente est en cours de préparation.</p>{% else %}
+    <p>Ces personnes demandent uniquement le message d’ouverture. Aucun mail n’est envoyé automatiquement par cette page.</p>
+    <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_espace() }}"><input type="hidden" name="action" value="exporter"><button class="essai-bouton" type="submit">Télécharger la liste CSV</button></form>
+    <ul>{% for ligne in lignes %}<li style="margin:20px 0;overflow-wrap:anywhere"><strong>{{ ligne.email }}</strong> · {{ ligne.date_inscription.strftime('%d/%m/%Y') }}
+      <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_espace() }}"><input type="hidden" name="action" value="retirer"><input type="hidden" name="id" value="{{ ligne.id }}"><button class="essai-bouton" type="submit">Retirer de la liste</button></form>
+    </li>{% else %}<li>Aucune inscription pour le moment.</li>{% endfor %}</ul>
+    {% if pages > 1 %}<nav aria-label="Pages de la liste d’attente">{% if page > 1 %}<a href="{{ url_for('admin_beta.attente_espace_astral', page=page-1) }}">← Précédents</a>{% endif %} · {{ page }}/{{ pages }} · {% if page < pages %}<a href="{{ url_for('admin_beta.attente_espace_astral', page=page+1) }}">Suivants →</a>{% endif %}</nav>{% endif %}
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

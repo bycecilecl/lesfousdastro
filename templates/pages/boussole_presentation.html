@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Boussole lunaire | Les Fous d’Astro{% endblock %}
+{% block extra_css %}
+body{background:linear-gradient(135deg,#164f78,#00a8a8);font-family:'Segoe UI',Tahoma,sans-serif;min-height:100vh}.boussole-presentation{width:min(820px,calc(100% - 32px));margin:45px auto 70px;color:#294654}.boussole-presentation>header{color:#fff;text-align:center;margin-bottom:32px}.boussole-presentation>header h1{font-size:clamp(2rem,4vw,3rem);margin:18px 0}.boussole-presentation article{padding:clamp(24px,5vw,45px);border-radius:26px;background:#fffdf8;box-shadow:0 20px 50px #103c4c30}.boussole-presentation h2{color:#164f78;margin-bottom:18px}.boussole-presentation p,.boussole-presentation li{line-height:1.75;margin-bottom:14px}.boussole-presentation ul{padding-left:22px;margin:20px 0}.boussole-presentation a{color:#164f78;text-underline-offset:3px}.boussole-presentation .boussole-ouvrir{display:inline-block;padding:12px 20px;margin-top:8px;border-radius:25px;background:#1f628e;color:#fff;text-decoration:none;font-weight:700}.boussole-presentation .boussole-retour{display:block;color:#fff;margin-top:22px}
+{% endblock %}
+{% block content %}
+<main class="boussole-presentation">
+  <header><div class="badge-d-wrap"><div class="badge-d astral-bandeau">Boussole lunaire</div></div><h1>Un rendez-vous avec ton cycle</h1></header>
+  <article>
+    <h2>4,99 € par mois</h2>
+    <p>Une lecture de ta Révolution Lunaire avec ton thème natal, à chaque nouveau cycle.</p>
+    <ul><li>Un mail par cycle lunaire, conservé dans ton espace.</li><li>Ton journal et le suivi de tes ressentis.</li><li>Le calendrier du ciel collectif et les repères de tes cycles lunaires.</li><li>Les articles privés d’« On décortique », au fil des publications.</li></ul>
+    <p>La météo quotidienne, les transits personnels et le bilan du journal sont réservés à Espace Astral.</p>
+    <p><strong>La souscription Boussole est en cours d’ouverture.</strong> Le paiement mensuel sera proposé ici dès qu’il sera disponible. Tu peux déjà créer ton compte gratuit.</p>
+    <a class="boussole-ouvrir" href="{{ url_for('espace_personnel.inscription') }}">Créer mon compte gratuit</a>
+  </article>
+  <a class="boussole-retour" href="{{ url_for('pages_bp.abonnements') }}">← Comparer les offres</a>
+</main>
+{% endblock %}

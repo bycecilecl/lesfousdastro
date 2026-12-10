@@ -3,7 +3,7 @@
 {% block auth_content %}
     <h1 id="auth-title">{{ 'Crée ton espace' if inscription else 'Retrouve ton accès' }}</h1>
     {% if inscription %}
-        <p class="auth-intro">Indique ton e-mail. Tu recevras un lien pour confirmer ton adresse et choisir ton mot de passe.</p>
+        <p class="auth-intro">Ton compte est gratuit, sans carte bancaire. Indique ton e-mail : tu recevras un lien pour confirmer ton adresse et choisir ton mot de passe. Les formules payantes sont des souscriptions séparées.</p>
     {% else %}
         <p class="auth-intro">Première connexion avec un mot de passe, ou mot de passe oublié ? Utilise l’adresse e-mail de ton compte : tu recevras un lien pour en choisir un.</p>
     {% endif %}

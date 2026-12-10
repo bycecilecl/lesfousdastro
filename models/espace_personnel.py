@@ -37,6 +37,16 @@ class UtilisateurEspace(db.Model):
     __table_args__ = (CheckConstraint("actif IN (0, 1)", name="ck_utilisateurs_espace_actif"), Index("uq_espace_administratrice_unique", "est_administratrice", unique=True, sqlite_where=text("est_administratrice = TRUE"), postgresql_where=text("est_administratrice = TRUE")))
 
 
+class AttenteEspaceAstral(db.Model):
+    """Demande ponctuelle d'être prévenu de l'ouverture, sans compte ni achat."""
+    __tablename__ = "attente_espace_astral"
+
+    id = Column(String(36), primary_key=True)
+    email = Column(String(255), nullable=False, unique=True)
+    consentement_version = Column(String(80), nullable=False)
+    date_inscription = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
 class LienConnexionEspace(db.Model):
     __tablename__ = "liens_connexion_espace"
 

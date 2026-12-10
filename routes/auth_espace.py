@@ -124,7 +124,9 @@ def _demander_mot_de_passe(*, inscription=False):
         else:
             utilisateur = UtilisateurEspace.query.filter(func.lower(UtilisateurEspace.email) == email).first()
             autoriser_inscription = current_app.config.get("ESPACE_AUTORISER_INSCRIPTION")
-            creation_autorisee = autoriser_inscription(email) if autoriser_inscription else True
+            parcours_beta = request.args.get("suivant") == "/mon-espace/abonnement"
+            creation_autorisee = (not parcours_beta or autoriser_inscription is None
+                                 or autoriser_inscription(email))
             if utilisateur is None and inscription and creation_autorisee:
                 try:
                     utilisateur = trouver_ou_creer_utilisateur(email, prenom)
@@ -159,8 +161,6 @@ def _email_valide(email):
 
 
 def inscription():
-    if request.method == 'POST' and not email_invite(normaliser_email(request.form.get('email', ''))):
-        abort(403, 'Les inscriptions ne sont pas ouvertes pour cette adresse.')
     return _demander_mot_de_passe(inscription=True)
 
 

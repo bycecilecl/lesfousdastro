@@ -28,7 +28,7 @@
                 <h3>Fais une place à ton ciel personnel</h3><p class="home-reading">Renseigne ta naissance pour retrouver les repères liés à ton thème.</p>
                 <a class="home-text-link" href="{{ url_for('espace_personnel.profil') }}">Compléter mon profil →</a>
             {% elif not droits_abonnement.transits_personnalises %}
-                <h3>Tes transits personnels</h3><p class="home-reading">Les contacts à ton thème natal sont inclus dans l’accompagnement astral.</p>
+                <h3>Tes transits personnels</h3><p class="home-reading">Les contacts à ton thème natal sont inclus dans Espace Astral.</p>
                 <a class="home-text-link" href="{{ url_for('abonnement_client.mon_abonnement') }}">Voir mon abonnement →</a>
             {% elif resume_indisponible %}
                 <h3>Tes repères du jour</h3><p class="home-reading">Le résumé est momentanément indisponible. Tu peux toujours ouvrir ton calendrier.</p>

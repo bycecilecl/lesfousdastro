@@ -2880,6 +2880,9 @@ def exiger_connexion_espace():
     action = (request.endpoint or "").rsplit(".", 1)[-1]
     if request.method == "POST" and action in DROITS_ACTIONS_ESPACE:
         if not droits_pour_compte(utilisateur.id).get(DROITS_ACTIONS_ESPACE[action], False):
+            if DROITS_ACTIONS_ESPACE[action] == "meteo_jour":
+                return jsonify(visible=False, etat="abonnement", texte="",
+                               erreur="La météo quotidienne est réservée à Espace Astral et à la bêta."), 403
             return render_template("espace_personnel/abonnement_requis.html"), 403
     _jeton_formulaire_portail()
     if not session.get('espace_profil_csrf'):
