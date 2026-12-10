@@ -145,6 +145,9 @@ def planifier_inscription(inscription):
     debut, fin = utc(inscription.debut), utc(inscription.fin)
     if debut >= fin:
         raise ValueError("La période de cet abonnement est invalide.")
+    from utils.maintenance_mails_evenements import sans_tentative
+    maintenant = datetime.now(timezone.utc)
+    attendus = set()
     compte = 0
     for nature in NATURES:
         curseur = debut - timedelta(days=2)
@@ -155,8 +158,9 @@ def planifier_inscription(inscription):
             if instant > fin + timedelta(days=2):
                 break
             date_prevue = horaire_envoi(nature, instant, lieu["tzid"])
-            if debut <= date_prevue < fin:
+            if debut <= date_prevue < fin and date_prevue >= maintenant:
                 cle = "beta-dec2026:" + instant.date().isoformat()
+                attendus.add((nature, cle))
                 existe = MailEvenementAbonne.query.filter_by(utilisateur_id=inscription.utilisateur_id, nature=nature, cle_evenement=cle).first()
                 if existe is None:
                     expiration = min(fin, date_prevue + timedelta(hours=24))
@@ -169,10 +173,26 @@ def planifier_inscription(inscription):
                         signature_profil=inscription.signature_profil, statut="planifie",
                     ))
                     compte += 1
+                elif existe.statut in {"planifie", "attente_analyse", "bloque", "expire", "annule_profil"} and sans_tentative(existe):
+                    # Une réactivation met aussi à jour les rendez-vous existants.
+                    existe.profil_id, existe.signature_profil = profil.id, inscription.signature_profil
+                    existe.instant_evenement, existe.date_prevue = instant, date_prevue
+                    existe.expire_le = min(fin, date_prevue + timedelta(hours=24), instant) if nature != "rl" else min(fin, date_prevue + timedelta(hours=24))
+                    existe.statut, existe.erreur = "planifie", None
+                    existe.date_modification = maintenant
             curseur = instant + timedelta(seconds=2)
         else:
             raise ValueError("La recherche de dates n’a pas convergé. Aucun calendrier validé.")
-    inscription.date_planification = datetime.now(timezone.utc)
+    for ancien in MailEvenementAbonne.query.filter(
+        MailEvenementAbonne.utilisateur_id == inscription.utilisateur_id,
+        MailEvenementAbonne.cle_evenement.startswith("beta-dec2026:"),
+        MailEvenementAbonne.date_prevue >= maintenant,
+        MailEvenementAbonne.statut.in_(("planifie", "attente_analyse", "bloque")),
+    ).all():
+        if (ancien.nature, ancien.cle_evenement) not in attendus and sans_tentative(ancien):
+            ancien.statut, ancien.erreur = "annule_profil", "Ancien rendez-vous remplacé après vérification du profil."
+            ancien.date_modification = maintenant
+    inscription.date_planification = maintenant
     return compte
 
 
@@ -290,6 +310,9 @@ def construire_prompt_evenement(prenom, mail, dossier):
                "Ce mail développe cette seule lunaison : pars de l’analyse collective validée de Cécile, puis explique "
                "ce qu’elle mobilise dans le natal. Développe les maisons, les maîtres et leurs contacts importants. "
                "Pour une Pleine Lune, articule les deux pôles. La RL active éclaire le contexte sans refaire son mail.")
+    if dossier.get("rattrapage_autorise"):
+        special += (" Ce message est envoyé en rattrapage le " + dossier["rattrapage_autorise"] +
+                    ". La lunaison est déjà passée : ne l'annonce pas pour demain et n'invente pas de vécu depuis cette date.")
     return f"""Rédige le mail astrologique de {prenom}. Tutoie, en français vivant, simple, précis, avec l’humour sec et mordant de Cécile quand il sert le propos.
 {special}
 Le Point d’Illumination est réservé exclusivement au rapport karmique. Ne le mentionne ni ne l’interprète dans ce mail, même s’il apparaît dans un texte source ou un ancien mail.

@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from sqlalchemy import Integer, String, and_, cast, func, inspect, literal, select, union_all
 
 from extensions import db
-from models.espace_personnel import CommandeAbonnementEspace, NotificationAdminLue, RetourBetaMembre, UtilisateurEspace
+from models.espace_personnel import CommandeAbonnementEspace, NotificationAdminLue, RetourBetaMembre, UtilisateurEspace, MailEvenementAbonne
 
 
 def stockage_pret():
@@ -61,6 +61,18 @@ def _requete(administratrice_id):
     evenements = [comptes, paiements]
     if inspect(moteur).has_table(RetourBetaMembre.__tablename__):
         evenements.append(retours)
+    if inspect(moteur).has_table(MailEvenementAbonne.__tablename__):
+        evenements.append(select(
+            literal("mail_bloque").label("nature"),
+            (MailEvenementAbonne.id + literal(":") + cast(MailEvenementAbonne.date_modification, String(40))).label("source_id"),
+            UtilisateurEspace.prenom, UtilisateurEspace.email,
+            MailEvenementAbonne.date_modification.label("date_evenement"),
+            cast(literal(None), Integer).label("montant_centimes"), cast(literal(None), String(3)).label("devise"),
+            MailEvenementAbonne.statut.label("statut_paiement"),
+            MailEvenementAbonne.erreur.label("objet"),
+        ).select_from(MailEvenementAbonne).join(UtilisateurEspace, UtilisateurEspace.id == MailEvenementAbonne.utilisateur_id).where(
+            MailEvenementAbonne.statut.in_(("bloque", "suspendu", "generation_echouee", "envoi_incertain", "expire")),
+            ~MailEvenementAbonne.cle_evenement.startswith("essai-")))
     sources = union_all(*evenements).subquery("notifications_sources")
     jointure = sources.outerjoin(NotificationAdminLue, and_(
         NotificationAdminLue.administratrice_id == administratrice_id,
@@ -99,7 +111,7 @@ def marquer_lues(administratrice_id, *, nature=None, source_id=None):
     """Marque seulement les événements présents à la demande, sans toucher aux sources."""
     requete = _requete(administratrice_id).where(NotificationAdminLue.lue_le.is_(None))
     if nature is not None:
-        if nature not in {"compte_cree", "paiement_confirme", "feedback_recu"} or not source_id or len(source_id) > 100:
+        if nature not in {"compte_cree", "paiement_confirme", "feedback_recu", "mail_bloque"} or not source_id or len(source_id) > 100:
             return
         requete = requete.where(
             requete.selected_columns.nature == nature,

@@ -8,7 +8,7 @@ import sqlite3
 
 RACINE = Path(__file__).resolve().parents[1]
 CONTRAINTE = "ck_notification_admin_nature"
-NATURES = "nature IN ('compte_cree', 'paiement_confirme', 'feedback_recu')"
+NATURES = "nature IN ('compte_cree', 'paiement_confirme', 'feedback_recu', 'mail_bloque')"
 COLONNES = {"administratrice_id", "nature", "source_id", "lue_le"}
 
 
@@ -39,13 +39,13 @@ def main():
                 actuelle = next((c["sqltext"] for c in contraintes if c["name"] == CONTRAINTE), None)
                 if actuelle is None:
                     raise ValueError("Contrainte des notifications inattendue ; aucune modification.")
-                prete = "'feedback_recu'" in actuelle
+                prete = all("'"+n+"'" in actuelle for n in ("feedback_recu", "mail_bloque"))
                 if options.check and not prete:
                     raise ValueError("Migration des notifications de feedback à appliquer.")
                 if options.apply and not prete:
                     connexion.execute(text(f'ALTER TABLE notifications_admin_lues DROP CONSTRAINT "{CONTRAINTE}"'))
                     connexion.execute(text(f'ALTER TABLE notifications_admin_lues ADD CONSTRAINT "{CONTRAINTE}" CHECK ({NATURES})'))
-                print("Notifications de feedback :", "prêtes" if prete or options.apply else "migration à appliquer")
+                print("Notifications de feedback et incidents mail :", "prêtes" if prete or options.apply else "migration à appliquer")
         finally:
             moteur.dispose()
     else:
@@ -58,7 +58,7 @@ def main():
             definition = connexion.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='notifications_admin_lues'").fetchone()
             if not definition:
                 raise ValueError("Préparer d’abord le stockage des notifications administratrice.")
-            prete = "'feedback_recu'" in definition[0]
+            prete = all("'"+n+"'" in definition[0] for n in ("feedback_recu", "mail_bloque"))
             if options.check and not prete:
                 raise ValueError("Migration des notifications de feedback à appliquer.")
             if options.apply and not prete:
@@ -81,7 +81,7 @@ def main():
                 print("Sauvegarde :", sauvegarde)
             if options.apply:
                 connexion.commit()
-            print("Notifications de feedback :", "prêtes" if prete or options.apply else "migration à appliquer")
+            print("Notifications de feedback et incidents mail :", "prêtes" if prete or options.apply else "migration à appliquer")
     print("Aucun feedback ni état de lecture ajouté. Aucun e-mail envoyé.")
 
 

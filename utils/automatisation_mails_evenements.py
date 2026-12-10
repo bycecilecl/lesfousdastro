@@ -1,6 +1,7 @@
 """Automatisation des seuls rendez-vous bêta. Aucun traitement n’est lancé à l’import."""
 from datetime import datetime, timezone
 from html import escape
+from zoneinfo import ZoneInfo
 import json
 import os
 import re
@@ -136,7 +137,7 @@ def _verifier_sources(mail, choix, source):
         raise ValueError("La version validée de la lunaison a changé : aucun envoi automatique de cette version.")
 
 
-def traiter_evenement(mail_id):
+def traiter_evenement(mail_id, *, autorisation_rattrapage=False):
     """Une tentative IA et une tentative de remise au transport, jamais relancées automatiquement."""
     from extensions import db
     from models.espace_personnel import MailEvenementAbonne
@@ -152,7 +153,7 @@ def traiter_evenement(mail_id):
         return "ignore"
     if maintenant < utc(mail.date_prevue):
         return "pas_encore_du"
-    if maintenant >= utc(mail.expire_le):
+    if maintenant >= utc(mail.expire_le) and not autorisation_rattrapage:
         _transition(mail.id, (*EN_ATTENTE, "pret"), "expire", erreur="Créneau dépassé ; aucun rattrapage tardif automatique.")
         return "expire"
     try:
@@ -168,6 +169,8 @@ def traiter_evenement(mail_id):
                 _transition(mail.id, EN_ATTENTE, "attente_analyse", erreur="Analyse collective validée attendue ; aucun appel IA.")
                 return "attente_analyse"
             dossier, choix, source = preparer_dossier_evenement(mail, profil, maintenant)
+            if autorisation_rattrapage:
+                dossier["rattrapage_autorise"] = maintenant.astimezone(ZoneInfo("Europe/Paris")).isoformat()
             prompt = construire_prompt_evenement(profil.prenom, mail, dossier)
             controle_entree = verifier_budget_prompt(prompt)
             # Lecture de configuration, sans exposer la clé ni appeler le fournisseur.
@@ -186,7 +189,7 @@ def traiter_evenement(mail_id):
             _verifier_sources(mail, choix, source)
             if not automatique_actif():
                 raise ValueError("Automatisation désactivée avant l’appel IA. Aucun appel effectué.")
-            if datetime.now(timezone.utc) >= utc(mail.expire_le):
+            if datetime.now(timezone.utc) >= utc(mail.expire_le) and not autorisation_rattrapage:
                 raise ValueError("Le créneau est terminé. Aucun appel IA effectué.")
             from utils.claude_espace import CLIENT, creer_message_claude, extraire_texte_claude
             reponse = creer_message_claude(client=CLIENT.with_options(max_retries=0, timeout=180.0), **parametres)
@@ -227,7 +230,7 @@ def traiter_evenement(mail_id):
     try:
         maintenant = datetime.now(timezone.utc)
         utilisateur, profil, inscription = verifier_destinataire(mail, maintenant)
-        if maintenant >= utc(mail.expire_le):
+        if maintenant >= utc(mail.expire_le) and not autorisation_rattrapage:
             raise ValueError("Le créneau d’envoi est terminé.")
         _verifier_sources(mail, json.loads(mail.choix_journal_json), json.loads(mail.source_lunaison_json))
         if not automatique_actif():
@@ -264,6 +267,8 @@ def passer_automatisation():
     resultat = {"planifies": 0, "traitements": []}
     if not automatique_actif():
         return {"statut": "desactive", **resultat}
+    from utils.maintenance_mails_evenements import controler_calendriers
+    resultat["blocages_detectes"] = controler_calendriers()
     maintenant = datetime.now(timezone.utc)
     for inscription in InscriptionMailsBeta.query.filter_by(actif=True, date_planification=None).filter(
         InscriptionMailsBeta.fin > maintenant,
