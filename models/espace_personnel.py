@@ -547,6 +547,18 @@ class DecodageObservationMecanisme(db.Model):
     date_modification = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
 
+class LectureNouveaute(db.Model):
+    """Repère personnel de consultation d'un contenu publié."""
+    __tablename__ = "lectures_nouveautes"
+    __table_args__ = (
+        CheckConstraint("rubrique IN ('lunaisons', 'on_decortique')", name="ck_lecture_nouveaute_rubrique"),
+    )
+    utilisateur_id = Column(Integer, primary_key=True)
+    rubrique = Column(String(24), primary_key=True)
+    source_id = Column(String(80), primary_key=True)
+    vue_le = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
 class ConversationPrivee(db.Model):
     """Un échange privé ouvert par Cécile pour un membre, sans salon collectif."""
     __tablename__ = "conversations_privees"

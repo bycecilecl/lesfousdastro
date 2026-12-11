@@ -1,8 +1,9 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='fonctions-espace.css', v='20261209-reperes') }}">
 {% from 'espace_personnel/partials/reperes_formules.html' import repere_formule with context %}
-<link rel="stylesheet" href="{{ url_for('static', filename='espace-navigation.css', v='20261125-notifications') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='espace-navigation.css', v='20261211-nouveautes') }}">
 {% set rubrique = request.endpoint %}
 {% set rubriques_detail = {
+  'espace_personnel.article_abonne': 'espace_personnel.on_decortique',
   'boussole.index': 'abonnement_client.mon_abonnement',
   'espace_personnel.fiche': 'espace_personnel.journal',
   'espace_personnel.modifier': 'espace_personnel.journal',
@@ -29,8 +30,8 @@
   'archives_meteo.lire': 'espace_personnel.calendrier'
 } %}
 {% set rubrique = rubriques_detail.get(rubrique, rubrique) %}
-<details class="espace-navigation" open>
-  <summary>Mon espace <span>{% if outils_mails_admin %}<span class="espace-notifications-badge" data-notifications-count {% if not nombre_notifications_admin %}hidden{% endif %} aria-label="{{ nombre_notifications_admin }} notifications non lues">{{ nombre_notifications_admin }}</span> {% endif %}<span class="espace-notifications-badge" data-messages-summary {% if not nombre_messages_prives %}hidden{% endif %}>{{ nombre_messages_prives }} message{% if nombre_messages_prives != 1 %}s{% endif %}</span> <span aria-hidden="true">☰</span></span></summary>
+<details class="espace-navigation" data-nouveautes-url="{{ url_for('nouveautes.compteurs') }}" open>
+  <summary>Mon espace <span><span class="espace-nouveautes-point" data-nouveautes-total hidden></span>{% if outils_mails_admin %}<span class="espace-notifications-badge" data-notifications-count {% if not nombre_notifications_admin %}hidden{% endif %} aria-label="{{ nombre_notifications_admin }} notifications non lues">{{ nombre_notifications_admin }}</span> {% endif %}<span class="espace-notifications-badge" data-messages-summary {% if not nombre_messages_prives %}hidden{% endif %}>{{ nombre_messages_prives }} message{% if nombre_messages_prives != 1 %}s{% endif %}</span> <span aria-hidden="true">☰</span></span></summary>
   <nav class="espace-navigation-panel" aria-label="Navigation de mon espace">
     <a class="espace-navigation-brand" href="{{ url_for('espace_personnel.accueil') }}"><span aria-hidden="true">☾</span> Mon espace astral</a>
     <link rel="stylesheet" href="{{ url_for('static', filename='parcours-abonnement.css', v='20261210') }}">
@@ -57,11 +58,11 @@
     ] %}
     {% set cle_fonction = {'espace_personnel.energies_du_moment':'transits', 'espace_personnel.mon_suivi':'bilan', 'espace_personnel.laboratoire':'mecanismes', 'espace_personnel.cycles_lunaires':'boussole'}.get(endpoint) %}
     {% set fonction = fonction_espace(cle_fonction) if cle_fonction else none %}
-    <a class="espace-navigation-link{% if rubrique == endpoint %} is-current{% endif %}" href="{{ fonction.decouvrir_url if fonction and not fonction.incluse and cle_fonction == 'transits' else url_for(endpoint) }}"{% if rubrique == endpoint %} aria-current="page"{% endif %}><span>{{ libelle }}</span>{{ repere_formule(fonction) }}</a>
+    <a class="espace-navigation-link{% if rubrique == endpoint %} is-current{% endif %}" href="{{ fonction.decouvrir_url if fonction and not fonction.incluse and cle_fonction == 'transits' else url_for(endpoint) }}"{% if rubrique == endpoint %} aria-current="page"{% endif %}><span>{{ libelle }}{% if endpoint == 'lunaisons.index' %}<span class="espace-nouveautes-badge" data-nouveautes="lunaisons" aria-live="polite" aria-atomic="true" hidden></span>{% endif %}</span>{{ repere_formule(fonction) }}</a>
     {% endfor %}
     <div class="espace-navigation-group">
       <p class="espace-navigation-label">Communauté</p>
-      <a class="espace-navigation-link{% if rubrique == 'espace_personnel.on_decortique' %} is-current{% endif %}" href="{{ url_for('espace_personnel.on_decortique') }}"{% if rubrique == 'espace_personnel.on_decortique' %} aria-current="page"{% endif %}><span>On décortique</span>{{ repere_formule(fonction_espace('on-decortique')) }}</a>
+      <a class="espace-navigation-link{% if rubrique == 'espace_personnel.on_decortique' %} is-current{% endif %}" href="{{ url_for('espace_personnel.on_decortique') }}"{% if rubrique == 'espace_personnel.on_decortique' %} aria-current="page"{% endif %}><span>On décortique<span class="espace-nouveautes-badge" data-nouveautes="on_decortique" aria-live="polite" aria-atomic="true" hidden></span></span>{{ repere_formule(fonction_espace('on-decortique')) }}</a>
       {% for endpoint, libelle in [
         ('communaute.index', 'Nos partages'),
         ('communaute.salon', 'Le tchat'),
@@ -140,3 +141,4 @@
 })();
 </script>
 <script src="{{ url_for('static', filename='messages-notifications.js', v='20261207') }}" defer></script>
+<script src="{{ url_for('static', filename='nouveautes-espace.js', v='20261211') }}" defer></script>

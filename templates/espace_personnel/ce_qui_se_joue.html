@@ -35,7 +35,7 @@
       </div>
       <div class="decryptage-body">
         {% if article.categorie %}<p class="decryptage-category">{{ article.categorie }}</p>{% endif %}
-        <h2>{{ article.titre }}</h2>
+        <h2>{% if article.nouveau %}<span class="espace-nouveautes-point" role="img" aria-label="Article non encore consulté" title="Article non encore consulté"></span>{% endif %}{{ article.titre }}</h2>
         {% if article.description %}<p class="decryptage-excerpt">{{ article.description }}</p>{% endif %}
         <footer class="decryptage-footer">
           {% if article.date_libelle %}<span class="decryptage-date">{{ article.date_libelle }}</span>{% endif %}

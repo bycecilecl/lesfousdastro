@@ -69,8 +69,13 @@ def index():
     analyses = AnalyseLunaison.query.filter(AnalyseLunaison.validee_le.isnot(None),
         AnalyseLunaison.texte_valide.isnot(None), AnalyseLunaison.texte_valide != "").order_by(
         AnalyseLunaison.instant_utc.desc()).offset((page - 1) * 12).limit(13).all()
+    from utils.nouveautes_espace import sources_vues
+    vues = sources_vues(utilisateur_connecte().id, "lunaisons")
+    donnees = [_donnees(a) for a in analyses[:12]]
+    for lunaison in donnees:
+        lunaison["nouvelle"] = vues is not None and str(lunaison["analyse"].id) not in vues
     return render_template("espace_personnel/lunaisons.html",
-                           lunaisons=[_donnees(a) for a in analyses[:12]], stockage=True,
+                           lunaisons=donnees, stockage=True,
                            page=page, suite=len(analyses) > 12)
 
 
@@ -85,4 +90,7 @@ def fiche(nature, date_utc):
     analyse = AnalyseLunaison.query.filter_by(type_lunaison=nature, date_utc=date_utc).filter(
         AnalyseLunaison.validee_le.isnot(None), AnalyseLunaison.texte_valide.isnot(None),
         AnalyseLunaison.texte_valide != "").first_or_404()
-    return render_template("espace_personnel/lunaison.html", **_donnees(analyse))
+    reponse = render_template("espace_personnel/lunaison.html", **_donnees(analyse))
+    from utils.nouveautes_espace import marquer_vue
+    marquer_vue(utilisateur_connecte().id, "lunaisons", str(analyse.id))
+    return reponse

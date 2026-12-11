@@ -4241,8 +4241,14 @@ def on_decortique():
     if configure:
         try:
             articles = catalogue_articles(acces=acces)
+            from utils.nouveautes_espace import memoriser_catalogue_articles
+            memoriser_catalogue_articles(articles)
         except ArticlesIndisponibles:
             erreur = True
+    from utils.nouveautes_espace import sources_vues
+    vues = sources_vues(utilisateur_connecte().id, "on_decortique") if acces else None
+    for article in articles:
+        article["nouveau"] = vues is not None and article["id"] not in vues
     return _reponse_article_prive(render_template(
         "espace_personnel/ce_qui_se_joue.html",
         articles=articles, acces_articles=acces, en_preparation=not configure,
@@ -4280,7 +4286,10 @@ def article_abonne(article_id):
         return _reponse_article_prive(render_template(
             "espace_personnel/article_abonne.html", article=None, indisponible=True,
         ), 503)
-    return _reponse_article_prive(render_template("espace_personnel/article_abonne.html", article=article))
+    reponse = _reponse_article_prive(render_template("espace_personnel/article_abonne.html", article=article))
+    from utils.nouveautes_espace import marquer_vue
+    marquer_vue(utilisateur_connecte().id, "on_decortique", article_id)
+    return reponse
 
 
 @espace_personnel_bp.route("/communaute/on-decortique/articles/<article_id>/medias/<media_id>")
