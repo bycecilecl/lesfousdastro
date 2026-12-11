@@ -19,7 +19,7 @@ document.querySelectorAll('[data-mot-reponses]').forEach(racine => {
     const meta = document.createElement('div'); meta.className = 'mot-reponse-meta';
     const nom = document.createElement('strong'); nom.textContent = reponse.auteur.pseudo; meta.append(nom);
     if (reponse.auteur.creatrice) {
-      const badge = document.createElement('span'); badge.className = 'mot-reponse-badge'; badge.textContent = 'Créatrice'; meta.append(badge);
+      const badge = document.createElement('span'); badge.className = 'mot-reponse-badge'; badge.textContent = 'Admin'; meta.append(badge);
     }
     const date = document.createElement('time'); date.dateTime = reponse.date_iso; date.title = 'Heure de Paris'; date.textContent = reponse.date_libelle; meta.append(date);
     const contenu = document.createElement('p'); contenu.className = 'mot-reponse-text'; contenu.textContent = reponse.texte;

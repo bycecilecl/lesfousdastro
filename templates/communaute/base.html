@@ -20,5 +20,5 @@ body{background:linear-gradient(135deg,#1f628e,#00a8a8,#c0f0f7);font-family:'Seg
 {% with messages=get_flashed_messages(with_categories=true) %}{% for categorie,message in messages %}<p class="comm-flash {{ categorie }}" role="status">{{ message }}</p>{% endfor %}{% endwith %}
 {% block communaute_content %}{% endblock %}
 </main>
-<script src="{{ url_for('static',filename='communaute.js') }}" defer></script>
+<script src="{{ url_for('static',filename='communaute.js',v='20261211-admin') }}" defer></script>
 {% endblock %}

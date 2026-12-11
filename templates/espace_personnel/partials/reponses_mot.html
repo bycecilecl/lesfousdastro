@@ -7,7 +7,7 @@
     <p><a class="mot-reponses-older" data-mot-avant="{{ discussion_mot.avant or '' }}" {% if not discussion_mot.avant %}hidden{% endif %} href="{{ url_for('reponses_mot.lire_mot', mot_id=discussion_mot.mot_id, avant=discussion_mot.avant, _anchor='reponses-mot-' ~ discussion_mot.mot_id) }}">Voir les réponses précédentes →</a></p>
     <ol class="mot-reponses-list" data-mot-list>
     {% for reponse in discussion_mot.reponses %}<li data-mot-reponse-id="{{ reponse.id }}">
-      <div class="mot-reponse-meta"><strong>{{ reponse.auteur.pseudo }}</strong>{% if reponse.auteur.creatrice %}<span class="mot-reponse-badge">Créatrice</span>{% endif %}<time datetime="{{ reponse.date_iso }}" title="Heure de Paris">{{ reponse.date_libelle }}</time></div>
+      <div class="mot-reponse-meta"><strong>{{ reponse.auteur.pseudo }}</strong>{% if reponse.auteur.creatrice %}<span class="mot-reponse-badge">Admin</span>{% endif %}<time datetime="{{ reponse.date_iso }}" title="Heure de Paris">{{ reponse.date_libelle }}</time></div>
       <p class="mot-reponse-text">{{ reponse.texte }}</p>
       {% if reponse.retrait_url %}<form method="post" action="{{ reponse.retrait_url }}" data-mot-retirer><input type="hidden" name="csrf_token" value="{{ csrf_espace() }}"><input type="hidden" name="vue" value="{{ discussion_mot.vue }}"><button type="submit">Retirer cette réponse</button></form>{% endif %}
     </li>{% endfor %}
@@ -24,5 +24,5 @@
     {% else %}<p class="mot-reponses-info">Ce mot est masqué. Ses réponses restent conservées.</p>{% endif %}
   {% endif %}
 </section>
-<script src="{{ url_for('static', filename='mot-reponses.js', v='20261208') }}" defer></script>
+<script src="{{ url_for('static', filename='mot-reponses.js', v='20261211-admin') }}" defer></script>
 {% endif %}
