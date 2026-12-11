@@ -1497,6 +1497,14 @@ def calendrier():
     except Exception:
         current_app.logger.exception("Calcul du ciel collectif indisponible pour le calendrier")
         donnees["ciel_collectif"] = None
+    if donnees.get("ciel_collectif") is not None:
+        try:
+            from utils.boucles_retrogrades import boucles_du_mois
+            donnees["ciel_collectif"]["boucles_retrogrades"] = boucles_du_mois(annee, mois, fuseau=tzid)
+        except Exception:
+            current_app.logger.warning("[CALENDRIER] Boucles rétrogrades indisponibles ; autres repères conservés.")
+            donnees["ciel_collectif"]["boucles_retrogrades"] = []
+            donnees["ciel_collectif"]["boucles_indisponibles"] = True
     precedent = (debut - timedelta(days=1)).strftime("%Y-%m")
     suivant = fin.strftime("%Y-%m")
     reponse = current_app.make_response(render_template(
