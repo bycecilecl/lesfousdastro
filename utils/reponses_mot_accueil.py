@@ -1,4 +1,4 @@
-"""Discussion liée au mot de Cécile : accès abonné, texte seul, sans IA ni e-mail."""
+"""Discussion liée au mot de Cécile : comptes gratuits compris, texte seul, sans IA ni e-mail."""
 from datetime import timezone
 import re
 from uuid import uuid4
@@ -10,15 +10,14 @@ from sqlalchemy.exc import IntegrityError
 
 from extensions import db
 from models.espace_personnel import ProfilCommunaute, ReponseMotAccueil, UtilisateurEspace, utcnow
-from utils.acces_abonnement import droits_pour_compte
 from utils.auth_espace import autoriser_tentative
 
 PARIS = ZoneInfo("Europe/Paris")
 
 
 def autorise(utilisateur):
-    return bool(utilisateur and utilisateur.actif == 1 and
-                (utilisateur.est_administratrice or droits_pour_compte(utilisateur.id).get("actif")))
+    """Tous les membres connectés actifs, sans condition d’abonnement payant."""
+    return bool(utilisateur and utilisateur.actif == 1)
 
 
 def stockage_pret():

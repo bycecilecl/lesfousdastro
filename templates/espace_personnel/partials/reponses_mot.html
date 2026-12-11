@@ -18,7 +18,7 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_espace() }}"><input type="hidden" name="nonce" value="{{ discussion_mot.nonce }}"><input type="hidden" name="vue" value="{{ discussion_mot.vue }}">
       <label for="mot-reponse-{{ discussion_mot.mot_id }}">Répondre au mot de Cécile</label>
       <textarea id="mot-reponse-{{ discussion_mot.mot_id }}" name="texte" rows="3" maxlength="2000" required placeholder="Une pensée, une question, un petit mot…" aria-describedby="mot-reponse-info-{{ discussion_mot.mot_id }}">{{ texte_reponse or '' }}</textarea>
-      <p class="mot-reponses-info" id="mot-reponse-info-{{ discussion_mot.mot_id }}">Tu publies sous le nom <strong data-mot-moi>{{ discussion_mot.moi.pseudo }}</strong>. Ta réponse sera visible par les autres abonnés. <a href="{{ url_for('espace_personnel.profil', _anchor='pseudo-communaute') }}" target="_blank" rel="noopener noreferrer">Choisir mon pseudo</a></p>
+      <p class="mot-reponses-info" id="mot-reponse-info-{{ discussion_mot.mot_id }}">Tu publies sous le nom <strong data-mot-moi>{{ discussion_mot.moi.pseudo }}</strong>. Ta réponse sera visible par tous les membres connectés, comptes gratuits compris. <a href="{{ url_for('espace_personnel.profil', _anchor='pseudo-communaute') }}" target="_blank" rel="noopener noreferrer">Choisir mon pseudo</a></p>
       <button class="mot-reponses-submit" type="submit">Publier ma réponse</button>
     </form>
     {% else %}<p class="mot-reponses-info">Ce mot est masqué. Ses réponses restent conservées.</p>{% endif %}

@@ -1,4 +1,4 @@
-"""Réponses directement sous un mot publié, accessibles aux abonnés actifs."""
+"""Réponses directement sous un mot publié, accessibles à tous les membres actifs."""
 import re
 from uuid import uuid4
 
@@ -27,8 +27,8 @@ def proteger():
     lecture_mot = request.endpoint == "reponses_mot.lire_mot" and request.method in {"GET", "HEAD"}
     if not lecture_mot and not autorise(utilisateur):
         if _json():
-            return jsonify(ok=False, erreur="Ces échanges sont réservés aux abonnés actifs."), 403
-        abort(403, "Ces échanges sont réservés aux abonnés actifs.")
+            return jsonify(ok=False, erreur="Ces échanges nécessitent un compte actif."), 403
+        abort(403, "Ces échanges nécessitent un compte actif.")
     if request.method == "POST":
         if request.content_length is not None and request.content_length > 65536:
             abort(413, "Ta réponse est trop longue.")
