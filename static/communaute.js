@@ -120,7 +120,8 @@
       const avatar = document.createElement('span'); avatar.className = 'comm-avatar'; avatar.setAttribute('aria-hidden', 'true');
       if (message.avatar) { const img = document.createElement('img'); img.src = message.avatar; img.alt = ''; avatar.append(img); } else avatar.textContent = '☾';
       const nom = document.createElement('strong'); nom.textContent = message.pseudo; nom.className = 'ton-' + Number(message.couleur);
-      entete.append(avatar, nom);
+      entete.append(avatar);
+      if (message.profil_url) { const lien = document.createElement('a'); lien.className = 'membre-identite-link'; lien.href = message.profil_url; lien.append(nom); entete.append(lien); } else entete.append(nom);
       if (message.creatrice) { const badge = document.createElement('span'); badge.className = 'comm-badge'; badge.textContent = 'Admin'; entete.append(badge); }
       const heure = document.createElement('time'); heure.dateTime = message.date;
       const date = new Date(message.date); heure.textContent = date.toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit'}); heure.title = date.toLocaleString('fr-FR');

@@ -3,6 +3,11 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='espace-navigation.css', v='20261211-nouveautes') }}">
 {% set rubrique = request.endpoint %}
 {% set rubriques_detail = {
+  'profils_membres.fiche': 'profils_membres.index',
+  'profils_membres.modifier': 'profils_membres.index',
+  'profils_membres.preparer_carte': 'profils_membres.index',
+  'profils_membres.contacter': 'messagerie.index',
+  'profils_membres.echange': 'messagerie.index',
   'espace_personnel.article_abonne': 'espace_personnel.on_decortique',
   'boussole.index': 'abonnement_client.mon_abonnement',
   'espace_personnel.fiche': 'espace_personnel.journal',
@@ -62,6 +67,7 @@
     {% endfor %}
     <div class="espace-navigation-group">
       <p class="espace-navigation-label">Communauté</p>
+      {% if acces_profils_membres is defined and acces_profils_membres() %}<a class="espace-navigation-link{% if rubrique == 'profils_membres.index' %} is-current{% endif %}" href="{{ url_for('profils_membres.index') }}"{% if rubrique == 'profils_membres.index' %} aria-current="page"{% endif %}>Les membres</a>{% endif %}
       <a class="espace-navigation-link{% if rubrique == 'espace_personnel.on_decortique' %} is-current{% endif %}" href="{{ url_for('espace_personnel.on_decortique') }}"{% if rubrique == 'espace_personnel.on_decortique' %} aria-current="page"{% endif %}><span>On décortique<span class="espace-nouveautes-badge" data-nouveautes="on_decortique" aria-live="polite" aria-atomic="true" hidden></span></span>{{ repere_formule(fonction_espace('on-decortique')) }}</a>
       {% for endpoint, libelle in [
         ('communaute.index', 'Nos partages'),

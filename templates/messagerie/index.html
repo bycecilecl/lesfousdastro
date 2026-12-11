@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='messagerie.css', v='20261207') }}">
 {% include 'espace_personnel/_navigation.html' %}
 <main class="mp-shell">
-  <header class="mp-heading"><p class="mp-eyebrow">UN ÉCHANGE À DEUX</p><h1>{% if outils_mails_admin %}Mes échanges <em>privés</em>{% else %}Mes messages <em>avec Cécile</em>{% endif %}</h1>
+  <header class="mp-heading"><p class="mp-eyebrow">UN ÉCHANGE À DEUX</p><h1>{% if outils_mails_admin %}Mes échanges <em>privés</em>{% else %}Mes messages <em>privés</em>{% endif %}</h1>
     <p>{% if outils_mails_admin %}Retrouve tes échanges avec les membres. Pour ouvrir une conversation, choisis un compte.{% else %}Tes échanges personnels avec Cécile restent ici, à l’écart du tchat collectif.{% endif %}</p>
   </header>
   <section class="mp-card" aria-label="Conversations privées">
@@ -22,7 +22,9 @@
       {% else %}<p class="mp-empty">Aucun échange pour le moment. Le premier message que tu enverras depuis un compte ouvrira la conversation.</p>{% endfor %}
       </div>
       {% if pages > 1 %}<nav class="mp-pagination" aria-label="Pages des conversations">{% if page > 1 %}<a href="{{ url_for('messagerie.index', page=page-1) }}">← Précédents</a>{% endif %}<span>Page {{ page }} sur {{ pages }}</span>{% if page < pages %}<a href="{{ url_for('messagerie.index', page=page+1) }}">Suivants →</a>{% endif %}</nav>{% endif %}
+    {% elif conversation_cecile %}<h2>Mon échange avec Cécile</h2><a class="mp-button" href="{{ url_for('messagerie.fil', conversation_id=conversation_cecile.id) }}">Ouvrir mon échange avec Cécile →</a>
     {% else %}<p>Cécile ne t’a pas encore envoyé de message privé. Lorsqu’elle t’écrira, tu retrouveras son message ici et tu pourras lui répondre.</p>{% endif %}
   </section>
+  {% if contacts_prets %}{% include 'membres/_conversations.html' %}{% endif %}
 </main>
 {% endblock %}

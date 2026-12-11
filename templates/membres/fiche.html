@@ -1,0 +1,17 @@
+{% extends 'membres/base.html' %}
+{% block membres_content %}
+{% set p = profil_partage %}
+<header class="membres-heading"><p class="membres-kicker">UN THÈME, UNE PERSONNE</p><h1>{{ nom }}</h1>{% if moi and not p.visible %}<p>Ton profil est masqué. Toi seule peux voir cet aperçu.</p>{% endif %}<a class="membres-back" href="{{ url_for('profils_membres.index') }}">← Les membres</a></header>
+<section class="membres-panel">
+{% if p.afficher_ville and p.ville %}<p class="membres-city">{{ p.ville }}</p>{% endif %}
+{% if ville_rl %}<p class="membres-city">Ville choisie pour les RL : {{ ville_rl }}</p>{% endif %}
+{% if p.presentation %}<h2>Quelques mots de {{ nom }}</h2><p class="membres-texte">{{ p.presentation }}</p>{% else %}<p>{{ nom }} n’a pas encore ajouté de présentation.</p>{% endif %}
+{% if moi %}<a class="membres-button" href="{{ url_for('profils_membres.modifier') }}">Modifier mes choix de partage</a>
+{% elif contact_possible and mon_contact_ouvert %}<a class="membres-button" href="{{ url_for('profils_membres.contacter', identifiant=p.identifiant) }}">Écrire en privé à {{ nom }}</a>
+{% elif contact_possible %}<p>Cette personne accepte les échanges privés. Pour lui écrire, ouvre aussi les contacts dans ton profil.</p><a class="membres-link" href="{{ url_for('profils_membres.modifier') }}">Mes choix de contact →</a>
+{% else %}<p class="membres-help">Cette personne ne souhaite pas recevoir de messages privés pour le moment.</p>{% endif %}
+</section>
+{% if carte %}<section class="membres-panel"><h2>Sa carte natale</h2><p>Une version préparée et validée par {{ nom }} pour échanger sur son vécu.</p>
+{% if carte.type_mime != 'application/pdf' %}<a href="{{ url_for('profils_membres.carte', identifiant=p.identifiant) }}" target="_blank" rel="noopener noreferrer"><img class="membres-carte" src="{{ url_for('profils_membres.carte', identifiant=p.identifiant) }}" alt="Carte natale partagée par {{ nom }}" loading="lazy"></a>{% endif %}
+<a class="membres-link" href="{{ url_for('profils_membres.carte', identifiant=p.identifiant) }}" target="_blank" rel="noopener noreferrer">Ouvrir la carte ↗</a></section>{% endif %}
+{% endblock %}

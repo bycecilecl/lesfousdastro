@@ -58,16 +58,22 @@ def contexte_messagerie():
 def index():
     utilisateur = utilisateur_connecte()
     pret = stockage_pret()
-    lignes, page, pages = [], 1, 1
+    from utils.messages_entre_membres import lister as lister_contacts, stockage_pret as contacts_stockage
+    from utils.profils_membres import acces
+    contacts_prets = acces(utilisateur) and contacts_stockage()
+    contacts, contacts_page, contacts_pages = (lister_contacts(utilisateur,
+        request.args.get("contacts_page", 1, type=int) or 1) if contacts_prets else ([], 1, 1))
+    lignes, page, pages, conversation_cecile = [], 1, 1, None
     if pret:
         if not utilisateur.est_administratrice:
-            conversation = ConversationPrivee.query.filter_by(membre_id=utilisateur.id).first()
-            if conversation:
-                return redirect(url_for("messagerie.fil", conversation_id=conversation.id))
+            conversation_cecile = ConversationPrivee.query.filter_by(membre_id=utilisateur.id).first()
+            if conversation_cecile and not contacts_prets:
+                return redirect(url_for("messagerie.fil", conversation_id=conversation_cecile.id))
         else:
             lignes, page, pages = lister_conversations(utilisateur, request.args.get("page", 1, type=int) or 1)
     return render_template("messagerie/index.html", pret=pret, conversations=lignes,
-                           page=page, pages=pages, date_message=_date)
+        page=page, pages=pages, date_message=_date, conversation_cecile=conversation_cecile,
+        contacts_prets=contacts_prets, contacts=contacts, contacts_page=contacts_page, contacts_pages=contacts_pages)
 
 
 @messagerie_bp.route("/mon-espace/messages/compteur")

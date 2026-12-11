@@ -35,6 +35,15 @@
   .profil-submit:hover { filter: brightness(1.08); }
   .profil-lien { display: inline-block; margin-top: 18px; color: #1f628e; font-weight: 700; text-decoration: none; }
   .profil-lien:hover { text-decoration: underline; }
+  .profil-communaute-acces { grid-column:1 / -1; padding:16px 18px; border:1px solid #b9dcd7; border-radius:14px; background:#eaf6f3; }
+  .profil-communaute-acces a { color:#1f628e; font-weight:750; line-height:1.6; text-underline-offset:4px; }
+  .profil-communaute-acces p { margin:5px 0 0; color:#526e77; font-size:.9rem; line-height:1.5; }
+  .profil-partages { grid-column:1 / -1; display:grid; gap:15px; min-width:0; margin:0; padding:20px; border:1px solid #c8dfe4; border-radius:16px; background:#f6faf8; }
+  .profil-partages legend { padding:0 6px; color:#1f628e; font-weight:700; font-size:.95rem; }
+  .profil-partage-option { display:flex; align-items:flex-start; gap:11px; font-size:.95rem; line-height:1.6; cursor:pointer; }
+  .profil-partage-option input { width:18px; height:18px; flex:0 0 auto; margin:3px 0 0; accent-color:#157d83; }
+  .profil-partages .profil-aide { grid-column:auto; margin:0; }
+  .profil-partages a { color:#1f628e; text-underline-offset:3px; }
   .profil-import { margin-top: 24px; }
   .profil-import summary { color: #1f628e; font-weight: 700; cursor: pointer; }
   .profil-import p { margin-top: 12px; color: #5d7079; line-height: 1.55; }
@@ -119,6 +128,7 @@
   {% endif %}
     {% if profil_communaute_du_membre is defined %}
     {% set profil_groupe = profil_communaute_du_membre() %}
+    {% set partages = choix_partage_communautaire() if choix_partage_communautaire is defined else {'disponible': false} %}
     <section class="profil-carte" id="pseudo-communaute">
         <h2>Mon pseudo pour la communauté</h2>
         <p>Ce prénom ou pseudo apparaîtra avec tes partages, tes commentaires et tes messages dans le tchat. Tu peux le modifier ici.</p>
@@ -130,8 +140,22 @@
             <input type="hidden" name="suivant" value="{{ request.args.get('communaute_suivant', '') }}">
             <input type="hidden" name="entree" value="{{ request.args.get('communaute_entree', '') }}">
             <div class="profil-champ large"><label for="pseudo-communaute-champ">Prénom ou pseudo</label><input id="pseudo-communaute-champ" name="pseudo" value="{{ profil_groupe.pseudo if profil_groupe else '' }}" minlength="2" maxlength="32" autocomplete="nickname" required></div>
-            <p class="profil-aide">Ton e-mail, tes données de naissance et ton journal restent privés. Ton personnage se choisit dans « Mon avatar » juste en dessous.</p>
-            <button class="profil-submit" type="submit">Enregistrer mon pseudo</button>
+            {% if acces_profils_membres is defined and acces_profils_membres() %}<div class="profil-communaute-acces"><a href="{{ url_for('profils_membres.modifier') }}">Écrire ma présentation et compléter mon profil →</a><p>Quelques mots sur toi, ta ville, ta carte et tes choix de contact.</p></div>{% endif %}
+            {% if partages.disponible %}
+            <input type="hidden" name="choix_partage_present" value="1">
+            <input type="hidden" name="carte_reference_affichee" value="{{ partages.carte_version or '' }}">
+            <input type="hidden" name="ville_rl_affichee" value="{{ partages.ville_rl }}">
+            <fieldset class="profil-partages"><legend>Ce que je partage avec les autres abonnés</legend>
+              <label class="profil-partage-option"><input type="checkbox" name="profil_visible" value="1" {% if partages.profil and partages.profil.visible %}checked{% endif %}><span>Rendre mon profil communautaire visible</span></label>
+              <label class="profil-partage-option"><input type="checkbox" name="partager_carte" value="1" {% if partages.carte_confirmee %}checked{% endif %}{% if not partages.carte_preparee %} disabled{% endif %}><span>Partager la version masquée de ma carte natale sur mon profil</span></label>
+              {% if partages.carte_disponible %}<p class="profil-aide"><a href="{{ url_for('profils_membres.preparer_carte') }}">Préparer ou modifier ma carte pour le partage →</a>{% if partages.carte_preparee %} · <a href="{{ url_for('profils_membres.ma_carte_preparee') }}" target="_blank" rel="noopener noreferrer">Voir la version préparée ↗</a>{% endif %}</p><p class="profil-aide">Seule la version préparée et vérifiée peut être partagée. Ton fichier original reste privé.</p>{% else %}<p class="profil-aide">Tu pourras activer ce choix une fois ta carte enregistrée dans « Mon ciel natal ».</p>{% endif %}
+              <label class="profil-partage-option"><input type="checkbox" name="partager_ville_rl" value="1" {% if partages.ville_rl_confirmee %}checked{% endif %}{% if not partages.ville_rl %} disabled{% endif %}><span>Partager la ville choisie pour mes Révolutions Lunaires{% if partages.ville_rl %} : <strong>{{ partages.ville_rl }}</strong>{% endif %}</span></label>
+              <p class="profil-aide">{% if partages.ville_rl %}Cette option affiche seulement le nom de la ville, sans coordonnées géographiques. Si tu changes de ville pour tes RL, son partage devra être confirmé à nouveau.{% else %}<a href="#ville-cycles">Choisir d’abord la ville de mes cycles →</a>{% endif %}</p>
+              <p class="profil-aide">Ces partages sont facultatifs et visibles uniquement sur ton profil communautaire activé. Tu peux les retirer à tout moment.</p>
+            </fieldset>
+            {% endif %}
+            <p class="profil-aide">Ton e-mail et ton journal restent privés. Ton personnage se choisit dans « Mon avatar » juste en dessous.</p>
+            <button class="profil-submit" type="submit">Enregistrer mon pseudo{% if partages.disponible %} et mes choix{% endif %}</button>
         </form>
     </section>
     {% endif %}

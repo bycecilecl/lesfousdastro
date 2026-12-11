@@ -860,6 +860,73 @@ class ReponseMotAccueil(db.Model):
     retire_par = Column(Integer)
 
 
+class CarteNatalePartagee(db.Model):
+    """Version raster vérifiée pour le partage ; le document original reste privé."""
+    __tablename__ = "cartes_natales_partagees"
+    utilisateur_id = Column(Integer, primary_key=True)
+    source_reference = Column(String(64), nullable=False)
+    recette = Column(Text, nullable=False)
+    empreinte = Column(String(64), nullable=False)
+    contenu = deferred(Column(LargeBinary, nullable=False))
+    taille_octets = Column(Integer, nullable=False)
+    largeur = Column(Integer, nullable=False)
+    hauteur = Column(Integer, nullable=False)
+    approuvee_le = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+    @property
+    def type_mime(self):
+        return "image/webp"
+
+
+class ProfilMembrePartage(db.Model):
+    """Choix explicites de visibilité, indépendants du profil astral privé."""
+    __tablename__ = "profils_membres_partages"
+    utilisateur_id = Column(Integer, primary_key=True)
+    identifiant = Column(String(36), nullable=False, unique=True)
+    visible = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    ville = Column(String(100), nullable=False, default="", server_default="")
+    afficher_ville = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    partager_ville_rl = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    ville_rl_reference = Column(String(200))
+    presentation = Column(Text, nullable=False, default="", server_default="")
+    partager_carte = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    carte_reference = Column(String(64))
+    accepter_messages = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    date_modification = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class ConversationEntreMembres(db.Model):
+    """Un fil pour une paire ordonnée ; aucun accès administrateur implicite."""
+    __tablename__ = "conversations_entre_membres"
+    __table_args__ = (
+        UniqueConstraint("membre_un_id", "membre_deux_id", name="uq_conversation_membres_paire"),
+        CheckConstraint("membre_un_id < membre_deux_id", name="ck_conversation_membres_distincts"),
+        CheckConstraint("lu_un_id >= 0 AND lu_deux_id >= 0", name="ck_conversation_membres_lecture"),
+    )
+    id = Column(String(36), primary_key=True)
+    membre_un_id = Column(Integer, nullable=False, index=True)
+    membre_deux_id = Column(Integer, nullable=False, index=True)
+    lu_un_id = Column(Integer, nullable=False, default=0, server_default="0")
+    lu_deux_id = Column(Integer, nullable=False, default=0, server_default="0")
+    date_creation = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+    date_dernier_message = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class MessageEntreMembres(db.Model):
+    __tablename__ = "messages_entre_membres"
+    __table_args__ = (
+        UniqueConstraint("auteur_id", "nonce", name="uq_message_membres_envoi"),
+        CheckConstraint("length(texte) BETWEEN 1 AND 5000", name="ck_message_membres_longueur"),
+        Index("ix_message_membres_conversation", "conversation_id", "id"),
+    )
+    id = Column(Integer, primary_key=True)
+    conversation_id = Column(String(36), nullable=False)
+    auteur_id = Column(Integer, nullable=False)
+    texte = Column(Text, nullable=False)
+    nonce = Column(String(32), nullable=False)
+    date_creation = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
 class ProfilCommunaute(db.Model):
     __tablename__ = "profils_communaute"
     utilisateur_id = Column(Integer, primary_key=True)

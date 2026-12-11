@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Entre membres | Les Fous d’Astro{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='membres.css', v='20261211') }}">
+{% include 'espace_personnel/_navigation.html' %}
+<main class="membres-shell">
+  <a class="membres-back" href="{{ url_for('espace_personnel.accueil') }}">← Mon espace astral</a>
+  {% for categorie, message in get_flashed_messages(with_categories=true) %}<p class="membres-feedback" role="status">{{ message }}</p>{% endfor %}
+  {% block membres_content %}{% endblock %}
+</main>
+{% endblock %}

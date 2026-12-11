@@ -33,7 +33,9 @@ def identites(identifiants):
     if inspect(db.session.get_bind(mapper=ProfilCommunaute)).has_table(ProfilCommunaute.__tablename__):
         pseudos = dict(db.session.query(ProfilCommunaute.utilisateur_id, ProfilCommunaute.pseudo).filter(
             ProfilCommunaute.utilisateur_id.in_(identifiants)).all())
-    return {identifiant: {"pseudo": "Cécile" if admin else (pseudos.get(identifiant) or prenom or "Membre"),
+    from utils.profils_membres import liens_profils
+    profils = liens_profils(identifiants)
+    return {identifiant: {"profil_url": profils.get(identifiant), "pseudo": "Cécile" if admin else (pseudos.get(identifiant) or prenom or "Membre"),
                          "creatrice": bool(admin)} for identifiant, prenom, admin in comptes}
 
 

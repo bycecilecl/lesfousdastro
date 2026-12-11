@@ -1,0 +1,14 @@
+{% extends 'membres/base.html' %}
+{% block membres_content %}
+<header class="membres-heading"><p class="membres-kicker">DES THÈMES, DES VÉCUS</p><h1>Entre <em>membres</em></h1><p>Une carte ne raconte pas tout. Ici, chacun choisit ce qu’il souhaite montrer et raconter aux autres abonnés.</p><a class="membres-button" href="{{ url_for('profils_membres.modifier') }}">Mon profil et mes choix de partage</a></header>
+<section class="membres-grid" aria-label="Profils partagés">
+{% for profil in profils %}<article class="membres-panel membres-card">
+<span class="membre-initiale" aria-hidden="true">{{ noms[profil.utilisateur_id][:1]|upper }}</span><h2><a href="{{ url_for('profils_membres.fiche', identifiant=profil.identifiant) }}">{{ noms[profil.utilisateur_id] }}</a></h2>
+{% if profil.afficher_ville and profil.ville %}<p class="membres-city">{{ profil.ville }}</p>{% endif %}
+{% if villes_rl.get(profil.utilisateur_id) %}<p class="membres-city">Ville choisie pour les RL : {{ villes_rl[profil.utilisateur_id] }}</p>{% endif %}
+{% if profil.presentation %}<p>{{ profil.presentation|truncate(160) }}</p>{% endif %}
+<a class="membres-link" href="{{ url_for('profils_membres.fiche', identifiant=profil.identifiant) }}">Découvrir son profil →</a></article>
+{% else %}<section class="membres-panel"><h2>À chacun son rythme</h2><p>Aucun profil n’est partagé pour le moment. Tu peux être la première personne à te présenter, ou simplement revenir plus tard.</p></section>{% endfor %}
+</section>
+{% if page > 1 or suite %}<nav class="membres-pagination" aria-label="Pages des membres">{% if page > 1 %}<a href="{{ url_for('profils_membres.index', page=page-1) }}">← Précédents</a>{% endif %}{% if suite %}<a href="{{ url_for('profils_membres.index', page=page+1) }}">Suivants →</a>{% endif %}</nav>{% endif %}
+{% endblock %}

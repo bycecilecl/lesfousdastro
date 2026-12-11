@@ -20,6 +20,8 @@ try:
     app.register_blueprint(outils_membres_bp)
     from routes.messagerie import messagerie_bp
     app.register_blueprint(messagerie_bp)
+    from routes.profils_membres import profils_membres_bp
+    app.register_blueprint(profils_membres_bp)
     from routes.etats_journal import etats_journal_bp
     app.register_blueprint(etats_journal_bp)
     from routes.reponses_mot import reponses_mot_bp

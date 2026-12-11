@@ -17,7 +17,8 @@ document.querySelectorAll('[data-mot-reponses]').forEach(racine => {
     const ligne = document.createElement('li');
     ligne.dataset.motReponseId = String(reponse.id);
     const meta = document.createElement('div'); meta.className = 'mot-reponse-meta';
-    const nom = document.createElement('strong'); nom.textContent = reponse.auteur.pseudo; meta.append(nom);
+    const nom = document.createElement('strong'); nom.textContent = reponse.auteur.pseudo;
+    if (reponse.auteur.profil_url) { const lien = document.createElement('a'); lien.className = 'membre-identite-link'; lien.href = reponse.auteur.profil_url; lien.append(nom); meta.append(lien); } else meta.append(nom);
     if (reponse.auteur.creatrice) {
       const badge = document.createElement('span'); badge.className = 'mot-reponse-badge'; badge.textContent = 'Admin'; meta.append(badge);
     }

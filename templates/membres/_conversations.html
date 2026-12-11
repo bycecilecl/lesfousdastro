@@ -1,0 +1,12 @@
+<section class="mp-card" aria-label="Échanges entre membres">
+  <h2>Mes échanges avec les membres</h2>
+  <p>Les conversations s’ouvrent depuis un profil, avec votre accord à tous les deux.</p>
+  <div class="mp-actions"><a class="mp-link" href="{{ url_for('profils_membres.index') }}">Découvrir les membres →</a><a class="mp-link" href="{{ url_for('profils_membres.modifier') }}">Mes choix de contact</a></div>
+  <div class="mp-conversations">
+  {% for contact in contacts %}<a class="mp-conversation{% if contact.non_lus %} mp-conversation--new{% endif %}" href="{{ url_for('profils_membres.echange', conversation_id=contact.conversation.id) }}">
+    <div class="mp-conversation-heading"><h3>{{ contact.pseudo }}</h3>{% if contact.non_lus %}<span class="mp-badge">{{ contact.non_lus }} non lu{% if contact.non_lus != 1 %}s{% endif %}</span>{% endif %}</div>
+    {% if contact.dernier %}<p class="mp-preview">{% if contact.dernier.auteur_id == utilisateur_espace.id %}Toi : {% endif %}{{ contact.dernier.texte|truncate(160) }}</p><p class="mp-muted">{{ date_message(contact.dernier.date_creation) }}</p>{% endif %}
+  </a>{% else %}<p class="mp-empty">Aucun échange entre membres pour le moment.</p>{% endfor %}
+  </div>
+  {% if contacts_pages > 1 %}<nav class="mp-pagination" aria-label="Pages des contacts">{% if contacts_page > 1 %}<a href="{{ url_for('messagerie.index', contacts_page=contacts_page-1) }}">← Précédents</a>{% endif %}<span>Page {{ contacts_page }} sur {{ contacts_pages }}</span>{% if contacts_page < contacts_pages %}<a href="{{ url_for('messagerie.index', contacts_page=contacts_page+1) }}">Suivants →</a>{% endif %}</nav>{% endif %}
+</section>

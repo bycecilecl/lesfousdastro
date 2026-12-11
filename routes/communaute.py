@@ -267,7 +267,9 @@ def _identites(ids):
     lignes = db.session.execute(select(ProfilCommunaute, UtilisateurEspace.est_administratrice, UtilisateurEspace.avatar_personnage).join(
         UtilisateurEspace, UtilisateurEspace.id == ProfilCommunaute.utilisateur_id
     ).where(ProfilCommunaute.utilisateur_id.in_(ids))).all()
-    return {p.utilisateur_id: {"pseudo": p.pseudo, "avatar": avatar if avatar in AVATARS_ESPACE else None,
+    from utils.profils_membres import liens_profils
+    profils = liens_profils(ids)
+    return {p.utilisateur_id: {"profil_url": profils.get(p.utilisateur_id), "pseudo": p.pseudo, "avatar": avatar if avatar in AVATARS_ESPACE else None,
         "creatrice": bool(admin), "couleur": p.utilisateur_id % 6} for p, admin, avatar in lignes}
 
 
@@ -368,12 +370,17 @@ def mon_profil():
             profil = _profil() or ProfilCommunaute(utilisateur_id=utilisateur_connecte().id)
             profil.pseudo, profil.pseudo_cle = pseudo, pseudo.casefold()
             db.session.add(profil)
+            choix_partages = request.form.get("choix_partage_present") == "1"
+            if choix_partages:
+                from utils.profils_membres import enregistrer_choix_sous_pseudo
+                enregistrer_choix_sous_pseudo(utilisateur_connecte(), request.form)
             db.session.commit()
             if suivant in {"publier", "salon"} and _membre(utilisateur_connecte()):
                 flash("Ton pseudo est enregistré.", "success")
                 destination = "communaute." + suivant
                 return redirect(url_for(destination, **({"entree": entree} if suivant == "publier" and entree else {})))
-            flash("Ton pseudo est enregistré.", "pseudo_success")
+            flash("Ton pseudo et tes choix de partage sont enregistrés." if choix_partages
+                  else "Ton pseudo est enregistré.", "pseudo_success")
             return redirect(_url_pseudo())
         except IntegrityError:
             db.session.rollback()
@@ -483,6 +490,7 @@ def _message_json(message, identites, moi_id, moderatrice, signalements_prets=Fa
     moi = moi_id == message.utilisateur_id
     return {"id": message.id, "texte": message.texte, "pseudo": auteur["pseudo"],
         "avatar": url_for("static", filename=avatar["fichier"]) if avatar else None,
+        "profil_url": auteur.get("profil_url"),
         "couleur": auteur["couleur"], "creatrice": auteur.get("creatrice", False), "moi": moi,
         "date": _utc(message.date_creation).isoformat(),
         "reactions": reactions or [],

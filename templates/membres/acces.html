@@ -1,0 +1,5 @@
+{% extends 'membres/base.html' %}
+{% block membres_content %}
+<section class="membres-panel"><h1>{% if preparation %}Les profils se préparent{% else %}Entre membres{% endif %}</h1>
+{% if preparation %}<p>Cet espace sera bientôt prêt.</p>{% else %}<p>Les profils partagés et les échanges privés entre membres sont accessibles dès Boussole lunaire.</p><a class="membres-button" href="{{ url_for('boussole.index') }}">Découvrir Boussole lunaire →</a>{% endif %}</section>
+{% endblock %}

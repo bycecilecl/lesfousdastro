@@ -2,7 +2,7 @@
 {% block title %}{{ mot_accueil.titre or 'Le mot de Cécile' }} | Les Fous d’Astro{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='contenus-communaute.css', v='20261130') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='mot-reponses.css', v='20261208') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='mot-reponses.css', v='20261211-profils-v2') }}">
 {% include 'espace_personnel/_navigation.html' %}
 <main class="mot-page"><a class="mot-page-back" href="{{ url_for('espace_personnel.accueil') }}">← Retour à mon espace</a>
   {% for categorie, message in get_flashed_messages(with_categories=true) %}<p class="mot-page-message" role="status">{{ message }}</p>{% endfor %}

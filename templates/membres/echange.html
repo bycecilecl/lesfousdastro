@@ -1,0 +1,14 @@
+{% extends 'membres/base.html' %}
+{% block membres_content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='messagerie.css', v='20261207') }}">
+<header class="membres-heading"><p class="membres-kicker">UN ÉCHANGE À DEUX</p><h1>Avec <em>{{ nom }}</em></h1><p>Seuls les deux participants peuvent lire cet échange.</p><a class="membres-back" href="{{ url_for('messagerie.index') }}">← Mes messages</a>{% if conversation %} · <a class="membres-back" href="{{ url_for('profils_membres.echange', conversation_id=conversation.id, _anchor='dernier-message') }}">Actualiser</a>{% endif %}</header>
+{% if erreur %}<p class="membres-error" role="alert">{{ erreur }}</p>{% endif %}
+<section class="membres-panel">
+{% if anciens and messages %}<a class="membres-link" href="{{ url_for('profils_membres.echange', conversation_id=conversation.id, avant=messages[0].id) }}">← Messages plus anciens</a>{% endif %}
+{% if avant and conversation %}<a class="membres-link" href="{{ url_for('profils_membres.echange', conversation_id=conversation.id, _anchor='dernier-message') }}">Revenir aux derniers messages →</a>{% endif %}
+<ol class="mp-thread">{% for message in messages %}<li class="mp-message{% if message.auteur_id == utilisateur_espace.id %} mp-message--own{% endif %}"{% if loop.last %} id="dernier-message"{% endif %}><p class="mp-message-meta"><strong>{{ 'Toi' if message.auteur_id == utilisateur_espace.id else nom }}</strong><time>{{ date_message(message.date_creation) }}</time></p><p class="mp-message-text">{{ message.texte }}</p></li>{% else %}<li class="mp-empty">Le premier message ouvrira votre conversation.</li>{% endfor %}</ol>
+{% if peut_envoyer %}<form method="post" class="mp-form" data-message-form><input type="hidden" name="csrf_token" value="{{ csrf_espace() }}"><input type="hidden" name="nonce" value="{{ nonce }}"><label for="message-contact">Ton message à {{ nom }}</label><textarea id="message-contact" name="texte" rows="5" maxlength="5000" required>{{ texte }}</textarea><p class="mp-muted">5 000 caractères maximum.</p><button class="mp-button" type="submit">Envoyer le message</button></form>
+{% else %}<p>Les contacts sont fermés pour l’un de vous. Votre échange reste consultable.</p><a class="membres-link" href="{{ url_for('profils_membres.modifier') }}">Mes choix de contact →</a>{% endif %}
+</section>
+<script src="{{ url_for('static', filename='messagerie.js', v='20261207') }}" defer></script>
+{% endblock %}

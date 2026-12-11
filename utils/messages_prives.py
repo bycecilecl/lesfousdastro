@@ -34,12 +34,16 @@ def conversation_autorisee(utilisateur, identifiant):
 
 
 def nombre_non_lus(utilisateur):
-    if utilisateur is None or not stockage_pret():
+    if utilisateur is None:
         return 0
-    return db.session.query(func.count(MessagePrive.id)).join(
-        ConversationPrivee, ConversationPrivee.id == MessagePrive.conversation_id
-    ).filter(_perimetre(utilisateur), MessagePrive.auteur_id != utilisateur.id,
-             MessagePrive.id > _curseur(utilisateur)).scalar() or 0
+    nombre = 0
+    if stockage_pret():
+        nombre = db.session.query(func.count(MessagePrive.id)).join(
+            ConversationPrivee, ConversationPrivee.id == MessagePrive.conversation_id
+        ).filter(_perimetre(utilisateur), MessagePrive.auteur_id != utilisateur.id,
+                 MessagePrive.id > _curseur(utilisateur)).scalar() or 0
+    from utils.messages_entre_membres import nombre_non_lus as non_lus_membres
+    return nombre + non_lus_membres(utilisateur)
 
 
 def lister_conversations(utilisateur, page):

@@ -20,3 +20,5 @@ body:has(.mot-page){min-height:100vh;background:linear-gradient(125deg,#1f628e,#
 @media(min-width:1100px){body:has(.espace-navigation)>main.mot-page{width:min(980px,calc(100% - 300px));margin-left:max(270px,calc((100% - 980px + 252px)/2))}}
 @media(max-width:1099px){body:has(.espace-navigation)>main.mot-page{margin-left:auto;margin-right:auto}}
 @media(max-width:600px){.mot-reponse-meta time{margin-left:0;flex-basis:100%}.mot-reponses-submit{width:100%;justify-self:stretch}.mot-page{width:calc(100% - 24px)}}
+
+.membre-identite-link{color:inherit;text-decoration:underline;text-decoration-color:#6d999e;text-underline-offset:3px}.membre-identite-link:hover{text-decoration-color:currentColor}

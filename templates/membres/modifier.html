@@ -1,0 +1,35 @@
+{% extends 'membres/base.html' %}
+{% block membres_content %}
+{% set p = profil_partage %}
+<header class="membres-heading"><p class="membres-kicker">À TA FAÇON</p><h1>Ce que je <em>partage</em></h1><p>Ton profil communautaire est réservé aux abonnés. Tu choisis ce qu’ils peuvent voir et si tu souhaites échanger en privé.</p></header>
+<section class="membres-panel">
+{% if erreur %}<p class="membres-error" role="alert">{{ erreur }}</p>{% endif %}
+<form method="post" class="membres-form">
+<input type="hidden" name="csrf_token" value="{{ csrf_espace() }}">
+<input type="hidden" name="carte_reference_affichee" value="{{ carte_version or '' }}">
+<input type="hidden" name="ville_rl_affichee" value="{{ ville_rl }}">
+<label for="membre-pseudo">Mon prénom ou pseudo<input id="membre-pseudo" name="pseudo" value="{{ saisie.get('pseudo', '') if saisie is not none else (identite.pseudo if identite else '') }}" minlength="2" maxlength="32" autocomplete="nickname" required></label>
+<p class="membres-help">C’est aussi le pseudo utilisé pour tes commentaires et le tchat. Ton e-mail et ton journal restent privés.</p>
+<label class="membre-checkbox"><input type="checkbox" name="visible" value="1" {% if (saisie.get('visible') == '1' if saisie is not none else (p and p.visible)) %}checked{% endif %}><span>Rendre mon profil visible aux autres abonnés</span></label>
+<label for="membre-ville">Ma ville, si j’ai envie de la partager<input id="membre-ville" name="ville" value="{{ saisie.get('ville', '') if saisie is not none else (p.ville if p else '') }}" maxlength="100" autocomplete="address-level2" placeholder="Ex. Lyon, Montréal…"></label>
+<label class="membre-checkbox"><input type="checkbox" name="afficher_ville" value="1" {% if (saisie.get('afficher_ville') == '1' if saisie is not none else (p and p.afficher_ville)) %}checked{% endif %}><span>Afficher cette ville sur mon profil</span></label>
+<fieldset><legend>La ville de mes Révolutions Lunaires</legend>
+{% if ville_rl %}<label class="membre-checkbox"><input type="checkbox" name="partager_ville_rl" value="1" {% if (saisie.get('partager_ville_rl') == '1' if saisie is not none else ville_rl_confirmee) %}checked{% endif %}><span>Partager la ville choisie pour mes RL : <strong>{{ ville_rl }}</strong></span></label><p class="membres-help">Seul le nom de la ville apparaît, sans coordonnées géographiques. Si elle change, son partage devra être confirmé à nouveau.</p>
+{% else %}<p>Choisis d’abord <a href="{{ url_for('espace_personnel.profil', _anchor='ville-cycles') }}">la ville de tes cycles</a> si tu souhaites la partager.</p>{% endif %}
+</fieldset>
+<label for="membre-presentation">Mon thème, mon vécu… ou simplement quelques mots sur moi<textarea id="membre-presentation" name="presentation" rows="7" maxlength="2000" placeholder="Une position que tu apprends à connaître, une question qui t’intéresse, ce que tu as envie de raconter…">{{ saisie.get('presentation', '') if saisie is not none else (p.presentation if p else '') }}</textarea></label>
+<p class="membres-help">Tout est facultatif. Écris uniquement ce que tu souhaites partager avec les abonnés. 2 000 caractères maximum.</p>
+<fieldset><legend>Ma carte natale</legend>
+{% if carte_disponible %}<a class="membres-button" href="{{ url_for('profils_membres.preparer_carte') }}">Préparer ou modifier ma carte pour le partage</a>{% if carte_preparee %}<p><a class="membres-link" href="{{ url_for('profils_membres.ma_carte_preparee') }}" target="_blank" rel="noopener noreferrer">Voir la version préparée ↗</a></p>{% endif %}
+<label class="membre-checkbox"><input type="checkbox" name="partager_carte" value="1" {% if carte_preparee and (saisie.get('partager_carte') == '1' if saisie is not none else carte_confirmee) %}checked{% endif %}{% if not carte_preparee %} disabled{% endif %}><span>Partager cette version masquée avec les abonnés qui consultent mon profil</span></label>
+<p class="membres-help">Le partage devient disponible après préparation de l’image et validation de son aperçu. L’original complet reste dans ton espace privé.</p>
+{% if p and p.partager_carte and not carte_confirmee %}<p class="membres-help">La version de partage n’est plus confirmée. Prépare-la et vérifie-la avant de réactiver son partage.</p>{% endif %}
+{% else %}<p>Tu n’as pas encore de carte enregistrée. <a href="{{ url_for('espace_personnel.ciel_natal', _anchor='ma-carte-natale') }}">Retrouver « Mon ciel natal » →</a></p>{% endif %}
+</fieldset>
+<fieldset><legend>Mes échanges privés</legend><label class="membre-checkbox"><input type="checkbox" name="accepter_messages" value="1" {% if (saisie.get('accepter_messages') == '1' if saisie is not none else (p and p.accepter_messages)) %}checked{% endif %}><span>Accepter les messages privés d’autres abonnés et pouvoir leur écrire</span></label>
+<p class="membres-help">Il faut que vos deux profils soient visibles et que vous acceptiez tous les deux les échanges. Si tu décoches ce choix ou masques ton profil, les conversations existantes restent consultables et aucun nouveau message ne peut être envoyé.</p><p class="membres-help">Ces choix concernent les échanges entre membres. Ton échange avec Cécile reste disponible dans « Messages privés ».</p></fieldset>
+<button class="membres-button" type="submit">Enregistrer mes choix</button>
+</form>
+<div class="membres-actions">{% if p %}<a href="{{ url_for('profils_membres.fiche', identifiant=p.identifiant) }}">Voir mon profil</a>{% endif %}<a href="{{ url_for('profils_membres.index') }}">Découvrir les membres →</a></div>
+</section>
+{% endblock %}
