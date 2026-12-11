@@ -1,3 +1,40 @@
-{% extends 'base.html' %}{% block title %}Communauté | Les Fous d’Astro{% endblock %}
-{% block extra_css %}.comm-acces{max-width:700px;margin:45px auto;padding:30px;background:#fffdf8;border-radius:20px;color:#29434e}.comm-acces p{line-height:1.7;margin:18px 0}.comm-acces a{color:#1f628e}{% endblock %}
-{% block content %}{% include 'espace_personnel/_navigation.html' %}<main class="comm-acces"><h1>Communauté</h1>{% if not stockage %}<p>La communauté est en cours de préparation.</p>{% else %}<p>La communauté est accessible pendant la période active de ton abonnement bêta. Une invitation ou un compte gratuit ne suffit pas.</p>{% endif %}<a href="{{ url_for('abonnement_client.mon_abonnement') }}">Voir mon abonnement et ses dates →</a></main>{% endblock %}
+{% extends 'base.html' %}
+{% set rubriques = {
+  'communaute.index': ('Nos', 'partages', 'Des expériences, des questions et des prises de conscience à partager avec le groupe.'),
+  'communaute.salon': ('Le', 'tchat', 'Un salon pour échanger avec les membres et retrouver le fil des conversations.'),
+  'communaute.messages': ('Le', 'tchat', 'Un salon pour échanger avec les membres et retrouver le fil des conversations.'),
+  'communaute.ressources': ('Les', 'ressources', 'Lexique astro, fiches et documents proposés par Cécile, à retrouver quand tu en as besoin.')
+} %}
+{% set rubrique = rubriques.get(request.endpoint, ('La', 'communauté', 'Nos déclics, nos questions et les petits pas qu’on a envie de partager.')) %}
+{% block title %}{{ rubrique[0] }} {{ rubrique[1] }} | Les Fous d’Astro{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='communaute.css', v='20261211-harmonie') }}">
+{% include 'espace_personnel/_navigation.html' %}
+<main class="comm-access-shell">
+  <a class="comm-page-back" href="{{ url_for('espace_personnel.accueil') }}">← Mon espace astral</a>
+  <header class="comm-header">
+    <p class="comm-kicker">ENTRE FOUS D’ASTRO</p>
+    <h1 class="astral-titre">{{ rubrique[0] }} <em class="astral-accent">{{ rubrique[1] }}</em></h1>
+    <p class="comm-introduction">{{ rubrique[2] }}</p>
+  </header>
+  <section class="comm-access-panel" aria-labelledby="comm-access-title">
+    {% if not stockage %}
+      <p class="comm-access-eyebrow">Bientôt ici</p>
+      <h2 id="comm-access-title">Cet espace se prépare</h2>
+      <p>Tu retrouveras ici les contenus et les échanges dès que la rubrique sera prête.</p>
+      <a class="comm-button" href="{{ url_for('espace_personnel.accueil') }}">Revenir à mon espace →</a>
+    {% else %}
+      <p class="comm-access-eyebrow">Ta communauté</p>
+      <h2 id="comm-access-title">Retrouver les échanges du groupe</h2>
+      <div class="comm-access-grid">
+        <div class="comm-access-description"><h3>Un espace à partager</h3><p>{{ rubrique[2] }}</p></div>
+        <div class="comm-access-details">
+          <p>Cette rubrique est actuellement accessible pendant la période active de ton abonnement bêta.</p>
+          <p class="comm-access-note">Retrouve ta formule et ses dates dans ton abonnement.</p>
+          <a class="comm-button" href="{{ url_for('abonnement_client.mon_abonnement') }}">Voir mon abonnement →</a>
+        </div>
+      </div>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

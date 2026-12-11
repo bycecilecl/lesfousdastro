@@ -1,15 +1,14 @@
 {% extends 'base.html' %}
 {% block title %}Communauté | Les Fous d’Astro{% endblock %}
 {% block extra_css %}
-body{background:linear-gradient(135deg,#1f628e,#00a8a8,#c0f0f7);font-family:'Segoe UI',Tahoma,sans-serif}
-.comm-profile-access{display:inline-block;margin-top:14px;color:#e3f8f4;font-size:.85rem;text-underline-offset:4px}
 {% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static',filename='communaute.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='communaute.css',v='20261211-harmonie') }}">
 <link rel="stylesheet" href="{{ url_for('static',filename='contenus-communaute.css',v='20261130') }}">
 {% include 'espace_personnel/_navigation.html' %}
 <main class="comm-shell" data-communaute>
-<header class="comm-header"><p class="comm-kicker">ENTRE FOUS D’ASTRO</p><h1>Communauté</h1><p>Nos déclics, nos questions et les petits pas qu’on a envie de partager.</p>{% if request.endpoint != 'communaute.mon_profil' %}<a class="comm-profile-access" href="{{ url_for('espace_personnel.profil', _anchor='pseudo-communaute') }}">{{ 'Mon pseudo dans Mon profil' if mon_profil else 'Choisir mon pseudo dans Mon profil' }}</a>{% endif %}</header>
+<a class="comm-page-back" href="{{ url_for('espace_personnel.accueil') }}">← Mon espace astral</a>
+<header class="comm-header"><p class="comm-kicker">ENTRE FOUS D’ASTRO</p><h1 class="astral-titre">La <em class="astral-accent">communauté</em></h1><p class="comm-introduction">Nos déclics, nos questions et les petits pas qu’on a envie de partager.</p>{% if request.endpoint != 'communaute.mon_profil' %}<a class="comm-profile-access" href="{{ url_for('espace_personnel.profil', _anchor='pseudo-communaute') }}">{{ 'Mon pseudo dans Mon profil' if mon_profil else 'Choisir mon pseudo dans Mon profil' }}</a>{% endif %}</header>
 <nav class="comm-editorial-tabs" aria-label="Espaces de la communauté">
 <a href="{{ url_for('communaute.index') }}" {% if request.endpoint in ['communaute.index','communaute.fiche','communaute.publier','communaute.modifier'] %}aria-current="page"{% endif %}>Nos partages</a>
 <a href="{{ url_for('communaute.salon') }}" {% if request.endpoint == 'communaute.salon' %}aria-current="page"{% endif %}>Le tchat</a>
