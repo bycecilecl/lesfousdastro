@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block title %}On décortique | Les Fous d’Astro{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='ce-qui-se-joue.css', v='20261209-style-corrige') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='ce-qui-se-joue.css', v='20261210-articles-prives') }}">
 {% include 'espace_personnel/_navigation.html' %}
 <main class="decryptages-shell">
   <header class="decryptages-header">
@@ -9,14 +9,17 @@
     <p class="decryptages-kicker">Avec Cécile</p>
     <h1 class="astral-titre">On <em class="astral-accent">décortique</em></h1>
     <p class="decryptages-intro">Astro, psychologie et situations concrètes : on décortique nos fonctionnements, y compris ceux qu’on préférerait attribuer exclusivement aux autres.</p>
-    {% if en_preparation %}
+    {% if articles_indisponibles %}
+      <p class="decryptages-status" role="status">Les articles sont momentanément indisponibles. Reviens dans quelques instants.</p>
+      {% if outils_mails_admin %}<p class="decryptages-membership">Vérifie la diffusion dans le menu « Articles abonnés » de Bludit et le raccordement des publications à l’espace.</p>{% endif %}
+    {% elif en_preparation %}
       <p class="decryptages-status"><span class="espace-plan-badge espace-plan-badge--soon">Premiers contenus à venir</span></p>
-      <p class="decryptages-membership">Les articles, vidéos et exemples commentés seront inclus dès Boussole lunaire, ainsi que dans Espace Astral.</p>
+      <p class="decryptages-membership">Les articles, vidéos et exemples commentés seront inclus dès Boussole lunaire, ainsi que dans Accompagnement Astral.</p>
     {% elif not acces_articles %}
       <aside class="espace-plan-panel">
         <span class="espace-plan-badge"><span aria-hidden="true">🔒</span> Inclus dès Boussole lunaire</span>
         <p>Découvre les sujets ci-dessous. Leur lecture et leurs vidéos sont réservées aux abonnés.</p>
-        <a href="/abonnements#boussole-lunaire">Découvrir Boussole lunaire →</a>
+        <a href="{{ url_for('boussole.index') }}">Découvrir Boussole lunaire →</a>
       </aside>
     {% else %}
       <p class="decryptages-membership">Ces contenus sont inclus dans ta formule.</p>
@@ -36,12 +39,12 @@
         {% if article.description %}<p class="decryptage-excerpt">{{ article.description }}</p>{% endif %}
         <footer class="decryptage-footer">
           {% if article.date_libelle %}<span class="decryptage-date">{{ article.date_libelle }}</span>{% endif %}
-          {% if acces_articles %}<a class="decryptage-button" href="{{ article.url }}">{{ 'Regarder la vidéo' if article.format == 'Vidéo' else 'Lire l’article' }} <span aria-hidden="true">→</span></a>{% else %}<a class="decryptage-button decryptage-button--reserved" href="/abonnements#boussole-lunaire"><span aria-hidden="true">🔒</span> Accès abonné</a>{% endif %}
+          {% if acces_articles %}<a class="decryptage-button" href="{{ article.url }}">{{ 'Regarder la vidéo' if article.format == 'Vidéo' else 'Lire l’article' }} <span aria-hidden="true">→</span></a>{% else %}<a class="decryptage-button decryptage-button--reserved" href="{{ url_for('boussole.index') }}"><span aria-hidden="true">🔒</span> Accès abonné</a>{% endif %}
         </footer>
       </div>
     </article>
     {% else %}
-    <div class="decryptage-card decryptage-empty" role="status">
+    {% if not articles_indisponibles %}<div class="decryptage-card decryptage-empty" role="status">
       <div class="decryptage-cover"><span class="decryptage-cover-symbol" aria-hidden="true">✦</span><span class="decryptage-format">Articles · Vidéos</span></div>
       <div class="decryptage-body">
         <p class="decryptage-category">Astro &amp; psychologie</p>
@@ -49,7 +52,7 @@
         <p class="decryptage-excerpt">Tu retrouveras ici les nouveaux articles et vidéos de Cécile, avec des exemples concrets à explorer.</p>
         <p class="decryptage-date">Aucun contenu publié pour le moment.</p>
       </div>
-    </div>
+    </div>{% endif %}
     {% endfor %}
   </section>
 </main>

@@ -19,8 +19,9 @@ ne suffit pas. Les notifications relisent l’état Stripe courant, sous verrou.
 Le parcours reprend après inscription, définition du mot de passe et connexion.
 
 Boussole comprend une lecture RL avec le natal à chaque nouveau cycle personnel,
-le journal et le calendrier collectif. Les articles privés restent annoncés en
-préparation, en attendant le raccordement du plugin Bludit. Aucune météo quotidienne,
+le journal et le calendrier collectif. Le lecteur privé « On décortique » utilise
+les publications explicitement diffusées par le plugin Bludit, avec contrôle des
+droits pour le texte et chaque média. Aucune météo quotidienne,
 aucun bilan du journal, aucune extraction ou génération RL manuelle n’est inclus.
 La génération programmée passe par le moteur existant, pour les périodes payées.
 Les droits bêta existants et le rapport de Révolution Solaire sont conservés.
@@ -43,3 +44,9 @@ L'offre supérieure ouvre en janvier 2027 ; son nom et son tarif seront finalis�
 plus tard. Les changements de formule dans les deux sens se feront à l'échéance
 de la période payée, sans prorata. Ils ne sont pas activés avant la définition
 de cette offre. Les forfaits bêta déjà payés et leurs options RS sont conservés.
+
+Raccordement du 11 décembre 2026 : Cécile a installé le plugin Bludit 1.0.2,
+diffusé l’article Jupiter et validé sa lecture avec ses images en local.
+Le catalogue privé répond HTTP 200 depuis Railway avec cette publication.
+Le présent commit ajoute le lecteur, les routes protégées et la dépendance lxml ;
+les moteurs de rapports, paiements et données clients ne sont pas modifiés.

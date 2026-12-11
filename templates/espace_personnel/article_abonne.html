@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}{{ article.titre if article else 'On décortique' }} | Les Fous d’Astro{% endblock %}
+{% block meta_description %}Articles et exemples commentés de Cécile, réservés aux abonnés.{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='ce-qui-se-joue.css', v='20261210-articles-prives') }}">
+{% include 'espace_personnel/_navigation.html' %}
+<main class="decryptages-shell decryptages-lecture">
+  <a class="decryptages-back" href="{{ url_for('espace_personnel.on_decortique') }}">← On décortique</a>
+  {% if article %}
+  <article class="decryptage-lecture">
+    <header>
+      <p class="decryptage-category">{{ article.categorie or 'Avec Cécile' }}</p>
+      <h1>{{ article.titre }}</h1>
+      {% if article.date_libelle %}<p class="decryptage-date">{{ article.date_libelle }} · Article réservé aux abonnés</p>{% endif %}
+      {% if article.description %}<p class="decryptage-chapeau">{{ article.description }}</p>{% endif %}
+      {% if article.image %}<img class="decryptage-image-tete" src="{{ article.image }}" alt="{{ article.image_alt }}">{% endif %}
+    </header>
+    <div class="decryptage-contenu">{{ article.contenu|safe }}</div>
+  </article>
+  {% else %}
+  <section class="decryptage-lecture" role="status">
+    {% if acces_refuse %}
+      <h1>Un peu plus loin dans l’astro</h1>
+      <p>La lecture de cet article est incluse dans Boussole lunaire, Accompagnement Astral et la bêta.</p>
+      <a class="decryptage-button" href="{{ url_for('boussole.index') }}">Découvrir Boussole lunaire →</a>
+    {% elif introuvable %}
+      <h1>Cet article n’est plus disponible</h1>
+      <p>Il a peut-être été retiré ou est en cours de préparation.</p>
+    {% else %}
+      <h1>Un instant, le ciel est couvert</h1>
+      <p>L’article n’a pas pu être chargé. Tu peux revenir dans quelques instants.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+</main>
+{% endblock %}

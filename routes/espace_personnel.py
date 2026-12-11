@@ -2915,7 +2915,7 @@ def contexte_auth_espace():
     droits = droits_pour_compte(utilisateur.id if utilisateur else None)
     presentation = dict(droits,
         mecanismes=droits.get("mecanismes", droits.get("extraction_ia", False)),
-        articles_abonnes=droits.get("articles_abonnes", droits.get("actif", False)))
+        articles_abonnes=administratrice_connectee() or droits.get("articles_abonnes", droits.get("actif", False)))
     return {"csrf_espace": jeton_csrf_espace, "avatars_espace": AVATARS_ESPACE,
             "fonction_espace": lambda cle: fonction_espace(cle, presentation),
             "fonctions_espace": fonctions_espace(presentation),
@@ -4206,7 +4206,7 @@ def _presentation_fonction(cle, statut=200):
     droits = droits_pour_compte(utilisateur.id if utilisateur else None)
     presentation = dict(droits,
         mecanismes=droits.get("mecanismes", droits.get("extraction_ia", False)),
-        articles_abonnes=droits.get("articles_abonnes", droits.get("actif", False)))
+        articles_abonnes=administratrice_connectee() or droits.get("articles_abonnes", droits.get("actif", False)))
     fonction = fonction_espace(cle, presentation)
     if fonction is None:
         abort(404)
@@ -4230,14 +4230,75 @@ def ce_qui_se_joue():
 
 @espace_personnel_bp.route("/communaute/on-decortique")
 def on_decortique():
-    """Structure du blog réservé ; aucun brouillon Bludit n’est chargé."""
-    from utils.acces_abonnement import droits_pour_compte
-    droits = droits_pour_compte(utilisateur_connecte().id)
-    # Le lecteur Bludit privé sera raccordé séparément. Ne jamais utiliser ici
-    # le cache des articles publics, ni proposer des articles fictifs.
-    reponse = current_app.make_response(render_template(
+    from services.articles_abonnes import (
+        ArticlesIndisponibles, acces_articles_abonnes, catalogue_articles,
+        configuration_articles,
+    )
+    acces = acces_articles_abonnes(utilisateur_connecte())
+    erreur = False
+    articles = []
+    configure = configuration_articles() is not None
+    if configure:
+        try:
+            articles = catalogue_articles(acces=acces)
+        except ArticlesIndisponibles:
+            erreur = True
+    return _reponse_article_prive(render_template(
         "espace_personnel/ce_qui_se_joue.html",
-        articles=[], acces_articles=droits.get("articles_abonnes", droits.get("actif", False)), en_preparation=True,
-    ))
+        articles=articles, acces_articles=acces, en_preparation=not configure,
+        articles_indisponibles=erreur,
+    ), 503 if erreur else 200)
+
+
+def _reponse_article_prive(contenu, statut=200):
+    reponse = current_app.make_response((contenu, statut))
+    reponse.headers["Cache-Control"] = "private, no-store, max-age=0"
+    reponse.headers["Vary"] = "Cookie"
     reponse.headers["X-Robots-Tag"] = "noindex, nofollow"
+    reponse.headers["Referrer-Policy"] = "no-referrer"
+    reponse.headers["X-Content-Type-Options"] = "nosniff"
+    reponse.headers["X-Frame-Options"] = "SAMEORIGIN"
+    return reponse
+
+
+@espace_personnel_bp.route("/communaute/on-decortique/articles/<article_id>")
+def article_abonne(article_id):
+    from services.articles_abonnes import (
+        ArticlesIndisponibles, ArticleIntrouvable, acces_articles_abonnes, lire_article,
+    )
+    if not acces_articles_abonnes(utilisateur_connecte()):
+        return _reponse_article_prive(render_template(
+            "espace_personnel/article_abonne.html", article=None, acces_refuse=True,
+        ), 403)
+    try:
+        article = lire_article(article_id)
+    except ArticleIntrouvable:
+        return _reponse_article_prive(render_template(
+            "espace_personnel/article_abonne.html", article=None, introuvable=True,
+        ), 404)
+    except ArticlesIndisponibles:
+        return _reponse_article_prive(render_template(
+            "espace_personnel/article_abonne.html", article=None, indisponible=True,
+        ), 503)
+    return _reponse_article_prive(render_template("espace_personnel/article_abonne.html", article=article))
+
+
+@espace_personnel_bp.route("/communaute/on-decortique/articles/<article_id>/medias/<media_id>")
+def media_article_abonne(article_id, media_id):
+    from services.articles_abonnes import (
+        ArticlesIndisponibles, ArticleIntrouvable, acces_articles_abonnes, lire_media,
+    )
+    # Contrôle avant la requête Bludit : aucun octet privé pour un compte gratuit.
+    if not acces_articles_abonnes(utilisateur_connecte()):
+        return _reponse_article_prive("Accès abonné requis.", 403)
+    try:
+        contenu, mime = lire_media(article_id, media_id)
+    except ArticleIntrouvable:
+        return _reponse_article_prive("Média introuvable.", 404)
+    except ArticlesIndisponibles:
+        return _reponse_article_prive("Média temporairement indisponible.", 503)
+    reponse = _reponse_article_prive(contenu)
+    reponse.headers["Content-Type"] = mime
+    reponse.headers["Content-Disposition"] = "inline"
+    reponse.headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
     return reponse
