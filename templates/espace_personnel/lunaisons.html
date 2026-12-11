@@ -5,11 +5,10 @@
 {% include 'espace_personnel/_navigation.html' %}
 <main class="lunaisons-shell">
   <header class="lunaisons-entete"><h1 class="astral-titre astral-titre--clair">Les <em class="astral-accent">lunaisons</em></h1><p>Les cartes et les lectures collectives de Cécile pour les Nouvelles et Pleines Lunes sont accessibles dès le compte gratuit. Les mails qui les relient à ton thème natal sont réservés à Accompagnement Astral.</p></header>
-  <p><a class="lunaison-bouton" href="/blog">Retrouver aussi mes anciennes publications sur le Blog →</a></p>
   <div class="lunaisons-grille">
     {% for lunaison in lunaisons %}
     <article class="lunaison-carte">
-      <p class="lunaison-date">{% if lunaison.nouvelle %}<span class="espace-nouveautes-point" role="img" aria-label="Lecture non encore consultée" title="Lecture non encore consultée"></span>{% endif %}{{ lunaison.libelle }} · {{ lunaison.date_locale.strftime('%d.%m.%Y') }}</p>
+      <p class="lunaison-date">{% if lunaison.nouvelle %}<span class="espace-nouveautes-point" role="img" aria-label="Nouvelle publication" title="Nouvelle publication"></span>{% endif %}{{ lunaison.libelle }} · {{ lunaison.date_locale.strftime('%d.%m.%Y') }}</p>
       <h2>{{ lunaison.analyse.titre_valide or lunaison.libelle }}</h2>
       {% if lunaison.carte %}<a class="lunaison-carte-illustration" href="{{ url_for('lunaisons.fiche',nature=lunaison.analyse.type_lunaison,date_utc=lunaison.analyse.date_utc) }}"><img src="{{ url_for('lunaisons.fichier',identifiant=lunaison.carte.id) }}" width="{{ lunaison.carte.largeur }}" height="{{ lunaison.carte.hauteur }}" alt="Carte de la {{ lunaison.libelle }} du {{ lunaison.date_locale.strftime('%d.%m.%Y') }}" loading="lazy"></a>{% endif %}
       <p>{{ lunaison.analyse.texte_valide|truncate(230) }}</p>

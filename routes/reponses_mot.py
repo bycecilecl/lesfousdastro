@@ -24,7 +24,8 @@ def proteger():
         if _json():
             return jsonify(ok=False, erreur="Reconnecte-toi pour retrouver les réponses."), 401
         return redirect(url_for("espace_personnel.connexion", suivant=request.full_path))
-    if not autorise(utilisateur):
+    lecture_mot = request.endpoint == "reponses_mot.lire_mot" and request.method in {"GET", "HEAD"}
+    if not lecture_mot and not autorise(utilisateur):
         if _json():
             return jsonify(ok=False, erreur="Ces échanges sont réservés aux abonnés actifs."), 403
         abort(403, "Ces échanges sont réservés aux abonnés actifs.")

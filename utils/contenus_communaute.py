@@ -45,7 +45,8 @@ def valider_lien(url, libelle):
 
 
 def mot_accueil_visible(droits, administratrice=False):
-    if not (administratrice or droits.get("actif")) or not stockage_pret(MotAccueil):
+    """Dernier mot publié sur l’accueil des membres, y compris les comptes gratuits."""
+    if not stockage_pret(MotAccueil):
         return None
     return MotAccueil.query.filter_by(publie=True).order_by(
         MotAccueil.date_publication.desc(), MotAccueil.date_creation.desc(), MotAccueil.id.desc()).first()

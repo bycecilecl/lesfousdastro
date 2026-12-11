@@ -74,9 +74,17 @@ def index():
     donnees = [_donnees(a) for a in analyses[:12]]
     for lunaison in donnees:
         lunaison["nouvelle"] = vues is not None and str(lunaison["analyse"].id) not in vues
-    return render_template("espace_personnel/lunaisons.html",
+    # Acquitter aussi les anciennes pages : le badge avertit d’une publication, pas d’une lecture à finir.
+    sources_publiees = [str(identifiant) for (identifiant,) in db.session.query(AnalyseLunaison.id).filter(
+        AnalyseLunaison.validee_le.isnot(None), AnalyseLunaison.texte_valide.isnot(None),
+        AnalyseLunaison.texte_valide != "").all()]
+    reponse = render_template("espace_personnel/lunaisons.html",
                            lunaisons=donnees, stockage=True,
                            page=page, suite=len(analyses) > 12)
+    if request.method == "GET":
+        from utils.nouveautes_espace import marquer_vues
+        marquer_vues(utilisateur_connecte().id, "lunaisons", sources_publiees)
+    return reponse
 
 
 @lunaisons_bp.route("/mon-espace/lunaisons/<nature>/<date_utc>")

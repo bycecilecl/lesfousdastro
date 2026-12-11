@@ -65,10 +65,15 @@ def _articles_publies():
         return ids
 
 
-def marquer_vue(utilisateur_id, rubrique, source_id):
-    """À appeler après la lecture et le rendu réussis, jamais sur une liste/image."""
-    if not utilisateur_id or rubrique not in RUBRIQUES or not isinstance(source_id, str) or not 1 <= len(source_id) <= 80:
+def marquer_vues(utilisateur_id, rubrique, source_ids):
+    """Accuse réception des publications après le rendu réussi d'une rubrique."""
+    if not utilisateur_id or rubrique not in RUBRIQUES:
         return False
+    ids = set(source_ids)
+    if any(not isinstance(identifiant, str) or not 1 <= len(identifiant) <= 80 for identifiant in ids):
+        return False
+    if not ids:
+        return True
     try:
         if not stockage_pret():
             return False
@@ -79,17 +84,27 @@ def marquer_vue(utilisateur_id, rubrique, source_id):
             from sqlalchemy.dialects.sqlite import insert
         else:
             return False
-        requete = insert(LectureNouveaute).values(utilisateur_id=utilisateur_id,
-            rubrique=rubrique, source_id=source_id, vue_le=datetime.now(timezone.utc))
-        db.session.execute(requete.on_conflict_do_nothing(
-            index_elements=("utilisateur_id", "rubrique", "source_id")),
-            bind_arguments={"mapper": LectureNouveaute})
+        instant = datetime.now(timezone.utc)
+        ids = sorted(ids)
+        for debut in range(0, len(ids), 200):
+            requete = insert(LectureNouveaute).values([
+                {"utilisateur_id": utilisateur_id, "rubrique": rubrique,
+                 "source_id": identifiant, "vue_le": instant}
+                for identifiant in ids[debut:debut + 200]])
+            db.session.execute(requete.on_conflict_do_nothing(
+                index_elements=("utilisateur_id", "rubrique", "source_id")),
+                bind_arguments={"mapper": LectureNouveaute})
         db.session.commit()
         return True
     except SQLAlchemyError:
         db.session.rollback()
         logging.getLogger(__name__).warning("[NOUVEAUTES] État de consultation indisponible ; lecture conservée.")
         return False
+
+
+def marquer_vue(utilisateur_id, rubrique, source_id):
+    """L'ouverture directe d'une publication acquitte aussi sa nouveauté."""
+    return marquer_vues(utilisateur_id, rubrique, [source_id])
 
 
 def sources_vues(utilisateur_id, rubrique):

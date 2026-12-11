@@ -4249,11 +4249,15 @@ def on_decortique():
     vues = sources_vues(utilisateur_connecte().id, "on_decortique") if acces else None
     for article in articles:
         article["nouveau"] = vues is not None and article["id"] not in vues
-    return _reponse_article_prive(render_template(
+    reponse = _reponse_article_prive(render_template(
         "espace_personnel/ce_qui_se_joue.html",
         articles=articles, acces_articles=acces, en_preparation=not configure,
         articles_indisponibles=erreur,
     ), 503 if erreur else 200)
+    if acces and configure and not erreur and request.method == "GET":
+        from utils.nouveautes_espace import marquer_vues
+        marquer_vues(utilisateur_connecte().id, "on_decortique", [article["id"] for article in articles])
+    return reponse
 
 
 def _reponse_article_prive(contenu, statut=200):

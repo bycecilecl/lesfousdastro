@@ -63,7 +63,10 @@ def proteger():
         if _json():
             return jsonify(error="La communauté est en cours de préparation."), 503
         return render_template("communaute/acces.html", stockage=False), 503
-    if request.endpoint != "communaute.mon_profil" and not _membre(utilisateur):
+    lecture_mot = request.method in {"GET", "HEAD"} and request.endpoint in {
+        "communaute.mots_accueil", "communaute.lire_mot_accueil",
+    }
+    if request.endpoint != "communaute.mon_profil" and not lecture_mot and not _membre(utilisateur):
         if _json():
             return jsonify(error="La communauté est réservée aux membres du groupe bêta."), 403
         return render_template("communaute/acces.html", stockage=True), 403
@@ -191,7 +194,9 @@ def mots_accueil():
         lignes = requete.order_by(MotAccueil.date_publication.desc().nullslast(),
             MotAccueil.date_creation.desc(), MotAccueil.id.desc()).offset((page-1)*12).limit(13).all()
     mots = lignes[:12]
-    return _rendre("mots_accueil.html", mots=mots, page=page, suite=len(lignes)>12, stockage=pret)
+    from utils.reponses_mot_accueil import autorise
+    return _rendre("mots_accueil.html", mots=mots, page=page, suite=len(lignes)>12, stockage=pret,
+        peut_lire_reponses_mot=autorise(utilisateur_connecte()))
 
 
 @communaute_bp.route("/mots-de-cecile/<uuid:mot_id>")
