@@ -275,6 +275,7 @@ def test_uploaded_slides_do_not_call_our_own_flask_workers(monkeypatch):
     monkeypatch.setattr("requests.get", request)
     assert jpeg_slide("/blog/media/pages/test/1.webp").startswith(b"\xff\xd8")
     assert request.call_args.args[0] == "https://edition.example.test/bl-content/uploads/pages/test/1.webp"
+    assert request.call_args.kwargs["headers"]["User-Agent"] == "LesFousDAstroBlog/1.0"
 
 
 def test_static_slides_are_read_locally_without_worker_recursion(monkeypatch, tmp_path):

@@ -229,7 +229,8 @@ def jpeg_slide(source):
                 raise ValueError("Bludit HTTPS non configuré")
             upstream = cms + "/bl-content/uploads/" + parsed.path.removeprefix("/blog/media/")
             try:
-                with requests.get(upstream, timeout=(5, 20), stream=True, allow_redirects=False) as response:
+                with requests.get(upstream, headers={"User-Agent": "LesFousDAstroBlog/1.0"},
+                                  timeout=(5, 20), stream=True, allow_redirects=False) as response:
                     if response.status_code != 200:
                         raise ValueError("Image du site indisponible")
                     data = bytearray()
