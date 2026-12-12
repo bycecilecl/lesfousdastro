@@ -60,6 +60,7 @@ def environment(monkeypatch):
     monkeypatch.setenv("BLUDIT_BLOG_URL", "https://edition.example.test")
     monkeypatch.setenv("BLUDIT_BLOG_API_TOKEN", "test-cms-token")
     monkeypatch.delenv("INSTAGRAM_BD_AUTO", raising=False)
+    monkeypatch.delenv("FACEBOOK_BD_AUTO", raising=False)
     monkeypatch.delenv("INSTAGRAM_BD_PUBLIC_URL", raising=False)
     monkeypatch.setattr("requests.request", Mock(side_effect=AssertionError("Real network forbidden")))
     monkeypatch.setattr("requests.get", Mock(side_effect=AssertionError("Real network forbidden")))

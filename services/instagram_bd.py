@@ -274,12 +274,13 @@ class MetaClient:
         if not self.token or not re.fullmatch(r"v[0-9]+\.0", self.version):
             raise ValueError("Connexion Meta non configurée")
 
-    def call(self, method, path, **data):
+    def call(self, method, path, *, files=None, **data):
         try:
             response = requests.request(method, f"https://{self.host}/{self.version}/{path}",
                 headers={"Authorization": f"Bearer {self.token}"},
                 params=data if method == "GET" else None,
                 data=data if method == "POST" else None,
+                files=files,
                 timeout=(5, 30), allow_redirects=False)
             payload = response.json()
         except (requests.RequestException, ValueError):

@@ -2,6 +2,11 @@
 
 ## Fonctionnement prévu
 
+L'envoi optionnel des mêmes slides sur la Page Facebook, sans lien vers le site,
+possède son propre accès et son propre suivi : voir [facebook-bd.md](facebook-bd.md).
+Le partage automatique d'une publication via l'API Instagram ne suffit pas à
+la publier également sur Facebook.
+
 Tu continues de publier les BD dans Bludit. Après activation, le site interroge
 Bludit toutes les 60 secondes et envoie les nouvelles BD à ton compte Instagram
 professionnel. Le délai réel comprend aussi le traitement des images par Meta.
