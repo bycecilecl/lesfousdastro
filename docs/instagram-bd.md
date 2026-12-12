@@ -30,7 +30,14 @@ des images, la courte description Bludit sert de solution de repli.
 Instagram limite la légende à **2 200 caractères**, lien compris. Si l'ensemble
 dépasse cette taille, le programme produit un extrait en privilégiant une fin de
 phrase ou de paragraphe, avec la mention explicite « … Suite de l’article : » et
-le lien. La commande `preview` affiche la longueur et signale cet extrait. Le
+le lien. **La place des hashtags écrits dans le texte est réservée avant de couper
+l'article** : ceux qui se trouvent après la coupure sont ajoutés intégralement à
+la fin de la légende, sans répéter ceux déjà présents dans l'extrait. Les hashtags
+ne doivent donc pas être déplacés au début de l'article. Les mots-clés du champ
+Tags de Bludit ne sont pas ajoutés comme hashtags. Si leur nombre dépasse la
+limite API de 30 ou si les hashtags et le lien prennent à eux seuls toute la place,
+le programme signale une erreur plutôt que d'en supprimer silencieusement.
+La commande `preview` affiche la longueur et signale cet extrait. Le
 texte du site reste intégral. Ce changement concerne les prochains envois ;
 modifier l'article ne corrige pas la légende d'une publication déjà envoyée.
 

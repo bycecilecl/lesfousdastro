@@ -117,18 +117,32 @@ def plain(value):
     return " ".join(article_text(value).split())
 
 
+def _hashtags(text):
+    # Protect real text hashtags, not fragments belonging to an article URL.
+    links = [(match.start(), match.end()) for match in re.finditer(r"https?://\S+", text)]
+    return [match for match in re.finditer(r"(?<![\w/#])#[\w\u0300-\u036f]+", text)
+            if not any(start <= match.start() < end for start, end in links)]
+
+
 def caption_for(comic, content):
     body = article_text(content)
     source = "article" if body else "description"
     text = "\n\n".join(filter(None, [plain(comic["title"]), body or plain(comic["description"])]))
+    matches = _hashtags(text)
+    if len(matches) > 30:
+        raise ValueError("La légende contient plus de 30 hashtags ; réduis leur nombre avant publication")
+    hashtags = {}
+    for match in matches:
+        hashtags.setdefault(match.group().casefold(), match.group())
     url = public_origin() + "/bd/" + quote(comic["slug"], safe="")
     complete = text + "\n\n" + url
     if len(complete) <= 2200:
         return complete, source, False
     suffix = "\n\n… Suite de l’article :\n" + url
-    budget = 2200 - len(suffix)
+    reserved = suffix + ("\n\n" + " ".join(hashtags.values()) if hashtags else "")
+    budget = 2200 - len(reserved)
     if budget <= 0:
-        raise ValueError("L'adresse de la BD est trop longue pour une légende Instagram")
+        raise ValueError("Les hashtags et le lien dépassent la place disponible ; raccourcis-les avant publication")
     excerpt = text[:budget].rstrip()
     # Prefer a complete paragraph or sentence near the limit; otherwise a word.
     boundaries = [excerpt.rfind("\n\n")]
@@ -140,6 +154,15 @@ def caption_for(comic, content):
         space = excerpt.rfind(" ")
         if space > 0:
             excerpt = excerpt[:space].rstrip()
+    # Never leave half a hashtag in the excerpt. Full tokens are restored below.
+    for match in matches:
+        if match.start() < len(excerpt) < match.end():
+            excerpt = excerpt[:match.start()].rstrip()
+            break
+    present = {match.group().casefold() for match in _hashtags(excerpt)}
+    missing = [tag for key, tag in hashtags.items() if key not in present]
+    if missing:
+        suffix += "\n\n" + " ".join(missing)
     return excerpt + suffix, source, True
 
 

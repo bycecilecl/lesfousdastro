@@ -359,6 +359,51 @@ def test_caption_at_exact_limit_is_kept_in_full():
     assert body in comic["caption"]
 
 
+def test_long_article_retains_all_trailing_hashtags():
+    tags = "#mars #vierge #astrologie #signesduzodiaque #themeastral"
+    comic = comic_data(page(content="<p>" + "Une phrase complète. " * 200 + "</p><p>" + tags + "</p>"))
+    assert len(comic["caption"]) <= 2200
+    assert comic["caption_truncated"] is True
+    assert comic["caption"].endswith(tags)
+    for tag in tags.split():
+        assert comic["caption"].count(tag) == 1
+
+
+def test_hashtags_already_present_in_excerpt_are_not_duplicated():
+    body = "<p>#Mars accompagne ton action.</p><p>" + "Une phrase complète. " * 200
+    comic = comic_data(page(content=body + "</p><p>#mars #énergie #新月 #theme_astral</p>"))
+    assert len(comic["caption"]) <= 2200
+    assert comic["caption"].count("#Mars") == 1
+    assert "#mars" not in comic["caption"]
+    assert comic["caption"].endswith("#énergie #新月 #theme_astral")
+
+
+def test_hashtag_intersecting_cut_is_kept_whole_at_end():
+    from services.instagram_bd import _hashtags
+    tag = "#" + "theme" * 80
+    body = "<p>" + "L’action avance avec méthode. " * 65 + tag + " encore des mots. " * 100 + "</p>"
+    comic = comic_data(page(content=body))
+    assert len(comic["caption"]) <= 2200
+    assert [match.group() for match in _hashtags(comic["caption"])] == [tag]
+
+
+def test_url_fragments_are_not_moved_as_hashtags():
+    comic = comic_data(page(content="<p>https://example.test/page/#sommaire</p><p>" +
+        "Une phrase complète. " * 200 + "</p><p>#mars</p>"))
+    assert comic["caption"].endswith("#mars")
+    assert comic["caption"].count("#sommaire") == 1
+
+
+def test_hashtags_over_platform_count_limit_are_not_silently_removed():
+    with pytest.raises(ValueError, match="plus de 30 hashtags"):
+        comic_data(page(content="<p>" + " ".join(f"#tag{i}" for i in range(31)) + "</p>"))
+
+
+def test_hashtags_too_long_for_caption_stop_instead_of_being_cut():
+    with pytest.raises(ValueError, match="hashtags et le lien"):
+        comic_data(page(content="<p>#" + "a" * 2200 + "</p>"))
+
+
 def test_article_edit_does_not_change_or_duplicate_already_published_post(connection):
     initialize(connection, [])
     comic = page()
