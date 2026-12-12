@@ -34,6 +34,9 @@ def main():
         if not comic:
             raise ValueError("BD publiée introuvable")
         print(comic["caption"])
+        print(f"\nLégende : {len(comic['caption'])}/2200 caractères ; source : {comic['caption_source']}")
+        if comic["caption_truncated"]:
+            print("Article trop long : seul un extrait avec le lien vers la suite sera publié.")
         print(f"\n{len(comic['sources'])} slides ; exclusion : {comic['excluded']}")
         for index, source in enumerate(comic["sources"], 1):
             print(index, "image intégrée" if source.startswith("data:") else source)

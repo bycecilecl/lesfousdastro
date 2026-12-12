@@ -68,18 +68,79 @@ def scope_key():
 
 
 class _Text(HTMLParser):
+    blocks = {"p", "div", "section", "article", "h1", "h2", "h3", "h4", "h5", "h6",
+              "blockquote", "ul", "ol", "table", "tr", "pre", "figure", "figcaption"}
+    hidden = {"script", "style", "noscript", "template", "svg", "head"}
+
     def __init__(self):
         super().__init__()
         self.parts = []
+        self.ignored = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.hidden:
+            self.ignored += 1
+        elif not self.ignored:
+            if tag in self.blocks:
+                self.parts.append("\n\n")
+            elif tag == "li":
+                self.parts.append("• " if self.parts and self.parts[-1].endswith("\n") else "\n• ")
+            elif tag == "br":
+                self.parts.append("\n")
+
+    def handle_endtag(self, tag):
+        if tag in self.hidden:
+            self.ignored = max(0, self.ignored - 1)
+        elif not self.ignored:
+            if tag in self.blocks:
+                self.parts.append("\n\n")
+            elif tag == "li":
+                self.parts.append("\n")
 
     def handle_data(self, data):
-        self.parts.append(data)
+        if not self.ignored:
+            value = re.sub(r"\s+", " ", data)
+            if value == " " and self.parts and self.parts[-1].endswith("\n"):
+                return
+            self.parts.append(value)
+
+
+def article_text(value):
+    """Keep the article's visible paragraphs, never image alt text or HTML."""
+    parser = _Text()
+    parser.feed(str(value or ""))
+    lines = [line.strip() for line in "".join(parser.parts).splitlines()]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
 
 def plain(value):
-    parser = _Text()
-    parser.feed(str(value or ""))
-    return " ".join(" ".join(parser.parts).split())
+    return " ".join(article_text(value).split())
+
+
+def caption_for(comic, content):
+    body = article_text(content)
+    source = "article" if body else "description"
+    text = "\n\n".join(filter(None, [plain(comic["title"]), body or plain(comic["description"])]))
+    url = public_origin() + "/bd/" + quote(comic["slug"], safe="")
+    complete = text + "\n\n" + url
+    if len(complete) <= 2200:
+        return complete, source, False
+    suffix = "\n\n… Suite de l’article :\n" + url
+    budget = 2200 - len(suffix)
+    if budget <= 0:
+        raise ValueError("L'adresse de la BD est trop longue pour une légende Instagram")
+    excerpt = text[:budget].rstrip()
+    # Prefer a complete paragraph or sentence near the limit; otherwise a word.
+    boundaries = [excerpt.rfind("\n\n")]
+    boundaries.extend(match.end() for match in re.finditer(r"[.!?…](?=\s|$)", excerpt))
+    natural = max(boundaries)
+    if natural >= budget * 0.6:
+        excerpt = excerpt[:natural].rstrip()
+    elif len(text) > budget and not text[budget].isspace():
+        space = excerpt.rfind(" ")
+        if space > 0:
+            excerpt = excerpt[:space].rstrip()
+    return excerpt + suffix, source, True
 
 
 def comic_data(page):
@@ -100,13 +161,11 @@ def comic_data(page):
     sources = [source.replace("/bl-content/uploads/", "/blog/media/", 1)
                if source.startswith("/bl-content/uploads/") else source
                for source in bd_image_sources(content)]
-    caption = "\n\n".join(filter(None, [plain(comic["title"]), plain(comic["description"])]))
-    caption = caption[:1950].rstrip() + "\n\n" + public_origin() + "/bd/" + quote(comic["slug"], safe="")
-    if len(caption) > 2200:
-        raise ValueError("Légende Instagram trop longue")
+    caption, caption_source, caption_truncated = caption_for(comic, content)
     fingerprint = hashlib.sha256(json.dumps(
         [sources, caption], ensure_ascii=False).encode()).hexdigest()[:24]
     return {**comic, "sources": sources, "caption": caption,
+            "caption_source": caption_source, "caption_truncated": caption_truncated,
             "excluded": excluded, "fingerprint": fingerprint}
 
 

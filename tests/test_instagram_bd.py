@@ -13,7 +13,7 @@ from PIL import Image
 from sqlalchemy import create_engine, select
 
 from services import bludit_blog
-from services.instagram_bd import (MetaClient, MetaError, comic_data, initialize,
+from services.instagram_bd import (MetaClient, MetaError, article_text, comic_data, initialize,
                                   jpeg_slide, metadata, posts, queue_one, synchronize)
 from services.instagram_bd_worker import run_once, start_instagram_bd
 
@@ -316,6 +316,61 @@ def test_cms_media_paths_and_caption_are_prepared_without_flask():
     comic = comic_data(page(content='<img src="https://edition.example.test/bl-content/uploads/pages/a/1.webp"><img src="/bl-content/uploads/pages/a/2.webp">'))
     assert comic["sources"] == ["/blog/media/pages/a/1.webp", "/blog/media/pages/a/2.webp"]
     assert comic["caption"].endswith("https://lesfousdastro.fr/bd/mars-vierge")
+
+
+def test_caption_uses_article_body_and_preserves_paragraphs_not_seo_description():
+    comic = comic_data(page(content='<img src="/static/test.png" alt="Ne pas copier ce texte">'
+        '<h2>On décortique</h2><p>Mars représente l’<strong>action</strong> &amp; l’énergie.</p>'
+        '<p>Choisir où placer ton effort.</p>', description="Texte SEO à ignorer"))
+    assert comic["caption"].startswith("Mars en Vierge\n\nOn décortique\n\nMars représente l’action & l’énergie.\n\nChoisir où placer ton effort.")
+    assert "Texte SEO" not in comic["caption"]
+    assert "Ne pas copier" not in comic["caption"]
+    assert comic["caption_source"] == "article"
+    assert comic["caption_truncated"] is False
+
+
+def test_image_only_comic_keeps_description_fallback():
+    comic = comic_data(page())
+    assert comic["caption_source"] == "description"
+    assert "Deux minutes" in comic["caption"]
+
+
+def test_article_text_skips_scripts_and_styles_keeps_lists_and_breaks():
+    value = '<style>.private { color:red; }</style><script>privateCode()</script>'
+    value += '<p>Bonjour<br>à toi.</p><ul><li>Premier <em>point</em></li><li>Deuxième</li></ul>'
+    assert article_text(value) == "Bonjour\nà toi.\n\n• Premier point\n• Deuxième"
+
+
+def test_long_article_uses_explicit_excerpt_and_never_exceeds_caption_limit():
+    comic = comic_data(page(content="<p>" + "Une phrase complète. " * 200 + "</p>"))
+    assert len(comic["caption"]) <= 2200
+    assert comic["caption_truncated"] is True
+    assert "… Suite de l’article :\nhttps://lesfousdastro.fr/bd/mars-vierge" in comic["caption"]
+    assert comic["caption"].split("\n\n… Suite")[0].endswith("Une phrase complète.")
+
+
+def test_caption_at_exact_limit_is_kept_in_full():
+    ending = "\n\nhttps://lesfousdastro.fr/bd/mars-vierge"
+    prefix = "Mars en Vierge\n\n"
+    body = "é" * (2200-len(prefix)-len(ending))
+    comic = comic_data(page(content=f"<p>{body}</p>"))
+    assert len(comic["caption"]) == 2200
+    assert comic["caption_truncated"] is False
+    assert body in comic["caption"]
+
+
+def test_article_edit_does_not_change_or_duplicate_already_published_post(connection):
+    initialize(connection, [])
+    comic = page()
+    comic["content"] += "<p>Texte initial.</p>"
+    client = FakeMeta()
+    synchronize(connection, [comic], client)
+    original_caption = client.created[-1]["caption"]
+    comic["content"] += "<p>Ajout après publication.</p>"
+    synchronize(connection, [comic], client)
+    assert len(client.published) == 1
+    assert client.created[-1]["caption"] == original_caption
+    assert "Ajout après publication" not in original_caption
 
 
 def test_worker_disabled_by_default():

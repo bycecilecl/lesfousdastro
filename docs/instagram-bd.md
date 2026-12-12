@@ -22,8 +22,19 @@ base64 dans une BD publiée. Les serveurs d'images externes et les brouillons so
 refusés. Le carrousel comporte 1 à 20 slides ; une BD plus longue est signalée
 en erreur, jamais tronquée.
 
-La légende reprend **le titre, la courte description de Bludit et l'adresse de la
-BD**. La description peut donc être rédigée comme légende Instagram. Pour exclure
+La légende reprend **le titre, le texte du corps de l'article et l'adresse de la
+BD**. Les paragraphes et les listes sont conservés ; les images, balises HTML,
+scripts et styles ne sont pas ajoutés à la légende. Si l'article ne contient que
+des images, la courte description Bludit sert de solution de repli.
+
+Instagram limite la légende à **2 200 caractères**, lien compris. Si l'ensemble
+dépasse cette taille, le programme produit un extrait en privilégiant une fin de
+phrase ou de paragraphe, avec la mention explicite « … Suite de l’article : » et
+le lien. La commande `preview` affiche la longueur et signale cet extrait. Le
+texte du site reste intégral. Ce changement concerne les prochains envois ;
+modifier l'article ne corrige pas la légende d'une publication déjà envoyée.
+
+Pour exclure
 une nouvelle BD, ajoute le mot-clé **sans-instagram avant sa publication**. Cette
 exclusion est conservée ; retirer le mot-clé ne republie pas automatiquement la BD.
 
