@@ -47,3 +47,6 @@ demarrer_bilans_journal(app)
 
 from services.revolution_solaire_worker import demarrer_relances_rs
 demarrer_relances_rs(app)
+
+from services.instagram_bd_worker import start_instagram_bd
+start_instagram_bd(app)

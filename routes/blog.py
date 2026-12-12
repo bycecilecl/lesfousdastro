@@ -1,6 +1,5 @@
 # routes/blog.py
 from pathlib import Path
-from html.parser import HTMLParser
 import base64
 import binascii
 from datetime import datetime, timedelta, timezone
@@ -18,6 +17,7 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 import markdown
 import yaml
 from services.bludit_blog import published_pages
+from services.bd_content import BD_THEMES, BD_THEME_ALIASES, bd_image_sources, is_bd_page
 from services.article_comments import comments_context
 
 blog_bp = Blueprint("blog", __name__)
@@ -65,37 +65,6 @@ BLUDIT_CATEGORIES = {
     "astrologie-vedique": "Astrologie védique",
     "astrologie-uranienne": "Astrologie uranienne",
 }
-
-BD_THEMES = {
-    "bases": "Les bases",
-    "placements": "Les placements",
-    "aspects": "Les aspects",
-    "sitcom-astro": "Sitcom astro",
-}
-BD_THEME_ALIASES = {
-    "les-bases": "bases",
-    "les-placements": "placements",
-    "les-aspects": "aspects",
-}
-
-
-class _ImageSources(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.sources = []
-
-    def handle_starttag(self, tag, attrs):
-        if tag == "img":
-            source = dict(attrs).get("src", "")
-            if source:
-                self.sources.append(source)
-
-
-def bd_image_sources(content: str) -> list[str]:
-    parser = _ImageSources()
-    parser.feed(content)
-    return parser.sources
-
 
 def bd_image_content(content: str, slug: str) -> tuple[str, list[str]]:
     """Give pasted images real URLs so they can open, zoom and be shared."""
@@ -262,13 +231,9 @@ def bd_from_bludit(page: dict) -> dict | None:
     """Turn a published Bludit BD or themed category into a comic page."""
     category = str(page.get("category") or "").strip().lower().replace(" ", "-")
     category_theme = BD_THEME_ALIASES.get(category, category)
-    if (page.get("type") != "published"
-            or (category not in {"bd", "bandes-dessinees"}
-                and category_theme not in BD_THEMES)):
+    if not is_bd_page(page):
         return None
-    slug = page.get("slug")
-    if not isinstance(slug, str) or not slug or "/" in slug or ".." in slug:
-        return None
+    slug = page["slug"]
     tags = page.get("tags") or {}
     if isinstance(tags, dict):
         tag_keys = tags.keys()
@@ -406,6 +371,26 @@ def bd_embedded_image(slug, index):
     return Response(body, content_type=allowed[image_type], headers={
         "Cache-Control": "public, max-age=300",
         "X-Content-Type-Options": "nosniff",
+    })
+
+
+@blog_bp.route("/bd/<slug>/instagram/<int:index>.jpg")
+def bd_instagram_image(slug, index):
+    """JPEG export of an already public comic; no draft or arbitrary URL input."""
+    from services.instagram_bd import comic_data, jpeg_slide
+    raw = next((page for page in published_pages() if page.get("slug") == slug), None)
+    if raw is None:
+        abort(404)
+    comic = comic_data(raw)
+    if (not comic or comic["excluded"] or index >= len(comic["sources"])
+            or request.args.get("v") != comic["fingerprint"]):
+        abort(404)
+    try:
+        body = jpeg_slide(comic["sources"][index])
+    except ValueError:
+        abort(422)
+    return Response(body, content_type="image/jpeg", headers={
+        "Cache-Control": "public, max-age=60", "X-Content-Type-Options": "nosniff",
     })
 
 

@@ -12,6 +12,14 @@ Insérer la planche directement dans le corps du contenu, dans l'ordre de lectur
 
 Le site expose `/bd/rss.xml`, un flux RSS 2.0 réservé aux BD publiées. Chaque entrée contient le titre, la description, l'URL publique de la BD et sa première image. Les brouillons et les BD sans image en sont exclus. Après déploiement, vérifier que l'adresse `https://lesfousdastro.fr/bd/rss.xml` s'ouvre et qu'une BD de test y figure. Dans Pinterest, utiliser un compte professionnel, revendiquer `lesfousdastro.fr`, puis ouvrir **Paramètres > Créer des Épingles en masse > Publication automatique > Connecter le flux RSS** et choisir un tableau. Pinterest récupère les nouvelles entrées avec un délai pouvant atteindre 24 heures. Le flux propose une image par BD pour renvoyer vers la lecture complète sur le site ; vérifier le rendu de la première épingle avant de généraliser.
 
+### Publication automatique sur Instagram
+
+L'intégration optionnelle peut envoyer les nouvelles BD publiées dans Bludit sous
+forme de carrousels Instagram, avec toutes leurs slides dans l'ordre. Elle est
+désactivée par défaut. La connexion Meta, l'initialisation des BD existantes et
+l'activation sur Railway sont décrites dans [instagram-bd.md](instagram-bd.md).
+Le mot-clé `sans-instagram` permet d'exclure une nouvelle BD avant publication.
+
 ## Ce qui est prêt localement
 
 - Le site Flask continue de lire les 42 articles Markdown actuellement en ligne.
