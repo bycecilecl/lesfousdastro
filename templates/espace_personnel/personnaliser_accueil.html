@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}Personnaliser mon accueil | Les Fous d’Astro{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='personnalisation-accueil.css', v='20261212-espacement') }}">
+{% include 'espace_personnel/_navigation.html' %}
+<div class="home-customizer-shell">
+  <a class="home-customizer-back" href="{{ url_for('espace_personnel.accueil') }}">← Mon espace astral</a>
+  <section class="home-customizer-card">
+    <header>
+      <p class="home-customizer-eyebrow">À ta façon</p>
+      <h1 class="astral-titre">Personnaliser <em class="astral-accent">mon accueil</em></h1>
+      <p>Coche les blocs que tu veux voir et choisis leur ordre. Tes réglages sont conservés sur ton compte, sur ordinateur comme sur téléphone.</p>
+      <p class="home-customizer-help">Masquer un bloc ne supprime rien : tu retrouves son contenu dans le menu. Les accès restent ceux de ta formule.</p>
+    </header>
+    {% if erreur %}<p class="home-customizer-error" role="alert">{{ erreur }}</p>{% endif %}
+    {% if not personnalisation.pret %}
+      <p class="home-customizer-error" role="status">La personnalisation est momentanément indisponible. Ton accueil reste accessible avec sa disposition habituelle.</p>
+    {% else %}
+    <form method="post" action="{{ url_for('espace_personnel.personnaliser_accueil') }}" data-home-customizer>
+      <input type="hidden" name="csrf_token" value="{{ csrf_espace() }}">
+      <input type="hidden" name="revision" value="{{ personnalisation.revision }}">
+      <p class="home-customizer-help" id="home-sort-help">Déplace les blocs avec les boutons Monter et Descendre ou, sur ordinateur, avec la poignée à gauche.</p>
+      <noscript><p class="home-customizer-help">Sans JavaScript, choisis une position différente pour chaque bloc, puis enregistre.</p></noscript>
+      <ol class="home-customizer-list" data-block-list aria-describedby="home-sort-help">
+        {% for bloc in blocs %}
+        <li class="home-customizer-row{% if not bloc.visible %} home-customizer-row--hidden{% endif %}" data-block-key="{{ bloc.cle }}" data-block-title="{{ bloc.titre }}">
+          <button type="button" class="home-customizer-handle" data-drag-handle draggable="true" aria-hidden="true" tabindex="-1" title="Faire glisser ce bloc">⋮⋮</button>
+          <div class="home-customizer-choice">
+            <label for="bloc-{{ bloc.cle }}"><input type="checkbox" id="bloc-{{ bloc.cle }}" name="visibles" value="{{ bloc.cle }}" aria-describedby="bloc-description-{{ bloc.cle }}" {% if bloc.visible %}checked{% endif %}><strong>{{ bloc.titre }}</strong></label>
+            <p id="bloc-description-{{ bloc.cle }}">{{ bloc.description }}</p>
+            <span class="home-customizer-visibility" data-visible-label>{{ 'Affiché' if bloc.visible else 'Masqué' }}</span>
+          </div>
+          <label class="home-customizer-position">Position
+            <select name="position_{{ bloc.cle }}" data-block-position aria-label="Position de {{ bloc.titre }}">
+              {% set position = loop.index %}
+              {% for rang in range(1, blocs|length + 1) %}<option value="{{ rang }}" {% if rang == position %}selected{% endif %}>{{ rang }}</option>{% endfor %}
+            </select>
+          </label>
+          <div class="home-customizer-moves">
+            <button type="button" data-move="up" aria-label="Monter : {{ bloc.titre }}" title="Monter" disabled>↑</button>
+            <button type="button" data-move="down" aria-label="Descendre : {{ bloc.titre }}" title="Descendre" disabled>↓</button>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+      {% if blocs|selectattr('cle', 'equalto', 'meteo')|list %}<p class="home-customizer-help">Si tu masques la météo du jour, l’ouverture de l’accueil ne lance pas sa préparation.</p>{% endif %}
+      <p class="home-customizer-status" data-customizer-status role="status" aria-live="polite">Tes réglages actuels sont affichés.</p>
+      <div class="home-customizer-actions">
+        <button class="home-customizer-save" type="submit" name="action" value="enregistrer">Enregistrer mon accueil</button>
+        <a href="{{ url_for('espace_personnel.accueil') }}">Annuler</a>
+        <button class="home-customizer-reset" type="submit" name="action" value="reinitialiser" formnovalidate>Rétablir l’accueil par défaut</button>
+      </div>
+    </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='personnalisation-accueil.js', v='20261212') }}" defer></script>{% endblock %}

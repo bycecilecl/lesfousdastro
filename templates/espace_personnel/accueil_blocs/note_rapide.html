@@ -1,0 +1,13 @@
+<section class="home-panel home-quick-note" id="note-rapide" aria-labelledby="home-note-title">
+    <div class="home-note-intro"><p class="home-eyebrow">Une trace de ta journée</p><h2 id="home-note-title">Qu’as-tu envie de <em>retenir ?</em></h2><p class="home-muted">Un mot, une phrase, si tu en as envie. Ta note rejoint ton journal et ton calendrier.</p></div>
+    <form method="post" action="{{ url_for('espace_personnel.journal') }}" class="home-note-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_espace() }}">
+        <input type="hidden" name="date_observation" value="{{ immediat.date }}">
+        <input type="hidden" name="type_entree" value="journee">
+        <input type="hidden" name="retour" value="accueil">
+        <label class="home-sr-only" for="home-note">Un mot ou une phrase sur ta journée</label>
+        <input type="text" id="home-note" name="situation" placeholder="Aujourd’hui, j’ai remarqué…" required>
+        <button type="submit" name="action" value="enregistrer" class="home-button">Enregistrer ma note <span aria-hidden="true">↗</span></button>
+    </form>
+    <a class="home-text-link home-small" href="{{ url_for('espace_personnel.journal', date=immediat.date) }}#page-journal">Envie d’en écrire davantage ? Ouvrir mon journal →</a>
+</section>

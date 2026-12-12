@@ -339,6 +339,7 @@ body {
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='avatars.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='accueil-espace.css', v='20261129-immediat') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='personnalisation-accueil.css', v='20261212-espacement') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='contenus-communaute.css', v='20261130') }}">
 <div class="stars" id="stars"></div>
 <div class="container">
@@ -354,119 +355,20 @@ body {
     {% with formule_compacte=true %}{% include 'espace_personnel/partials/formule_actuelle.html' %}{% endwith %}
     {% with rubrique_acces='accueil' %}{% include 'espace_personnel/partials/acces_gratuit.html' %}{% endwith %}
 
-    {% include 'espace_personnel/partials/mot_accueil.html' %}
-    {% include 'espace_personnel/partials/accueil_immediat.html' %}
-
-    <h2 class="home-explore-title">Pour aller <em>plus loin</em></h2>
-    <div class="form-container profile-card home-explore-profile">
-        <h3 class="section-title">✨ Mon profil astral</h3>
-        <a href="{{ url_for('espace_personnel.profil') }}#mon-avatar" aria-label="Changer mon avatar">{% include 'espace_personnel/partials/avatar.html' %}</a>
-        {% if profil %}
-            <h4 class="profile-name">{{ profil.prenom }}</h4>
-            <p class="espace-muted">
-                Né{% if profil.prenom and not profil.prenom.endswith('e') %}{% endif %} le {{ profil.date_naissance.strftime('%d.%m.%Y') }}
-                à {{ profil.heure_naissance.strftime('%H:%M') }} · {{ profil.ville_naissance }}
-            </p>
-            <div class="profile-actions">
-                <a class="espace-profile-link" href="{{ url_for('espace_personnel.ciel_natal') }}">Voir mon ciel natal</a>
-                <a class="espace-profile-link espace-profile-link--secondary" href="{{ url_for('espace_personnel.profil') }}">Mettre à jour mon profil</a>
-            </div>
+    <div class="home-layout-toolbar">
+        <p>{{ immediat.date_libelle }} · {{ immediat.fuseau }}</p>
+        <a class="home-customize-link" href="{{ url_for('espace_personnel.personnaliser_accueil') }}">Personnaliser mon accueil</a>
+    </div>
+    {% for categorie, message in get_flashed_messages(with_categories=true) %}<p class="home-flash{% if categorie == 'error' %} home-flash--error{% endif %}" role="status">{{ message }}</p>{% endfor %}
+    <div class="home-layout" role="region" aria-label="Les blocs de mon accueil">
+        {% for bloc in blocs_accueil %}
+        <div class="home-layout-item{% if bloc.large %} home-layout-item--large{% endif %}" data-home-block="{{ bloc.cle }}">
+            {% include bloc.template %}
+        </div>
         {% else %}
-            <p class="espace-muted">Renseigne tes informations de naissance pour calculer ton ciel natal et relier tes observations aux transits.</p>
-            <a class="espace-profile-link" href="{{ url_for('espace_personnel.profil') }}">Créer mon profil astral</a>
-        {% endif %}
+        <section class="home-panel home-layout-item--large"><h2>Un accueil à ta façon</h2><p class="home-reading">Aucun bloc n’est affiché pour le moment. Tu peux choisir ceux que tu souhaites retrouver ici. Toutes les rubriques restent accessibles dans le menu.</p><a class="home-text-link" href="{{ url_for('espace_personnel.personnaliser_accueil') }}">Choisir mes blocs →</a></section>
+        {% endfor %}
     </div>
-
-    <section class="form-container dashboard-card dashboard-card--coach">
-        <span class="dashboard-card-icon">🧭</span>
-        <div>
-            <h3 class="section-title">Mon accompagnement</h3>
-            <p class="espace-muted">Retrouve ton fil rouge, tes enjeux du moment, la question de ton cycle et les dernières traces de ton journal.</p>
-            <span class="dashboard-plan">{{ droits_abonnement.libelle }}</span>
-        </div>
-        <a class="espace-profile-link" href="{{ url_for('espace_personnel.accompagnement') }}">Voir où j’en suis</a>
-    </section>
-
-
-    <div class="dashboard-grid">
-        <div class="form-container espace-stat dashboard-card">
-            <span class="dashboard-card-icon">✦</span>
-            <h3 class="section-title">Transits majeurs du ciel</h3>
-            {% if nombre_transits_collectifs is not none %}<span class="espace-number">{{ nombre_transits_collectifs }}</span>{% endif %}
-            <p class="espace-muted">{% if nombre_transits_collectifs is none %}Les repères du ciel sont momentanément indisponibles.{% else %}repère{% if nombre_transits_collectifs != 1 %}s{% endif %} collectifs ce mois-ci, indépendants de ton thème natal{% endif %}</p>
-            <a class="espace-profile-link" href="{{ url_for('espace_personnel.ciel_collectif') }}">Explorer le ciel du moment</a>
-        </div>
-        <div class="form-container espace-stat dashboard-card">
-            <span class="dashboard-card-icon">🗓️</span>
-            <h3 class="section-title">Calendrier et énergies en cours</h3>
-            {% if resume_contacts %}<span class="espace-number">{{ resume_contacts[0].nombre }}</span><p class="espace-muted">transit{% if resume_contacts[0].nombre != 1 %}s{% endif %} à explorer</p>{% for evenement in resume_contacts[1:] %}<p class="espace-muted">{{ evenement.titre }}</p>{% endfor %}{% elif resume_indisponible %}<p class="espace-muted">Le résumé du jour est momentanément indisponible.</p>{% else %}<p class="espace-muted">Retrouve tes observations et les repères de ta formule, jour après jour.</p>{% endif %}
-            <a class="espace-profile-link" href="{{ url_for('espace_personnel.calendrier') }}">Ouvrir mon calendrier</a>
-        </div>
-            <div class="form-container espace-stat dashboard-card">
-                <span class="dashboard-card-icon">📖</span>
-                <h3 class="section-title">Journal de bord</h3>
-                <span class="espace-number">{{ entrees|length }}</span>
-                <p class="espace-muted">observation{% if entrees|length != 1 %}s{% endif %} enregistrée{% if entrees|length != 1 %}s{% endif %}</p>
-                <a class="espace-profile-link" href="{{ url_for('espace_personnel.journal') }}">Entrer dans mon journal</a>
-            </div>
-            <div class="form-container espace-stat dashboard-card">
-                <span class="dashboard-card-icon">🧪</span>
-                <h3 class="section-title">Labo de conscience</h3>
-                <span class="espace-number">{{ nb_mecanismes_en_cours }}</span>
-                <p class="espace-muted">mécanisme{% if nb_mecanismes_en_cours != 1 %}s{% endif %} exploré{% if nb_mecanismes_en_cours != 1 %}s{% endif %} en cours</p>
-                <a class="espace-profile-link" href="{{ url_for('espace_personnel.laboratoire') }}">Entrer dans mon labo</a>
-            </div>
-            <div class="form-container espace-stat dashboard-card">
-                <h3 class="section-title">🗂️ Mes analyses</h3>
-                <span class="espace-number">{{ analyses|length }}</span>
-                <p class="espace-muted">analyse{% if analyses|length != 1 %}s{% endif %} dans ta bibliothèque</p>
-                <a class="espace-profile-link" href="{{ url_for('espace_personnel.mes_analyses') }}">Voir toute la collection</a>
-            </div>
-            <div class="form-container espace-stat dashboard-card">
-                <span class="dashboard-card-icon" aria-hidden="true">💬</span>
-                <h3 class="section-title">Communauté</h3>
-                <p class="espace-muted">Partage tes expériences, pose tes questions et échange avec les autres membres.</p>
-                {% if retours_beta_accessibles is defined and retours_beta_accessibles() %}
-                <div class="profile-actions">
-                    <a class="espace-profile-link" href="{{ url_for('communaute.index') }}">Nos partages</a>
-                    <a class="espace-profile-link espace-profile-link--secondary" href="{{ url_for('communaute.salon') }}">Le tchat</a>
-                </div>
-                {% else %}
-                <p class="espace-muted dashboard-card-note">Incluse pendant ton abonnement bêta actif.</p>
-                <a class="espace-profile-link" href="{{ url_for('abonnement_client.mon_abonnement') }}">Voir mon abonnement</a>
-                {% endif %}
-            </div>
-            {% if outils_mails_admin %}<div class="form-container espace-stat dashboard-card">
-                <span class="dashboard-card-icon">✉️</span>
-                <h3 class="section-title">Mes emails de cycle</h3>
-                <p class="espace-muted">Prépare et relis tes emails avant le moindre envoi.</p>
-                <a class="espace-profile-link" href="{{ url_for('espace_personnel.emails_cycle') }}">Voir mes brouillons</a>
-            </div>{% endif %}
-
-    </div>
-    <section class="home-revolutions"><h2>Mes révolutions solaire et lunaire</h2><div class="dashboard-grid">
-            <div class="form-container dashboard-card dashboard-card--lunar">
-                <span class="dashboard-card-icon">☀️</span>
-                <div><h3 class="section-title">Ma dernière révolution solaire</h3>
-                {% if cycle_solaire %}<p class="espace-muted">Ta révolution solaire est enregistrée.</p><p class="lunar-dashboard-meta">{% if date_rs_locale %}Retour du {{ date_rs_locale.strftime("%d.%m.%Y à %H:%M") }} · {% endif %}{{ cycle_solaire.ville }}</p>{% else %}<p class="espace-muted">Aucune révolution solaire enregistrée.</p>{% endif %}
-                </div><a class="espace-profile-link" href="{{ url_for('espace_personnel.revolutions_solaires') }}">Voir mes années</a>
-            </div>
-            <div class="form-container dashboard-card dashboard-card--lunar">
-                <span class="dashboard-card-icon">🌙</span>
-                <div>
-                    <h3 class="section-title">Ma dernière révolution lunaire</h3>
-                    {% if cycle_lunaire and cycle_lunaire.interpretation %}
-                        <p class="espace-muted" style="text-align:left">Ton interprétation personnalisée est disponible.</p>
-                        <p class="lunar-dashboard-meta">{% if date_cycle_locale %}Cycle du {{ date_cycle_locale.strftime('%d.%m.%Y à %H:%M') }} · {% endif %}{{ cycle_lunaire.ville }}</p>
-                    {% elif profil and profil.ville_cycles %}
-                        <p class="espace-muted" style="text-align:left">Retrouve le cycle lunaire qui t’accompagne en ce moment.</p>
-                        <p class="lunar-dashboard-meta">Ville utilisée : {{ profil.ville_cycles }}</p>
-                    {% else %}
-                        <p class="espace-muted" style="text-align:left">Renseigne la ville utilisée pour calculer tes cycles lunaires.</p>
-                    {% endif %}
-                </div>
-                <a class="espace-profile-link" href="{{ url_for('espace_personnel.cycles_lunaires') }}">Voir mes cycles</a>
-            </div></div></section>
 </div>
 {% endblock %}
 

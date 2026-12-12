@@ -1,0 +1,16 @@
+<section class="home-panel" aria-labelledby="home-progress-title">
+    <p class="home-eyebrow">Le fil de tes observations</p><h2 id="home-progress-title">Ton bilan <em>du journal</em></h2>
+    {% set suivi = immediat.bilan %}
+    {% if suivi %}
+        <div class="home-progress-heading"><p class="home-countdown">{{ suivi.nombre }}<span> / {{ suivi.minimum }} notes minimum</span></p></div>
+        <progress class="home-progress" max="{{ suivi.minimum }}" value="{{ suivi.jauge }}" aria-label="Notes dans la période du bilan : {{ suivi.nombre }} sur {{ suivi.minimum }} minimum">{{ suivi.nombre }} / {{ suivi.minimum }}</progress>
+        <p class="home-muted home-small">Du {{ suivi.periode.debut.strftime('%d/%m') }} au {{ suivi.periode.dernier_jour.strftime('%d/%m/%Y') }}.</p>
+        {% if suivi.statut == 'genere' %}<p class="home-reading">Ton bilan de cette période est disponible.</p><a class="home-text-link" href="{{ url_for('espace_personnel.fiche_bilan_journal', bilan_id=suivi.id) }}">Lire mon bilan →</a>
+        {% elif suivi.statut == 'en_cours' %}<p class="home-reading">Ton bilan est en cours de préparation.</p><a class="home-text-link" href="{{ url_for('espace_personnel.mon_suivi') }}">Ouvrir mon suivi →</a>
+        {% elif suivi.statut == 'echec' %}<p class="home-reading">La préparation de ton bilan demande une vérification.</p><a class="home-text-link" href="{{ url_for('espace_personnel.mon_suivi') }}">Ouvrir mon suivi →</a>
+        {% elif not suivi.periode.due %}<p class="home-reading">{% if suivi.manquantes %}Encore {{ suivi.manquantes }} note{% if suivi.manquantes != 1 %}s{% endif %} pour atteindre le minimum. {% else %}Le minimum de notes est atteint. {% endif %}Le repère de bilan est le {{ suivi.periode.fin.strftime('%d/%m/%Y') }}.</p><a class="home-text-link" href="{{ url_for('espace_personnel.mon_suivi') }}">Comprendre mon bilan →</a>
+        {% elif suivi.manquantes %}<p class="home-reading">Cette période est terminée avec moins de cinq notes. Aucun bilan n’est disponible pour le moment.</p><a class="home-text-link" href="{{ url_for('espace_personnel.mon_suivi') }}">Voir mon suivi →</a>
+        {% else %}<p class="home-reading">La période est terminée et le minimum de notes est atteint. Tu peux consulter la préparation dans Mon suivi.</p><a class="home-text-link" href="{{ url_for('espace_personnel.mon_suivi') }}">Ouvrir mon suivi →</a>{% endif %}
+    {% elif not droits_abonnement.bilan_journal_30j %}<p class="home-reading">Ton journal reste disponible. Le bilan par période de 30 jours, à partir de cinq notes, est inclus avec Espace Astral.</p><a class="home-text-link" href="{{ url_for('abonnement_client.mon_abonnement') }}">Voir mon abonnement →</a>
+    {% else %}<p class="home-reading">L’avancement de ton bilan est momentanément indisponible.</p><a class="home-text-link" href="{{ url_for('espace_personnel.mon_suivi') }}">Ouvrir mon suivi →</a>{% endif %}
+</section>

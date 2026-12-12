@@ -1,0 +1,6 @@
+<h2 class="home-explore-title">Pour aller <em>plus loin</em></h2>
+<div class="espace-plan-grid">
+{% for fonction in fonctions_espace if not fonction.ouverte and fonction.cle != 'on-decortique' %}
+  {% with cle_fonction=fonction.cle %}{% include 'espace_personnel/partials/fonction_reservee.html' %}{% endwith %}
+{% endfor %}
+</div>

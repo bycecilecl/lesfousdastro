@@ -1,0 +1,7 @@
+<div class="form-container espace-stat dashboard-card">
+                <span class="dashboard-card-icon">📖</span>
+                <h3 class="section-title">Journal de bord</h3>
+                <span class="espace-number">{{ entrees|length }}</span>
+                <p class="espace-muted">observation{% if entrees|length != 1 %}s{% endif %} enregistrée{% if entrees|length != 1 %}s{% endif %}</p>
+                <a class="espace-profile-link" href="{{ url_for('espace_personnel.journal') }}">Entrer dans mon journal</a>
+            </div>

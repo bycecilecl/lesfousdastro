@@ -383,6 +383,10 @@ def accueil():
     profil_astral = ProfilAstral.query.filter_by(utilisateur_id=utilisateur.id).first()
     abonnement = AbonnementEspace.query.filter_by(utilisateur_id=utilisateur.id).first()
     droits_abonnement = acces_abonnement(abonnement)
+    from utils.personnalisation_accueil import charger, affiches
+    accueil_personnalisation = charger(utilisateur.id)
+    blocs_accueil = affiches(accueil_personnalisation, droits_abonnement, administratrice_connectee())
+    cles_accueil = {bloc["cle"] for bloc in blocs_accueil}
     from utils.accueil_espace import reperes_accueil
     from utils.contenus_communaute import mot_accueil_visible
     mot_accueil = mot_accueil_visible(droits_abonnement, administratrice=administratrice_connectee())
@@ -390,7 +394,8 @@ def accueil():
     discussion_mot = contexte_reponses_mot(mot_accueil, utilisateur) if mot_accueil else None
     immediat = reperes_accueil(utilisateur, profil_astral, droits_abonnement)
     from utils.generation_meteo_jour import contexte_meteo
-    meteo_jour = contexte_meteo(utilisateur, profil_astral)
+    meteo_jour = (contexte_meteo(utilisateur, profil_astral)
+                  if "meteo" in cles_accueil else {"visible": False})
     entrees = (
         EntreeJournal.query.filter_by(utilisateur_id=utilisateur.id)
         .order_by(EntreeJournal.date_observation.desc()).all()
@@ -457,6 +462,10 @@ def accueil():
         utilisateur_espace=utilisateur,
         profil=profil_astral,
         droits_abonnement=droits_abonnement,
+        accueil_personnalisation=accueil_personnalisation,
+        blocs_accueil=[bloc for bloc in blocs_accueil
+                       if (bloc["cle"] != "mot_cecile" or mot_accueil or administratrice_connectee())
+                       and (bloc["cle"] != "meteo" or meteo_jour.get("visible"))],
         immediat=immediat,
         mot_accueil=mot_accueil, discussion_mot=discussion_mot,
         meteo_jour=meteo_jour,
@@ -471,6 +480,46 @@ def accueil():
         date_rs_locale=date_rs_locale,
         date_cycle_locale=date_cycle_locale,
     )
+
+
+@espace_personnel_bp.route("/personnaliser-accueil", methods=["GET", "POST"])
+def personnaliser_accueil():
+    """Les préférences appartiennent exclusivement au compte connecté."""
+    from sqlalchemy.exc import SQLAlchemyError
+    from utils.personnalisation_accueil import (
+        ConflitAccueil, charger, choix, depuis_formulaire, enregistrer,
+    )
+    from utils.acces_abonnement import droits_pour_compte
+    utilisateur = utilisateur_connecte()
+    droits = droits_pour_compte(utilisateur.id)
+    administratrice = administratrice_connectee()
+    etat = charger(utilisateur.id)
+    erreur, statut = None, 200
+    if request.method == "POST":
+        if request.content_length is not None and request.content_length > 16384:
+            abort(413)
+        if not etat["pret"]:
+            erreur, statut = "Les réglages sont momentanément indisponibles. Ton accueil reste accessible.", 503
+        else:
+            try:
+                configuration, revision = depuis_formulaire(request.form, etat, droits, administratrice)
+                enregistrer(utilisateur.id, configuration, revision)
+            except ConflitAccueil as exc:
+                erreur, statut = str(exc), 409
+                etat = charger(utilisateur.id)
+            except ValueError as exc:
+                erreur, statut = str(exc), 400
+            except SQLAlchemyError:
+                db.session.rollback()
+                current_app.logger.warning("[ACCUEIL] Enregistrement des préférences indisponible.")
+                erreur, statut = "Tes réglages n’ont pas pu être enregistrés. Tu peux réessayer ; tes anciens choix sont conservés.", 503
+            else:
+                flash("Ton accueil a retrouvé sa disposition par défaut." if request.form.get("action") == "reinitialiser"
+                      else "Les changements de ton accueil sont enregistrés.", "success")
+                return redirect(url_for("espace_personnel.accueil"), code=303)
+    return render_template("espace_personnel/personnaliser_accueil.html",
+        personnalisation=etat, blocs=choix(etat, droits, administratrice), erreur=erreur), statut
+
 
 
 @espace_personnel_bp.route("/ciel-du-moment")

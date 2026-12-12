@@ -1,0 +1,12 @@
+<section class="home-panel" aria-labelledby="home-next-title">
+    <p class="home-eyebrow">À l’horizon</p><h2 id="home-next-title">Ton prochain <em>rendez-vous</em></h2>
+    {% set prochain = immediat.rendez_vous %}
+    {% if prochain %}
+        <p class="home-countdown">{% if prochain.jours == 0 %}Aujourd’hui{% elif prochain.jours == 1 %}Demain{% else %}Dans {{ prochain.jours }} jours{% endif %}</p>
+        <h3>{{ prochain.libelle }}</h3><p class="home-muted">{{ prochain.date_libelle }} · {{ immediat.fuseau }}</p>
+        <p class="home-muted home-small">{{ 'Le retour de la Lune sur sa position dans ton thème natal.' if prochain.personnel else 'Un repère lunaire collectif, partagé par tout le monde.' }}</p>
+        {% if prochain.mail_id %}<a class="home-text-link" href="{{ url_for('abonnement_client.lire_mail', mail_id=prochain.mail_id) }}">Lire mon mail personnalisé →</a>
+        {% elif droits_abonnement.emails_accompagnement %}<a class="home-text-link" href="{{ url_for('abonnement_client.mon_abonnement') }}">Voir mes rendez-vous par mail →</a>
+        {% else %}<a class="home-text-link" href="{{ url_for('espace_personnel.calendrier', mois=prochain.date.strftime('%Y-%m')) }}">Retrouver ce repère au calendrier →</a>{% endif %}
+    {% else %}<p class="home-muted">Le prochain repère est momentanément indisponible.</p><a class="home-text-link" href="{{ url_for('espace_personnel.calendrier') }}">Ouvrir mon calendrier →</a>{% endif %}
+</section>

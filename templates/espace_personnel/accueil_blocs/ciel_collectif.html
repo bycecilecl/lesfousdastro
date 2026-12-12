@@ -1,0 +1,7 @@
+<div class="form-container espace-stat dashboard-card">
+            <span class="dashboard-card-icon">✦</span>
+            <h3 class="section-title">Transits majeurs du ciel</h3>
+            {% if nombre_transits_collectifs is not none %}<span class="espace-number">{{ nombre_transits_collectifs }}</span>{% endif %}
+            <p class="espace-muted">{% if nombre_transits_collectifs is none %}Les repères du ciel sont momentanément indisponibles.{% else %}repère{% if nombre_transits_collectifs != 1 %}s{% endif %} collectifs ce mois-ci, indépendants de ton thème natal{% endif %}</p>
+            <a class="espace-profile-link" href="{{ url_for('espace_personnel.ciel_collectif') }}">Explorer le ciel du moment</a>
+        </div>

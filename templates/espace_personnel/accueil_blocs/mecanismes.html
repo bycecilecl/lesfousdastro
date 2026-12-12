@@ -1,0 +1,7 @@
+<div class="form-container espace-stat dashboard-card">
+                <span class="dashboard-card-icon">🧪</span>
+                <h3 class="section-title">Labo de conscience</h3>
+                <span class="espace-number">{{ nb_mecanismes_en_cours }}</span>
+                <p class="espace-muted">mécanisme{% if nb_mecanismes_en_cours != 1 %}s{% endif %} exploré{% if nb_mecanismes_en_cours != 1 %}s{% endif %} en cours</p>
+                <a class="espace-profile-link" href="{{ url_for('espace_personnel.laboratoire') }}">Entrer dans mon labo</a>
+            </div>

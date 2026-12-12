@@ -1,0 +1,6 @@
+<div class="form-container dashboard-card dashboard-card--lunar">
+                <span class="dashboard-card-icon">☀️</span>
+                <div><h3 class="section-title">Ma dernière révolution solaire</h3>
+                {% if cycle_solaire %}<p class="espace-muted">Ta révolution solaire est enregistrée.</p><p class="lunar-dashboard-meta">{% if date_rs_locale %}Retour du {{ date_rs_locale.strftime("%d.%m.%Y à %H:%M") }} · {% endif %}{{ cycle_solaire.ville }}</p>{% else %}<p class="espace-muted">Aucune révolution solaire enregistrée.</p>{% endif %}
+                </div><a class="espace-profile-link" href="{{ url_for('espace_personnel.revolutions_solaires') }}">Voir mes années</a>
+            </div>

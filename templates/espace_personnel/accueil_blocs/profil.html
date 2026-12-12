@@ -1,0 +1,18 @@
+<div class="form-container profile-card home-explore-profile">
+    <h3 class="section-title">✨ Mon profil astral</h3>
+    <a href="{{ url_for('espace_personnel.profil') }}#mon-avatar" aria-label="Changer mon avatar">{% include 'espace_personnel/partials/avatar.html' %}</a>
+    {% if profil %}
+        <h4 class="profile-name">{{ profil.prenom }}</h4>
+        <p class="espace-muted">
+            Né{% if profil.prenom and not profil.prenom.endswith('e') %}{% endif %} le {{ profil.date_naissance.strftime('%d.%m.%Y') }}
+            à {{ profil.heure_naissance.strftime('%H:%M') }} · {{ profil.ville_naissance }}
+        </p>
+        <div class="profile-actions">
+            <a class="espace-profile-link" href="{{ url_for('espace_personnel.ciel_natal') }}">Voir mon ciel natal</a>
+            <a class="espace-profile-link espace-profile-link--secondary" href="{{ url_for('espace_personnel.profil') }}">Mettre à jour mon profil</a>
+        </div>
+    {% else %}
+        <p class="espace-muted">Renseigne tes informations de naissance pour calculer ton ciel natal et relier tes observations aux transits.</p>
+        <a class="espace-profile-link" href="{{ url_for('espace_personnel.profil') }}">Créer mon profil astral</a>
+    {% endif %}
+</div>

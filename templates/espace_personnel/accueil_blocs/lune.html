@@ -1,0 +1,10 @@
+<article class="home-panel home-moon">
+    {% if immediat.lune %}
+    <span class="home-moon-icon" aria-hidden="true">{{ immediat.lune.icone }}</span>
+    <p class="home-eyebrow">Le ciel collectif</p>
+    <h3>{{ immediat.lune.libelle }}</h3>
+    <p class="home-muted">Environ {{ immediat.lune.eclairement }} % du disque éclairé.</p>
+    {% else %}<span class="home-moon-icon" aria-hidden="true">☾</span><h3>Le ciel collectif</h3><p class="home-muted">La phase lunaire est momentanément indisponible.</p>{% endif %}
+    {% if droits_abonnement.actif %}<a class="home-text-link" href="{{ url_for('lunaisons.index') }}">Les lectures de Cécile →</a>
+    {% else %}<a class="home-text-link" href="{{ url_for('espace_personnel.ciel_collectif') }}">Explorer le ciel collectif →</a>{% endif %}
+</article>

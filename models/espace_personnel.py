@@ -37,6 +37,17 @@ class UtilisateurEspace(db.Model):
     __table_args__ = (CheckConstraint("actif IN (0, 1)", name="ck_utilisateurs_espace_actif"), Index("uq_espace_administratrice_unique", "est_administratrice", unique=True, sqlite_where=text("est_administratrice = TRUE"), postgresql_where=text("est_administratrice = TRUE")))
 
 
+class PreferenceAccueil(db.Model):
+    """Ordre et visibilité des blocs privés, propres à un seul compte."""
+    __tablename__ = "preferences_accueil"
+    __table_args__ = (CheckConstraint("revision >= 1", name="ck_preferences_accueil_revision"),)
+
+    utilisateur_id = Column(Integer, primary_key=True)
+    configuration = Column(Text, nullable=False)
+    revision = Column(Integer, nullable=False, default=1)
+    date_modification = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
 class AttenteEspaceAstral(db.Model):
     """Demande ponctuelle d'être prévenu de l'ouverture, sans compte ni achat."""
     __tablename__ = "attente_espace_astral"

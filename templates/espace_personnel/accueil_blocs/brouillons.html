@@ -1,0 +1,8 @@
+{% if outils_mails_admin %}
+<div class="form-container espace-stat dashboard-card">
+                <span class="dashboard-card-icon">✉️</span>
+                <h3 class="section-title">Mes emails de cycle</h3>
+                <p class="espace-muted">Prépare et relis tes emails avant le moindre envoi.</p>
+                <a class="espace-profile-link" href="{{ url_for('espace_personnel.emails_cycle') }}">Voir mes brouillons</a>
+            </div>
+{% endif %}

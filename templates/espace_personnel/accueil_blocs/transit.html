@@ -1,0 +1,21 @@
+<article class="home-panel home-transit">
+    <p class="home-eyebrow">Sur ton thème natal</p>
+    {% set contact = resume_contacts[0].contact if resume_contacts and resume_contacts[0].contact is defined else none %}
+    {% if contact %}
+        <h3>{{ contact.libelle }}</h3>
+        <p class="home-transit-tag">{{ 'Passage exact aujourd’hui' if contact.exact else 'Un contact actif à explorer' }}</p>
+        {% if contact.texte %}<p class="home-reading">{{ contact.texte }}</p>{% endif %}
+        <p class="home-muted home-small">{% if not contact.exact %}Retenu parmi les contacts les plus proches de l’exact ce jour-là. {% endif %}Une piste de lecture à confronter à ton vécu.</p>
+        <a class="home-text-link" href="{{ url_for('espace_personnel.calendrier', mois=immediat.date[:7]) }}">Explorer mes transits au calendrier →</a>
+    {% elif not profil or not profil.theme_natal %}
+        <h3>Fais une place à ton ciel personnel</h3><p class="home-reading">Renseigne ta naissance pour retrouver les repères liés à ton thème.</p>
+        <a class="home-text-link" href="{{ url_for('espace_personnel.profil') }}">Compléter mon profil →</a>
+    {% elif not droits_abonnement.transits_personnalises %}
+        <h3>Tes transits personnels</h3><p class="home-reading">Les contacts à ton thème natal sont inclus dans Espace Astral.</p>
+        <span class="espace-plan-badge">🔒 Espace Astral</span><br><a class="home-text-link" href="{{ url_for('espace_personnel.decouvrir_fonction', fonction='transits') }}">Découvrir mes transits avec l’accompagnement →</a>
+    {% elif resume_indisponible %}
+        <h3>Tes repères du jour</h3><p class="home-reading">Le résumé est momentanément indisponible. Tu peux toujours ouvrir ton calendrier.</p>
+    {% else %}
+        <h3>Un peu d’espace pour observer</h3><p class="home-reading">Aucun contact ne répond aujourd’hui aux critères de cette sélection. Ton calendrier reste là pour explorer la période.</p>
+    {% endif %}
+</article>

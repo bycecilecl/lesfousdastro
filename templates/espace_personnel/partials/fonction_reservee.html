@@ -1,0 +1,9 @@
+{% set fonction = fonction_espace(cle_fonction) %}
+{% if fonction and not fonction.ouverte %}
+<aside class="espace-plan-panel" aria-label="{{ fonction.titre }}">
+  <span class="espace-plan-badge{% if fonction.en_preparation %} espace-plan-badge--soon{% endif %}">{% if fonction.en_preparation %}À venir · {% else %}<span aria-hidden="true">🔒</span> Inclus avec {% endif %}{{ fonction.formule }}</span>
+  <h3>{{ fonction.titre }}</h3>
+  <p>{{ fonction.description }}</p>
+  <a href="{{ fonction.decouvrir_url }}">{% if fonction.en_preparation %}Découvrir cette rubrique{% else %}Découvrir la fonction et la formule{% endif %} →</a>
+</aside>
+{% endif %}

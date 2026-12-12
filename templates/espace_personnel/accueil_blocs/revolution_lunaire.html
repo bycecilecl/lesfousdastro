@@ -1,0 +1,16 @@
+<div class="form-container dashboard-card dashboard-card--lunar">
+                <span class="dashboard-card-icon">🌙</span>
+                <div>
+                    <h3 class="section-title">Ma dernière révolution lunaire</h3>
+                    {% if cycle_lunaire and cycle_lunaire.interpretation %}
+                        <p class="espace-muted" style="text-align:left">Ton interprétation personnalisée est disponible.</p>
+                        <p class="lunar-dashboard-meta">{% if date_cycle_locale %}Cycle du {{ date_cycle_locale.strftime('%d.%m.%Y à %H:%M') }} · {% endif %}{{ cycle_lunaire.ville }}</p>
+                    {% elif profil and profil.ville_cycles %}
+                        <p class="espace-muted" style="text-align:left">Retrouve le cycle lunaire qui t’accompagne en ce moment.</p>
+                        <p class="lunar-dashboard-meta">Ville utilisée : {{ profil.ville_cycles }}</p>
+                    {% else %}
+                        <p class="espace-muted" style="text-align:left">Renseigne la ville utilisée pour calculer tes cycles lunaires.</p>
+                    {% endif %}
+                </div>
+                <a class="espace-profile-link" href="{{ url_for('espace_personnel.cycles_lunaires') }}">Voir mes cycles</a>
+            </div>
