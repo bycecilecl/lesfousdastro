@@ -4,7 +4,8 @@
 <link rel="stylesheet" href="{{ url_for('static',filename='lunaisons-espace.css',v='20261123-cartes-centrees') }}">
 {% include 'espace_personnel/_navigation.html' %}
 <main class="lunaisons-shell">
-  <header class="lunaisons-entete"><h1 class="astral-titre astral-titre--clair">Les <em class="astral-accent">lunaisons</em></h1><p>Les cartes et les lectures collectives de Cécile pour les Nouvelles et Pleines Lunes sont accessibles dès le compte gratuit. Les mails qui les relient à ton thème natal sont réservés à Accompagnement Astral.</p></header>
+  <header class="lunaisons-entete"><h1 class="astral-titre astral-titre--clair">Les <em class="astral-accent">lunaisons</em></h1><p>Les cartes et les lectures collectives de Cécile pour les Nouvelles et Pleines Lunes.</p></header>
+  {% with rubrique_acces='lunaisons' %}{% include 'espace_personnel/partials/acces_gratuit.html' %}{% endwith %}
   <div class="lunaisons-grille">
     {% for lunaison in lunaisons %}
     <article class="lunaison-carte">

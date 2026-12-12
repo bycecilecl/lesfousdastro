@@ -1,0 +1,69 @@
+{# Repère de présentation uniquement : les droits restent contrôlés côté serveur. #}
+{% if droits_compte_espace and droits_compte_espace.code == 'espace_gratuit' and not outils_mails_admin %}
+{% set reperes = {
+  'accueil': {
+    'titre': 'Ton espace en version gratuite',
+    'inclus': 'Tu peux écrire dans ton journal, suivre tes humeurs, explorer le ciel collectif et lire les mots de Cécile.',
+    'boussole': 'Les Révolutions Lunaires interprétées avec ton thème natal et les articles privés.',
+    'accompagnement': 'La météo du jour, les transits personnels et le bilan de ton journal.'
+  },
+  'transits': {
+    'titre': 'Ton calendrier gratuit ne montre pas tous tes transits',
+    'inclus': 'Tu vois ton journal, le ciel collectif et, si ton thème natal est renseigné, les conjonctions de la Lune à tes positions natales.',
+    'boussole': 'Les repères de ta Révolution Lunaire et sa lecture personnalisée.',
+    'accompagnement': 'Les autres transits à ton thème natal, leurs périodes et leurs passages exacts. Ils ne sont pas affichés avec le compte gratuit.'
+  },
+  'boussole': {
+    'titre': 'Tes cycles avec le compte gratuit',
+    'inclus': 'Tes cycles et analyses déjà enregistrés restent consultables ici.',
+    'boussole': 'La préparation de tes prochaines Révolutions Lunaires interprétées avec ton thème natal et leur envoi par mail.'
+  },
+  'lunaisons': {
+    'titre': 'Une lecture du ciel collectif',
+    'inclus': 'Les cartes et les lectures de Cécile sont accessibles gratuitement. Elles sont communes à tous les membres.',
+    'accompagnement': 'Les mails de Nouvelle et Pleine Lune qui les relient à ton propre thème natal.'
+  },
+  'mails': {
+    'titre': 'Tes mails avec le compte gratuit',
+    'inclus': 'Tu conserves ici les mails déjà reçus. Le compte gratuit ne prévoit pas de nouveaux envois personnalisés.',
+    'boussole': 'Les mails de Révolution Lunaire, interprétée avec ton thème natal.',
+    'accompagnement': 'Les mails personnalisés de Nouvelle et Pleine Lune, en complément de ta Révolution Lunaire.'
+  },
+  'bilan': {
+    'titre': 'Le bilan n’est pas inclus dans ton compte gratuit',
+    'inclus': 'Tu peux écrire dans ton journal, relire tes notes et suivre tes humeurs. Tes anciens bilans restent consultables.',
+    'accompagnement': 'Un nouveau bilan de ton journal par période de 30 jours, à partir de cinq notes.'
+  },
+  'mecanismes': {
+    'titre': 'Le suivi des mécanismes n’est pas inclus dans ton compte gratuit',
+    'inclus': 'Tes analyses achetées et tes résultats déjà enregistrés restent consultables.',
+    'accompagnement': 'L’exploration de tes mécanismes et leur suivi à partir de tes observations.'
+  },
+  'articles': {
+    'titre': 'Un aperçu des contenus réservés aux abonnés',
+    'inclus': 'Tu peux découvrir les titres et les présentations des articles. Leur contenu complet et leurs vidéos ne sont pas accessibles avec le compte gratuit.',
+    'boussole': 'La lecture des articles privés et l’accès aux vidéos publiées dans « On décortique ».'
+  },
+  'meteo': {
+    'titre': 'La météo du jour n’est pas incluse dans ton compte gratuit',
+    'inclus': 'Tes anciennes météos restent consultables ici lorsqu’elles ont déjà été préparées.',
+    'accompagnement': 'La préparation de nouvelles météos personnelles. Boussole lunaire ne comprend pas cette fonction.'
+  }
+} %}
+{% set repere = reperes.get(rubrique_acces) %}
+{% if repere %}
+<link rel="stylesheet" href="{{ url_for('static', filename='acces-gratuit.css', v='20261212') }}">
+<aside class="espace-acces-note" aria-label="Ce que comprend ton compte gratuit dans cette rubrique">
+  <p class="espace-acces-note-titre"><strong>{{ repere.titre }}</strong></p>
+  <p>{{ repere.inclus }}</p>
+  <ul>
+    {% if repere.boussole is defined %}<li><strong class="espace-acces-boussole">Avec Boussole lunaire :</strong> {{ repere.boussole }}</li>{% endif %}
+    {% if repere.accompagnement is defined %}<li><strong class="espace-acces-accompagnement">Avec Accompagnement Astral :</strong> {{ repere.accompagnement }}</li>{% endif %}
+  </ul>
+  <nav class="espace-acces-liens" aria-label="Formules pour cette rubrique">
+    {% if repere.boussole is defined %}<a href="{{ url_for('boussole.index') }}">Passer à Boussole · 4,99 €/mois →</a>{% endif %}
+    {% if repere.accompagnement is defined %}<a href="{{ url_for('pages_bp.abonnements') }}#liste-attente-espace-astral">Accompagnement Astral · ouverture en janvier 2027 →</a>{% endif %}
+  </nav>
+</aside>
+{% endif %}
+{% endif %}

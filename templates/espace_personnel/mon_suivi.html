@@ -23,6 +23,7 @@ body{background:linear-gradient(135deg,#1f628e,#00a8a8,#c0f0f7);font-family:'Seg
         <h1 class="astral-titre">Mon <em class="astral-accent">suivi</em></h1>
         <p>Un bilan tous les 30 jours pour retrouver les sujets qui reviennent, les prises de conscience et les changements réellement notés dans ton journal. Tes bilans restent dans cet historique, mois après mois.</p>
         {% for categorie, message in get_flashed_messages(with_categories=true) %}<p class="suivi-flash" role="status">{{ message }}</p>{% endfor %}
+        {% with rubrique_acces='bilan' %}{% include 'espace_personnel/partials/acces_gratuit.html' %}{% endwith %}
         {% if bilan %}
             <h2>Mon bilan à partir du {{ bilan.debut.strftime('%d.%m.%Y') }}</h2>
             <p class="suivi-meta">Période de 30 jours · {{ bilan.fuseau }} · enregistré le {{ bilan.date_generation.strftime('%d.%m.%Y') if bilan.date_generation else bilan.date_creation.strftime('%d.%m.%Y') }}</p>
@@ -44,6 +45,7 @@ body{background:linear-gradient(135deg,#1f628e,#00a8a8,#c0f0f7);font-family:'Seg
         {% else %}
             {% if droits_compte_espace.bilan_journal_30j %}
             <p class="suivi-meta">Ton abonnement comprend un bilan par période de 30 jours, avec au moins cinq notes. {% if bilans_journal_auto_actifs %}Ton bilan est préparé automatiquement à l’échéance et conservé ici.{% else %}L’automatisation n’est pas encore activée. Tu peux préparer les sources et demander ton bilan ici.{% endif %}</p>
+            {% elif droits_compte_espace.code == 'espace_gratuit' and not outils_mails_admin %}<a class="suivi-action" href="{{ url_for('espace_personnel.journal') }}">Ouvrir mon journal</a>
             {% else %}<p>Le bilan de tes notes est réservé à Accompagnement Astral, dont l’ouverture est prévue en janvier 2027. Tu peux déjà écrire gratuitement dans ton journal et retrouver l’évolution de tes humeurs.</p><a class="suivi-action" href="{{ url_for('pages_bp.abonnements') }}#liste-attente-espace-astral">Me prévenir à l’ouverture</a><a class="suivi-action" href="{{ url_for('espace_personnel.journal') }}">Ouvrir mon journal</a>{% endif %}
         {% endif %}
     </section>

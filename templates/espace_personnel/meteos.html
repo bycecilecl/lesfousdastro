@@ -5,6 +5,7 @@
 {% include 'espace_personnel/_navigation.html' %}
 <main class="weather-archive-shell">
   <header class="weather-archive-heading"><a href="{{ url_for('espace_personnel.accueil') }}">← Mon espace</a><h1>Mes météos <em>au fil des jours</em></h1><p>Retrouve tes météos déjà préparées, même si tu n’as pas écrit dans ton journal. Elles sont aussi accessibles depuis leur date dans ton calendrier.</p></header>
+  {% with rubrique_acces='meteo' %}{% include 'espace_personnel/partials/acces_gratuit.html' %}{% endwith %}
   <section class="weather-archive-card" aria-labelledby="weather-history-title">
     <h2 id="weather-history-title">Mes lectures conservées</h2>
     {% if not pret %}<p>L’historique des météos est en cours de préparation.</p>{% else %}

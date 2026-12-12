@@ -39,6 +39,7 @@ body { min-height: 100vh; background: linear-gradient(135deg, #1f628e 0%, #00a8a
             <h1 class="cycles-title astral-titre">Mes <em class="astral-accent">cycles lunaires</em></h1>
             <p class="cycles-intro">Retrouve tes Révolutions Lunaires, les analyses reçues par mail et les cycles déjà explorés, au même endroit.</p>
         </header>
+{% with rubrique_acces='boussole' %}{% include 'espace_personnel/partials/acces_gratuit.html' %}{% endwith %}
         {% if droits.cycle_lunaire %}
             <p class="cycles-next"><a class="cycle-button" href="{{ cycle_courant_url or url_for('espace_personnel.apercu_cycle_lunaire') }}">Voir mon cycle lunaire en cours</a></p>
         {% endif %}

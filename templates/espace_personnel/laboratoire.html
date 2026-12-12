@@ -59,6 +59,7 @@ body {
             <p class="lab-intro">Un espace pour confronter les mécanismes révélés par tes analyses à ton expérience réelle, sans transformer une hypothèse en vérité gravée dans le marbre cosmique.</p>
         </header>
 
+{% with rubrique_acces='mecanismes' %}{% include 'espace_personnel/partials/acces_gratuit.html' %}{% endwith %}
         <section class="lab-stats" aria-label="Résumé du laboratoire">
             <div class="lab-stat"><strong>{{ statistiques.en_cours }}</strong><span>en cours</span></div>
             <div class="lab-stat"><strong>{{ statistiques.en_transformation }}</strong><span>en transformation</span></div>

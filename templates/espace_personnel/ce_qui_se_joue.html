@@ -16,11 +16,11 @@
       <p class="decryptages-status"><span class="espace-plan-badge espace-plan-badge--soon">Premiers contenus à venir</span></p>
       <p class="decryptages-membership">Les articles, vidéos et exemples commentés seront inclus dès Boussole lunaire, ainsi que dans Accompagnement Astral.</p>
     {% elif not acces_articles %}
-      <aside class="espace-plan-panel">
+      {% if droits_compte_espace.code == 'espace_gratuit' and not outils_mails_admin %}{% with rubrique_acces='articles' %}{% include 'espace_personnel/partials/acces_gratuit.html' %}{% endwith %}{% else %}<aside class="espace-plan-panel">
         <span class="espace-plan-badge"><span aria-hidden="true">🔒</span> Inclus dès Boussole lunaire</span>
         <p>Découvre les sujets ci-dessous. Leur lecture et leurs vidéos sont réservées aux abonnés.</p>
         <a href="{{ url_for('boussole.index') }}">Découvrir Boussole lunaire →</a>
-      </aside>
+      </aside>{% endif %}
     {% else %}
       <p class="decryptages-membership">Ces contenus sont inclus dans ta formule.</p>
     {% endif %}

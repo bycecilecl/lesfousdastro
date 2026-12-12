@@ -352,6 +352,7 @@ body {
     </div>
 
     {% with formule_compacte=true %}{% include 'espace_personnel/partials/formule_actuelle.html' %}{% endwith %}
+    {% with rubrique_acces='accueil' %}{% include 'espace_personnel/partials/acces_gratuit.html' %}{% endwith %}
 
     {% include 'espace_personnel/partials/mot_accueil.html' %}
     {% include 'espace_personnel/partials/accueil_immediat.html' %}

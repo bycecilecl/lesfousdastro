@@ -47,8 +47,8 @@ body{background:linear-gradient(135deg,#1f628e 0%,#00a8a8 55%,#c0f0f7 100%);font
           <p>Cette fonction est incluse dans ta formule actuelle.</p>
           <a class="discovery-button" href="{{ fonction.ouvrir_url }}">Ouvrir cette fonction →</a>
         {% else %}
-          <span class="discovery-plan{% if fonction.formule == 'Boussole lunaire' %} discovery-plan--boussole{% endif %}"><span class="discovery-plan-symbol" aria-hidden="true">{{ '✦' if fonction.formule == 'Boussole lunaire' else '◆' }}</span>Inclus avec {{ fonction.formule }}</span>
-          <p>Pour utiliser cette fonction, retrouve le détail de la formule {{ fonction.formule }}.</p>
+          <span class="discovery-plan{% if fonction.formule == 'Boussole lunaire' %} discovery-plan--boussole{% endif %}"><span class="discovery-plan-symbol" aria-hidden="true">{{ '✦' if fonction.formule == 'Boussole lunaire' else '◆' }}</span>{% if droits_compte_espace.code == 'espace_gratuit' %}Non inclus dans ton compte gratuit · {% else %}Inclus avec {% endif %}{{ fonction.formule }}</span>
+          <p>{% if droits_compte_espace.code == 'espace_gratuit' and fonction.formule == 'Accompagnement Astral' %}Cette fonction sera accessible avec Accompagnement Astral à son ouverture, prévue en janvier 2027. Tu peux t’inscrire pour être prévenu.{% else %}Pour utiliser cette fonction, retrouve le détail de la formule {{ fonction.formule }}.{% endif %}</p>
           <a class="discovery-button" href="{{ fonction.offre_url }}">{{ 'Souscrire à Boussole · 4,99 €/mois' if fonction.formule == 'Boussole lunaire' else 'Découvrir ' ~ fonction.formule }} →</a>
         {% endif %}
       </div>

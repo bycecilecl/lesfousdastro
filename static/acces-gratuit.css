@@ -1,0 +1,11 @@
+.espace-acces-note{box-sizing:border-box;min-width:0;margin:20px 0;padding:16px 20px;border:1px solid #c8dfe4;border-left:3px solid #16838c;border-radius:14px;background:#f8fcfb;color:#294650;text-align:left;font:400 .9rem/1.65 'Segoe UI',Tahoma,sans-serif;overflow-wrap:anywhere}
+.espace-acces-note p{margin:0 0 8px;font-size:inherit;line-height:inherit;color:inherit}
+.espace-acces-note .espace-acces-note-titre{margin:0 0 6px;color:#164f78;font-size:.95rem}
+.espace-acces-note ul{margin:8px 0 0;padding:0;list-style:none}
+.espace-acces-note li{margin:6px 0;padding:0;font-size:inherit;line-height:inherit}
+.espace-acces-note .espace-acces-boussole{color:#237a53}
+.espace-acces-note .espace-acces-accompagnement{color:#754996}
+.espace-acces-note .espace-acces-liens{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:12px;padding:0;background:none;border:0}
+.espace-acces-note .espace-acces-liens a{color:#1f628e;font-size:.85rem;font-weight:650;line-height:1.6;text-decoration:underline;text-underline-offset:3px}
+.espace-acces-note a:focus-visible{outline:3px solid #16838c;outline-offset:4px}
+@media(max-width:600px){.espace-acces-note{padding:14px 16px}.espace-acces-note .espace-acces-liens{flex-direction:column;align-items:flex-start}}
