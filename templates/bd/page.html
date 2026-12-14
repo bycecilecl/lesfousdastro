@@ -56,16 +56,21 @@
 .bd-comment__honeypot { position: absolute; left: -10000px; }
 .bd-comments__notice { padding: 12px 15px; border-radius: 10px; background: #e6f5f6; color: #174f72; }
 .bd-read__content figure { margin: 0 0 24px; text-align: center; }
-.bd-read__view { display: flex; justify-content: center; margin: 0 0 25px; }
-.bd-read__view[hidden] { display: none; }
-.bd-read__view button { border: 1px solid #bedde4; border-radius: 999px; background: #e6f5f6; color: #174f72; padding: 10px 17px; font: inherit; font-weight: 700; cursor: pointer; }
-.bd-read__view button:hover { background: #ccebed; }
-.bd-read__tiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; max-width: 680px; margin: 0 auto; }
-.bd-read__tiles.is-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; }
-.bd-read__content .bd-read__tile { min-width: 0; margin: 0; padding: 12px; border: 1px solid #d8e9ed; border-radius: 14px; background: #f7fbfc; }
-.bd-read__tile-number { display: block; margin: 0 0 8px; color: #536b7d; font-size: .8rem; font-weight: 700; text-align: left; }
-.bd-read__content .bd-read__tile img { width: 100% !important; max-width: 100% !important; margin: 0 0 8px; }
-.bd-read__tile .bd-read__enlarge { margin: 0 auto 3px; font-size: .82rem; }
+.bd-carousel { max-width: 500px; margin: 0 auto 28px; }
+.bd-carousel:focus-visible, .bd-carousel button:focus-visible { outline: 3px solid #00a8a8; outline-offset: 4px; }
+.bd-carousel__frame { position: relative; }
+.bd-carousel__viewport { margin: 0 22px; touch-action: pan-y pinch-zoom; }
+.bd-carousel__slide[hidden] { display: none; }
+.bd-carousel__media { aspect-ratio: 4 / 5; }
+.bd-carousel__media > a, .bd-carousel__media picture { display: block; height: 100%; }
+.bd-read__content .bd-carousel__media img { width: 100% !important; max-width: 100% !important; height: 100% !important; object-fit: contain; margin: 0; border-radius: 8px; }
+.bd-carousel__arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 1; width: 40px; height: 44px; border: 1px solid #bedde4; border-radius: 999px; background: #fff; color: #174f72; font: inherit; font-size: 1.8rem; line-height: 1; box-shadow: 0 2px 8px #17334c1a; cursor: pointer; }
+.bd-carousel__arrow:hover:not(:disabled) { background: #e6f5f6; }
+.bd-carousel__arrow:disabled { opacity: .35; cursor: default; }
+.bd-carousel__arrow--previous { left: 0; }
+.bd-carousel__arrow--next { right: 0; }
+.bd-carousel__counter { margin: 10px 0 0; text-align: center; color: #536b7d; font-size: .9rem; font-weight: 700; }
+.bd-carousel__slide .bd-read__enlarge { margin: 10px auto 0; font-size: .86rem; }
 .bd-read__content figcaption { margin-top: 8px; color: #617587; font-size: .86rem; }
 .bd-read__content a { color: #1f628e; text-decoration: underline; }
 .bd-read__content h2 { color: #1f628e; margin: 2rem 0 1rem; }
@@ -75,7 +80,7 @@
 .bd-read__links a:last-child { text-align: right; }
 .bd-read__footer { margin-top: 31px; text-align: center; }
 .bd-read__footer a { color: #1f628e; font-weight: 700; }
-@media (max-width: 640px) { .bd-read__header { padding: 45px 19px; } .bd-read__paper { padding: 16px; } .bd-read__wrap { padding: 19px 11px 70px; } .bd-read__tiles.is-overview { gap: 8px; } .bd-read__tiles.is-overview .bd-read__tile { padding: 7px; } .bd-read__links { flex-direction: column; } .bd-read__links a:last-child { text-align: left; } }
+@media (max-width: 640px) { .bd-read__header { padding: 45px 19px; } .bd-read__paper { padding: 16px; } .bd-read__wrap { padding: 19px 11px 70px; } .bd-carousel__viewport { margin: 0 12px; } .bd-carousel__arrow { width: 36px; } .bd-read__links { flex-direction: column; } .bd-read__links a:last-child { text-align: left; } }
 {% endblock %}
 
 {% block content %}
@@ -91,7 +96,6 @@
     <div class="bd-read__paper">
       {% if page.has_panel %}<p class="bd-read__hint">Lis les planches en défilant. Touche une image pour l’agrandir.</p>{% endif %}
       {% if page.cover and not page.has_panel %}<img class="bd-read__cover" src="{{ page.cover }}" alt="{{ page.title }}">{% endif %}
-      <div class="bd-read__view" id="bd-view" hidden><button type="button" id="bd-view-toggle" aria-pressed="false">Voir toutes les planches</button></div>
       <div class="bd-read__content">{{ page.content | safe }}</div>
       <div class="bd-read__actions" aria-label="Partager cette BD">
         <p>Partager cette BD</p>
@@ -147,27 +151,99 @@
   const enlarged = document.getElementById('bd-lightbox-image');
   const content = document.querySelector('.bd-read__content');
   const panels = [...content.querySelectorAll('img')];
-  if (panels.length > 1 && !content.textContent.trim() && !content.querySelector('video, iframe, audio, object')) {
-    const grid = document.createElement('div');
-    grid.className = 'bd-read__tiles';
+  if (panels.length > 1) {
+    const carousel = document.createElement('section');
+    carousel.className = 'bd-carousel';
+    carousel.tabIndex = 0;
+    carousel.setAttribute('aria-label', 'Les vignettes de la BD');
+    carousel.setAttribute('aria-roledescription', 'carrousel');
+    const frame = document.createElement('div');
+    frame.className = 'bd-carousel__frame';
+    const viewport = document.createElement('div');
+    viewport.className = 'bd-carousel__viewport';
+    const slides = [];
     panels.forEach((image, index) => {
-      const tile = document.createElement('figure');
-      tile.className = 'bd-read__tile';
-      const number = document.createElement('span');
-      number.className = 'bd-read__tile-number';
-      number.textContent = `Planche ${index + 1} / ${panels.length}`;
-      tile.append(number, image);
-      grid.appendChild(tile);
+      const slide = document.createElement('div');
+      slide.className = 'bd-carousel__slide';
+      slide.setAttribute('role', 'group');
+      slide.setAttribute('aria-roledescription', 'vignette');
+      slide.setAttribute('aria-label', `${index + 1} sur ${panels.length}`);
+      slide.hidden = index !== 0;
+      const media = document.createElement('div');
+      media.className = 'bd-carousel__media';
+      // Move the existing image, keeping its sources and alternative text.
+      let visual = image.closest('picture') || image;
+      if (visual.parentElement.tagName === 'A' && visual.parentElement.querySelectorAll('img').length === 1 && !visual.parentElement.textContent.trim()) visual = visual.parentElement;
+      const figure = image.closest('figure');
+      const caption = figure?.querySelectorAll('img').length === 1 ? figure.querySelector('figcaption') : null;
+      let wrapper = visual.parentElement;
+      media.appendChild(visual);
+      slide.appendChild(media);
+      if (caption) slide.appendChild(caption);
+      // Remove only empty image wrappers; preserve all explanatory text/media.
+      while (wrapper && wrapper !== content && !wrapper.textContent.trim() && !wrapper.querySelector('img, video, iframe, audio, object, hr, table, input')) {
+        const parent = wrapper.parentElement;
+        wrapper.remove();
+        wrapper = parent;
+      }
+      viewport.appendChild(slide);
+      slides.push(slide);
     });
-    content.replaceChildren(grid);
-    const view = document.getElementById('bd-view');
-    const toggle = document.getElementById('bd-view-toggle');
-    view.hidden = false;
-    toggle.addEventListener('click', () => {
-      const overview = grid.classList.toggle('is-overview');
-      toggle.setAttribute('aria-pressed', String(overview));
-      toggle.textContent = overview ? 'Lire les planches en grand' : 'Voir toutes les planches';
+    const previous = document.createElement('button');
+    const next = document.createElement('button');
+    [previous, next].forEach((button) => { button.type = 'button'; });
+    previous.className = 'bd-carousel__arrow bd-carousel__arrow--previous';
+    next.className = 'bd-carousel__arrow bd-carousel__arrow--next';
+    previous.textContent = '‹';
+    next.textContent = '›';
+    previous.setAttribute('aria-label', 'Vignette précédente');
+    next.setAttribute('aria-label', 'Vignette suivante');
+    const counter = document.createElement('div');
+    counter.className = 'bd-carousel__counter';
+    counter.setAttribute('role', 'status');
+    counter.setAttribute('aria-live', 'polite');
+    counter.setAttribute('aria-atomic', 'true');
+    let active = 0;
+    const show = (index) => {
+      active = Math.max(0, Math.min(index, slides.length - 1));
+      slides.forEach((slide, i) => { slide.hidden = i !== active; });
+      slides[active].querySelector('img').loading = 'eager';
+      previous.disabled = active === 0;
+      next.disabled = active === slides.length - 1;
+      counter.textContent = `${active + 1} / ${slides.length}`;
+    };
+    previous.addEventListener('click', () => show(active - 1));
+    next.addEventListener('click', () => show(active + 1));
+    carousel.addEventListener('keydown', (event) => {
+      const destinations = { ArrowLeft: active - 1, ArrowRight: active + 1, Home: 0, End: slides.length - 1 };
+      if (Object.hasOwn(destinations, event.key)) { event.preventDefault(); show(destinations[event.key]); }
     });
+    let touchStart = null;
+    let swiped = false;
+    viewport.addEventListener('touchstart', (event) => {
+      swiped = false;
+      touchStart = event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
+    }, { passive: true });
+    viewport.addEventListener('touchend', (event) => {
+      if (!touchStart || event.touches.length || !event.changedTouches.length) { touchStart = null; return; }
+      const dx = event.changedTouches[0].clientX - touchStart.x;
+      const dy = event.changedTouches[0].clientY - touchStart.y;
+      touchStart = null;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        swiped = true;
+        show(active + (dx < 0 ? 1 : -1));
+      }
+    }, { passive: true });
+    viewport.addEventListener('touchcancel', () => { touchStart = null; });
+    viewport.addEventListener('click', (event) => {
+      if (swiped) { event.preventDefault(); event.stopPropagation(); swiped = false; }
+    }, true);
+    frame.append(previous, viewport, next);
+    carousel.append(frame, counter);
+    content.prepend(carousel);
+    show(0);
+    const hint = document.querySelector('.bd-read__hint');
+    if (hint) hint.textContent = 'Fais défiler les vignettes avec les flèches ou en balayant sur mobile. Touche une image pour l’agrandir.';
   }
   document.querySelectorAll('.bd-read__content img, .bd-read__cover').forEach((image) => {
     const link = document.createElement('a');
@@ -177,7 +253,9 @@
     link.className = 'bd-read__enlarge';
     link.textContent = 'Ouvrir la planche en grand ↗';
     link.setAttribute('aria-label', 'Ouvrir en grand : ' + (image.alt || 'planche BD'));
-    image.insertAdjacentElement('afterend', link);
+    const slide = image.closest('.bd-carousel__slide');
+    if (slide) slide.appendChild(link);
+    else image.insertAdjacentElement('afterend', link);
     image.tabIndex = 0;
     image.setAttribute('role', 'button');
     image.setAttribute('aria-label', 'Agrandir : ' + (image.alt || 'planche BD'));
