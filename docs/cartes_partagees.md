@@ -73,3 +73,30 @@ essai, aucun profil n'a été activé et aucune image d'essai n'a été enregist
 Après validation, le report en production devra comprendre le modèle sans bind,
 la migration des profils mise à jour, les services, routes, templates et deux
 nouveaux fichiers statiques, avec les autres ajouts du chantier communautaire.
+
+## Correction locale de l'affichage de l'aperçu — 14 décembre 2026
+
+Le message signalé par Cécile provenait de l'événement `error` de l'image
+d'aperçu du navigateur. Il ne prouve pas une erreur de sélection des masques.
+La cause précise du chargement n'a pas été reproduite dans un navigateur.
+
+L'aperçu utilise désormais un canevas distinct de l'éditeur. Les octets WebP
+masqués reçus du serveur sont décodés avec `createImageBitmap`, avec un repli
+FileReader/Image isolé par tentative. Il n'y a plus d'URL blob ni de gestionnaire
+d'erreur d'image commun à plusieurs préparations. Une réponse devenue ancienne
+ne peut pas activer la confirmation d'une nouvelle sélection.
+
+Le jeton et la confirmation ne deviennent disponibles qu'après le décodage et
+le dessin réussis de cette version. Les erreurs, annulations et délais dépassés
+conservent les zones choisies, désactivent l'enregistrement et permettent une
+nouvelle préparation. Aucun repli vers l'original privé. Le contrôle signé,
+le masquage serveur, les droits et les en-têtes de confidentialité sont inchangés.
+
+Fichiers concernés : `static/carte-partagee.js` et
+`templates/membres/preparer_carte.html`, avec une nouvelle version du script.
+Vérifications limitées à la syntaxe JS et Jinja ; aucun essai fonctionnel,
+aucune carte chargée ou enregistrée par l'agent. Vérification à effectuer par
+Cécile : sélectionner des masques, préparer l'aperçu, contrôler les informations
+cachées puis confirmer ; modifier ensuite une zone pour vérifier qu'une nouvelle
+préparation est demandée. Cécile autorise le report et la mise en production
+le 14 décembre 2026 ; le résultat à l’écran reste à vérifier par elle.

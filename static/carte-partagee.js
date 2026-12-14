@@ -4,21 +4,79 @@
   if (!form) return;
   const canvas = form.querySelector("[data-carte-canvas]"), ctx = canvas.getContext("2d");
   const statut = form.querySelector("[data-carte-statut]"), previewButton = form.querySelector("[data-preparer-apercu]");
-  const previewPane = form.querySelector("[data-carte-apercu]"), previewImage = form.querySelector("[data-apercu-image]");
+  const previewPane = form.querySelector("[data-carte-apercu]"), previewCanvas = form.querySelector("[data-apercu-canvas]");
   const confirmer = form.querySelector("[data-confirmer-carte]"), enregistrer = form.querySelector("[data-enregistrer-carte]");
   const annuler = form.querySelector("[data-annuler]"), remettre = form.querySelector("[data-remettre]");
   const champ = form.elements.recette, jeton = form.elements.apercu_jeton;
   let recette;
   try { recette = JSON.parse(champ.value); } catch { statut.textContent = "Recharge la page pour préparer ta carte."; return; }
   let chargee = false, brouillon = null, depart = null, pointeur = null, version = 0;
-  let controle = null, enCours = false, urlApercu = null;
+  let controle = null, enCours = false;
   const historique = [], image = new Image();
   const annoncer = (message, erreur = false) => { statut.textContent = message; statut.classList.toggle("carte-erreur", erreur); };
+  const previewCtx = previewCanvas?.getContext("2d");
+  if (!ctx || !previewCtx) { annoncer("Ton navigateur ne peut pas afficher l’aperçu. Aucun partage n’est activé.", true); return; }
   const invalider = () => {
     version += 1;
     if (controle) controle.abort();
     jeton.value = ""; confirmer.checked = false; confirmer.disabled = true; enregistrer.disabled = true; previewPane.hidden = true;
-    if (urlApercu) { URL.revokeObjectURL(urlApercu); urlApercu = null; }
+    // Libérer l'ancien rendu, sans erreur de chargement tardive sur une URL blob.
+    previewCanvas.width = 1; previewCanvas.height = 1;
+  };
+  const lectureInterrompue = () => new DOMException("Préparation interrompue.", "AbortError");
+  const imageDepuisDonnees = (blob, signal) => new Promise((resolve, reject) => {
+    const lecteur = new FileReader(), copie = new Image();
+    let terminee = false;
+    const finir = (erreur = null) => {
+      if (terminee) return;
+      terminee = true;
+      signal.removeEventListener("abort", annulerLecture);
+      lecteur.onload = lecteur.onerror = lecteur.onabort = null;
+      copie.onload = copie.onerror = null;
+      if (erreur) { copie.removeAttribute("src"); reject(erreur); }
+      else resolve(copie);
+    };
+    const annulerLecture = () => {
+      if (lecteur.readyState === FileReader.LOADING) lecteur.abort();
+      finir(lectureInterrompue());
+    };
+    lecteur.onload = () => {
+      if (signal.aborted) { annulerLecture(); return; }
+      copie.onload = () => finir();
+      copie.onerror = () => finir(new Error("Le navigateur n’a pas pu lire l’aperçu préparé. Tes zones restent sélectionnées."));
+      copie.src = lecteur.result;
+    };
+    lecteur.onerror = () => finir(new Error("L’aperçu n’a pas pu être lu. Tes zones restent sélectionnées."));
+    lecteur.onabort = () => finir(lectureInterrompue());
+    signal.addEventListener("abort", annulerLecture, {once:true});
+    if (signal.aborted) { annulerLecture(); return; }
+    lecteur.readAsDataURL(blob);
+  });
+  const afficherApercu = async (blob, revision, signal) => {
+    let copie = null;
+    try {
+      // Décoder directement les octets préparés par le serveur. Le canevas ne
+      // refait pas les masques et n'utilise jamais l'original comme aperçu.
+      if (typeof window.createImageBitmap === "function") {
+        try { copie = await window.createImageBitmap(blob); }
+        catch (_) { if (signal.aborted) throw lectureInterrompue(); }
+      }
+      if (!copie) copie = await imageDepuisDonnees(blob, signal);
+      if (signal.aborted) throw lectureInterrompue();
+      if (revision !== version) return false;
+      const largeur = copie.naturalWidth || copie.width, hauteur = copie.naturalHeight || copie.height;
+      if (!Number.isInteger(largeur) || !Number.isInteger(hauteur) || largeur < 1 || hauteur < 1 || largeur > 3200 || hauteur > 3200) {
+        throw new Error("Les dimensions de l’aperçu ne sont pas valides. Prépare-le à nouveau.");
+      }
+      previewCanvas.width = largeur; previewCanvas.height = hauteur;
+      previewCtx.drawImage(copie, 0, 0, largeur, hauteur);
+      return true;
+    } finally {
+      if (copie) {
+        if (typeof copie.close === "function") copie.close();
+        else copie.removeAttribute("src");
+      }
+    }
   };
   const sauverEtat = () => { historique.push(JSON.stringify(recette)); if (historique.length > 50) historique.shift(); };
   const dessiner = () => {
@@ -90,16 +148,15 @@
   image.onerror = () => annoncer("La carte n’a pas pu être affichée. Recharge la page et vérifie le numéro de page si c’est un PDF.", true);
   image.src = form.dataset.source;
   confirmer.disabled = true;
-  previewImage.onload = () => { if (jeton.value && !previewPane.hidden) confirmer.disabled = false; };
-  previewImage.onerror = () => { invalider(); annoncer("L’aperçu n’a pas pu être affiché. Prépare-le à nouveau avant de confirmer.", true); };
   previewButton.addEventListener("click", async () => {
     if (!chargee || enCours) return;
     invalider(); const revision = version;
-    enCours = true; previewButton.disabled = true; controle = new AbortController();
-    const delai = window.setTimeout(() => controle.abort(), 30000);
+    enCours = true; previewButton.disabled = true;
+    const demande = new AbortController(); controle = demande;
+    const delai = window.setTimeout(() => demande.abort(), 30000);
     annoncer("Préparation de la version à partager…");
     try {
-      const reponse = await fetch(form.dataset.apercu, {method:"POST", credentials:"same-origin", cache:"no-store", signal:controle.signal,
+      const reponse = await fetch(form.dataset.apercu, {method:"POST", credentials:"same-origin", cache:"no-store", signal:demande.signal,
         body:new URLSearchParams({csrf_token:form.elements.csrf_token.value, source_reference:form.elements.source_reference.value, recette:JSON.stringify(recette)})});
       if (reponse.redirected) throw new Error("Reconnecte-toi puis recharge la page.");
       if (!reponse.ok) {
@@ -111,13 +168,23 @@
       if (!token || !(reponse.headers.get("Content-Type") || "").startsWith("image/webp")) throw new Error("L’aperçu n’a pas pu être confirmé.");
       const blob = await reponse.blob();
       if (revision !== version) return;
-      urlApercu = URL.createObjectURL(blob); previewImage.src = urlApercu; jeton.value = token;
+      if (demande.signal.aborted) throw lectureInterrompue();
+      if (!blob.size || blob.size > 4 * 1024 * 1024) throw new Error("L’aperçu reçu n’est pas valide. Tes zones restent sélectionnées.");
+      if (!await afficherApercu(blob, revision, demande.signal)) return;
+      if (revision !== version) return;
+      if (demande.signal.aborted) throw lectureInterrompue();
+      // La confirmation n'est proposée qu'après décodage et affichage réussis.
+      jeton.value = token;
       champ.value = JSON.stringify(recette); previewPane.hidden = false;
+      confirmer.disabled = false;
       annoncer("Vérifie l’image ci-dessous, puis confirme si toutes les informations sont bien masquées.");
-      previewPane.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"start"});
+      previewPane.scrollIntoView?.({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"start"});
     } catch (erreur) {
-      if (revision === version) annoncer(erreur.name === "AbortError" ? "Préparation interrompue. Tu peux redemander l’aperçu." : erreur.message, true);
-    } finally { clearTimeout(delai); enCours = false; controle = null; previewButton.disabled = !chargee; }
+      if (revision === version) {
+        invalider();
+        annoncer(erreur.name === "AbortError" ? "Préparation interrompue. Tes zones restent sélectionnées ; tu peux redemander l’aperçu." : erreur.message, true);
+      }
+    } finally { clearTimeout(delai); enCours = false; if (controle === demande) controle = null; previewButton.disabled = !chargee; }
   });
   confirmer.addEventListener("change", () => { enregistrer.disabled = !confirmer.checked || !jeton.value; });
   form.addEventListener("submit", event => {
@@ -125,4 +192,5 @@
     enregistrer.disabled = true; enregistrer.textContent = "Enregistrement…";
   });
   window.addEventListener("pagehide", invalider);
+  window.addEventListener("pageshow", event => { if (event.persisted) annoncer("Tes zones restent sélectionnées. Prépare un nouvel aperçu avant de confirmer."); });
 })();
