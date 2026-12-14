@@ -37,6 +37,30 @@ class UtilisateurEspace(db.Model):
     __table_args__ = (CheckConstraint("actif IN (0, 1)", name="ck_utilisateurs_espace_actif"), Index("uq_espace_administratrice_unique", "est_administratrice", unique=True, sqlite_where=text("est_administratrice = TRUE"), postgresql_where=text("est_administratrice = TRUE")))
 
 
+class SuiviInscriptionEspace(db.Model):
+    """Parcours public inachevé ; aucune donnée de rapport ni jeton en clair."""
+    __tablename__ = "suivis_inscriptions_espace"
+    __table_args__ = (
+        CheckConstraint("etat_initial IN ('attente','en_cours','envoye','incertain','historique_inconnu')", name="ck_inscription_envoi_initial"),
+        CheckConstraint("etat_relance IN ('non_tentee','en_cours','envoyee','incertain')", name="ck_inscription_relance"),
+    )
+    utilisateur_id = Column(Integer, primary_key=True)
+    email_reference = Column(String(255), nullable=False)
+    demande_id = Column(String(32), nullable=False)
+    date_demande = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+    derniere_demande = Column(DateTime(timezone=True), nullable=False, default=utcnow, index=True)
+    suite = Column(String(500), nullable=False, default="/mon-espace/")
+    etat_initial = Column(String(20), nullable=False, default="attente")
+    initial_tente_le = Column(DateTime(timezone=True))
+    initial_envoye_le = Column(DateTime(timezone=True))
+    etat_relance = Column(String(20), nullable=False, default="non_tentee")
+    relance_tentee_le = Column(DateTime(timezone=True))
+    relance_envoyee_le = Column(DateTime(timezone=True))
+    terminee_le = Column(DateTime(timezone=True))
+    a_verifier = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    verification_raison = Column(String(40))
+
+
 class PreferenceAccueil(db.Model):
     """Ordre et visibilité des blocs privés, propres à un seul compte."""
     __tablename__ = "preferences_accueil"

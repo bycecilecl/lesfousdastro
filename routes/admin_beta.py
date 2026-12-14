@@ -96,6 +96,9 @@ def comptes():
     filtre = request.args.get('formule', 'toutes')
     if filtre not in formules:
         filtre = 'toutes'
+    parcours = request.args.get('parcours', 'tous')
+    if parcours not in {'tous', 'mot_de_passe', 'premiere_connexion', 'utilise'}:
+        parcours = 'tous'
     requete = db.session.query(
         UtilisateurEspace.id, UtilisateurEspace.prenom, UtilisateurEspace.email,
         UtilisateurEspace.actif, UtilisateurEspace.est_administratrice,
@@ -125,7 +128,15 @@ def comptes():
     }
     if filtre in codes:
         requete = requete.filter(formule_effective.in_(codes[filtre]))
-    nombre = requete.count() if recherche or filtre != 'toutes' else total
+    sans_acces = and_(UtilisateurEspace.derniere_connexion_le.is_(None), UtilisateurEspace.derniere_visite_le.is_(None))
+    avec_mot_de_passe = and_(UtilisateurEspace.mot_de_passe_hash.isnot(None), UtilisateurEspace.mot_de_passe_hash != '')
+    if parcours == 'mot_de_passe':
+        requete = requete.filter(sans_acces, ~avec_mot_de_passe, UtilisateurEspace.actif == 1, UtilisateurEspace.est_administratrice.is_(False))
+    elif parcours == 'premiere_connexion':
+        requete = requete.filter(sans_acces, avec_mot_de_passe, UtilisateurEspace.actif == 1, UtilisateurEspace.est_administratrice.is_(False))
+    elif parcours == 'utilise':
+        requete = requete.filter(~sans_acces)
+    nombre = requete.count() if recherche or filtre != 'toutes' or parcours != 'tous' else total
     pages = max(1, (nombre + 49) // 50)
     page = min(pages, max(1, request.args.get('page', 1, type=int)))
     lignes = requete.order_by(UtilisateurEspace.date_creation.desc(), UtilisateurEspace.id.desc()).offset(
@@ -157,9 +168,37 @@ def comptes():
             'etat': etat, 'debut': abonnement.date_debut if abonnement else None,
             'fin': abonnement.date_fin if abonnement else None,
         })
+    from utils.parcours_inscription import etats_pour_comptes, automatique_actif
+    etats = etats_pour_comptes([c['id'] for c in comptes_affiches])
+    for compte in comptes_affiches:
+        compte['inscription'] = etats.get(compte['id'], {})
     return render_template('admin/comptes_abonnements.html', comptes=comptes_affiches,
         total=total, nombre=nombre, page=page, pages=pages, recherche=recherche,
-        filtre=filtre, formules=formules, utc=utc, paris=PARIS)
+        filtre=filtre, formules=formules, utc=utc, paris=PARIS,
+        inscriptions_automatiques=automatique_actif(), filtre_parcours=parcours)
+
+
+@admin_beta_bp.route('/comptes/<int:utilisateur_id>/relancer-inscription', methods=['POST'])
+def relancer_inscription(utilisateur_id):
+    from utils.auth_espace import labo_local
+    from utils.parcours_inscription import relancer
+    try:
+        resultat = relancer(utilisateur_id, manuel=True, apercu=labo_local())
+        if isinstance(resultat, dict) and resultat.get('statut') == 'apercu_local':
+            return render_template('admin/apercu_relance_inscription.html', lien=resultat['lien'])
+        if resultat == 'envoyee':
+            flash('L’unique relance de cette inscription a été envoyée.', 'success')
+        elif resultat == 'incertain':
+            flash('L’envoi n’est pas confirmé. Aucun renvoi automatique ne sera effectué.', 'error')
+        else:
+            flash('Aucun mail envoyé : l’inscription a changé ou n’est plus éligible.', 'error')
+    except ValueError as erreur:
+        db.session.rollback()
+        flash(str(erreur), 'error')
+    except Exception:
+        db.session.rollback()
+        flash('La relance n’est pas confirmée. Vérifie son état avant toute autre action.', 'error')
+    return redirect(url_for('admin_beta.comptes'), code=303)
 
 
 @admin_beta_bp.route('')

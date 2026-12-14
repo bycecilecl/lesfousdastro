@@ -50,3 +50,6 @@ demarrer_relances_rs(app)
 
 from services.instagram_bd_worker import start_instagram_bd
 start_instagram_bd(app)
+
+from services.inscriptions_worker import demarrer_inscriptions
+demarrer_inscriptions(app)

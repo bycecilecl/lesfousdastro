@@ -9,7 +9,7 @@ import os
 import secrets
 from urllib.parse import urlsplit
 
-from flask import abort, current_app, request, session, url_for
+from flask import abort, current_app, has_request_context, request, session, url_for
 from sqlalchemy import case, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as insert_postgresql
 from sqlalchemy.dialects.sqlite import insert as insert_sqlite
@@ -26,6 +26,7 @@ from utils.acces_espace import normaliser_email
 MIN_MOT_DE_PASSE = 8
 MAX_MOT_DE_PASSE = 128
 DUREE_RECUPERATION_MINUTES = 30
+DUREE_INSCRIPTION_MINUTES = 24 * 60
 
 
 def _utc(instant):
@@ -168,27 +169,30 @@ def administratrice_connectee():
 
 
 def _url_publique(endpoint, **valeurs):
-    chemin = url_for(endpoint, **valeurs)
-    if labo_local():
+    if has_request_context() and labo_local():
         return url_for(endpoint, _external=True, **valeurs)
     origine = (os.getenv("ESPACE_URL_PUBLIQUE") or os.getenv("ESPACE_PUBLIC_ORIGIN") or "https://lesfousdastro.fr").strip().rstrip("/")
     url = urlsplit(origine)
     if url.scheme != "https" or not url.netloc or url.username or url.password or url.path or url.query or url.fragment:
         raise RuntimeError("ESPACE_URL_PUBLIQUE doit être une origine HTTPS, sans chemin.")
+    chemin = (url_for(endpoint, **valeurs) if has_request_context() else
+        current_app.url_map.bind(url.netloc, url_scheme="https").build(endpoint, valeurs, force_external=False))
     return origine + chemin
 
 
-def creer_lien_mot_de_passe(utilisateur):
+def creer_lien_mot_de_passe(utilisateur, *, inscription=False, conserver_liens_existants=False):
     jeton = secrets.token_urlsafe(32)
     maintenant = utcnow()
-    LienMotDePasseEspace.query.filter_by(utilisateur_id=utilisateur.id, utilise_le=None).update(
-        {"utilise_le": maintenant}, synchronize_session=False,
-    )
+    if not conserver_liens_existants:
+        LienMotDePasseEspace.query.filter_by(utilisateur_id=utilisateur.id, utilise_le=None).update(
+            {"utilise_le": maintenant}, synchronize_session=False,
+        )
     db.session.add(LienMotDePasseEspace(
         utilisateur_id=utilisateur.id,
         empreinte_jeton=hashlib.sha256(jeton.encode("utf-8")).hexdigest(),
         version_auth=utilisateur.version_auth,
-        expire_le=maintenant + timedelta(minutes=DUREE_RECUPERATION_MINUTES),
+        expire_le=maintenant + timedelta(minutes=(DUREE_INSCRIPTION_MINUTES
+            if inscription and not utilisateur.mot_de_passe_hash else DUREE_RECUPERATION_MINUTES)),
     ))
     lien = _url_publique("espace_personnel.definir_mot_de_passe", jeton=jeton)
     db.session.commit()

@@ -2,13 +2,14 @@
 {% block title %}Comptes et abonnements | Les Fous d’Astro{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='essais-mails.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='admin-comptes.css', v='20261125-connexion') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='admin-comptes.css', v='20261214-inscriptions') }}">
 {% include 'espace_personnel/_navigation.html' %}
 <main class="essai-shell">
   <header class="essai-entete">
     <p>ADMINISTRATION</p><h1>Comptes et abonnements</h1>
     <p>{{ total }} compte{% if total != 1 %}s{% endif %} enregistré{% if total != 1 %}s{% endif %} dans l’espace, toutes formules confondues.</p>
   </header>
+  {% with messages=get_flashed_messages(with_categories=true) %}{% for categorie,message in messages %}<p class="inscription-flash {{ categorie }}" role="status">{{ message }}</p>{% endfor %}{% endwith %}
   <section class="essai-carte">
     <h2>Tous les membres</h2>
     <form method="get" class="comptes-filtres" action="{{ url_for('admin_beta.comptes') }}">
@@ -20,16 +21,18 @@
           {% for code, libelle in formules.items() %}<option value="{{ code }}"{% if filtre == code %} selected{% endif %}>{{ libelle }}</option>{% endfor %}
         </select>
       </label>
+      <label for="comptes-parcours">Parcours d’inscription<select id="comptes-parcours" name="parcours">{% for code, libelle in [('tous','Tous les parcours'),('mot_de_passe','Mot de passe à définir'),('premiere_connexion','Première connexion à faire'),('utilise','Comptes utilisés')] %}<option value="{{ code }}"{% if filtre_parcours == code %} selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></label>
       <button class="essai-bouton" type="submit">Afficher</button>
-      {% if recherche or filtre != 'toutes' %}<a href="{{ url_for('admin_beta.comptes') }}">Tout afficher</a>{% endif %}
+      {% if recherche or filtre != 'toutes' or filtre_parcours != 'tous' %}<a href="{{ url_for('admin_beta.comptes') }}">Tout afficher</a>{% endif %}
     </form>
     <p class="essai-aide">Boussole lunaire correspond à la formule RL. L’accompagnement complet comprend aussi la bêta. Une formule à venir ou terminée ne donne pas encore, ou ne donne plus, les droits payants. Les comptes désactivés sont inclus dans le filtre gratuit et restent signalés comme sans accès.</p>
     <p>{{ nombre }} résultat{% if nombre != 1 %}s{% endif %}{% if pages > 1 %} · page {{ page }} sur {{ pages }}{% endif %}.</p>
+    <p class="essai-aide">{% if inscriptions_automatiques %}Suivi automatique actif : une seule relance après 48 heures ; contrôle d’effacement des inscriptions suivies après 30 jours sans nouvelle demande.{% else %}Relance et nettoyage automatiques désactivés dans cet environnement.{% endif %} Les comptes avec mot de passe, accès, paiement ou contenu sont préservés. Les anciens comptes sans suivi ne sont pas effacés automatiquement.</p>
     {% if comptes %}
     <div class="comptes-table-scroll" role="region" aria-label="Comptes enregistrés et abonnements" tabindex="0">
       <table class="comptes-table">
         <caption class="comptes-caption">Comptes classés du plus récent au plus ancien. Dates et heures de Paris.</caption>
-        <thead><tr><th scope="col">Compte</th><th scope="col">Formule enregistrée</th><th scope="col">Accès actuel</th><th scope="col">Statut de l’abonnement</th><th scope="col">Période</th><th scope="col" class="comptes-inscription">Inscription</th><th scope="col" class="comptes-connexion">Dernier accès</th></tr></thead>
+        <thead><tr><th scope="col">Compte</th><th scope="col">Formule enregistrée</th><th scope="col">Accès actuel</th><th scope="col">Statut de l’abonnement</th><th scope="col">Période</th><th scope="col" class="comptes-inscription">Inscription</th><th scope="col">Parcours d’inscription</th><th scope="col" class="comptes-connexion">Dernier accès</th></tr></thead>
         <tbody>
         {% for compte in comptes %}
           <tr>
@@ -39,7 +42,17 @@
             <td>{{ 'Administrateur' if compte.administratrice else compte.etat }}</td>
             <td>{% if compte.debut %}<span>Du {{ utc(compte.debut).astimezone(paris).strftime('%d/%m/%Y à %H h %M') }}</span>{% endif %}{% if compte.fin %}<span>Au {{ utc(compte.fin).astimezone(paris).strftime('%d/%m/%Y à %H h %M') }}</span>{% elif compte.debut %}<span>Sans date de fin</span>{% else %}—{% endif %}</td>
             <td class="comptes-inscription">{{ utc(compte.creation).astimezone(paris).strftime('%d/%m/%Y') if compte.creation else '—' }}</td>
-            <td class="comptes-connexion">{% if compte.dernier_acces %}<time datetime="{{ utc(compte.dernier_acces).isoformat() }}"><span>{{ utc(compte.dernier_acces).astimezone(paris).strftime('%d/%m/%Y') }}</span><small>{{ utc(compte.dernier_acces).astimezone(paris).strftime('à %H h %M') }}</small></time>{% if not compte.derniere_visite %}<small>Identification</small>{% endif %}{% else %}<span>Non enregistré</span>{% endif %}</td>
+            <td class="comptes-parcours">
+              <span class="inscription-etat inscription-etat--{{ compte.inscription.code }}">{{ compte.inscription.libelle }}</span>
+              {% if compte.inscription.code == 'mot_de_passe' %}
+                {% if compte.inscription.a_verifier %}<small>À vérifier : traitement automatique suspendu.</small>{% endif %}
+                {% if compte.inscription.suivi %}<small>{{ {'attente':'Mail initial à préparer','en_cours':'Envoi initial engagé · à vérifier','envoye':'Mail initial envoyé','incertain':'Envoi initial non confirmé','historique_inconnu':'Envoi initial ancien : non suivi'}.get(compte.inscription.etat_initial,'') }}</small>{% else %}<small>Ancienne inscription : à vérifier avant reprise.</small>{% endif %}
+                {% if compte.inscription.etat_relance == 'envoyee' %}<small>Relancée le {{ utc(compte.inscription.relance_le).astimezone(paris).strftime('%d/%m/%Y à %H h %M') }}</small>{% elif compte.inscription.etat_relance in ['en_cours','incertain'] %}<small>Relance engagée · envoi à vérifier. Aucun renvoi automatique.</small>{% endif %}
+                {% if compte.inscription.peut_relancer %}<form method="post" action="{{ url_for('admin_beta.relancer_inscription', utilisateur_id=compte.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_espace() }}"><button class="inscription-relancer" type="submit">Relancer l’inscription</button></form>{% endif %}
+                {% if compte.inscription.nettoyage_apres %}<small>Contrôle d’effacement à partir du {{ compte.inscription.nettoyage_apres.astimezone(paris).strftime('%d/%m/%Y') }}, si le compte reste vide.</small>{% endif %}
+              {% endif %}
+            </td>
+            <td class="comptes-connexion">{% if compte.dernier_acces %}<time datetime="{{ utc(compte.dernier_acces).isoformat() }}"><span>{{ utc(compte.dernier_acces).astimezone(paris).strftime('%d/%m/%Y') }}</span><small>{{ utc(compte.dernier_acces).astimezone(paris).strftime('à %H h %M') }}</small></time>{% if not compte.derniere_visite %}<small>Identification</small>{% endif %}{% else %}<span>Aucun accès enregistré</span>{% endif %}</td>
           </tr>
         {% endfor %}
         </tbody>
@@ -48,9 +61,9 @@
     {% else %}<p>Aucun compte ne correspond à cette recherche.</p>{% endif %}
     {% if pages > 1 %}
     <nav class="comptes-pagination" aria-label="Pages des comptes">
-      {% if page > 1 %}<a href="{{ url_for('admin_beta.comptes', page=page-1, q=recherche, formule=filtre) }}">← Précédents</a>{% endif %}
+      {% if page > 1 %}<a href="{{ url_for('admin_beta.comptes', page=page-1, q=recherche, formule=filtre, parcours=filtre_parcours) }}">← Précédents</a>{% endif %}
       <span>Page {{ page }} sur {{ pages }}</span>
-      {% if page < pages %}<a href="{{ url_for('admin_beta.comptes', page=page+1, q=recherche, formule=filtre) }}">Suivants →</a>{% endif %}
+      {% if page < pages %}<a href="{{ url_for('admin_beta.comptes', page=page+1, q=recherche, formule=filtre, parcours=filtre_parcours) }}">Suivants →</a>{% endif %}
     </nav>
     {% endif %}
     <p class="essai-aide">Le dernier accès comprend les visites de pages privées, même avec une session conservée. Ce suivi est actualisé au plus toutes les dix minutes ; les sondages automatiques ne comptent pas comme une visite. La mention « Identification » indique seulement la dernière saisie réussie des identifiants, quand aucune visite n’a encore été enregistrée. Les visites passées ne sont pas reconstituées.</p>

@@ -22,6 +22,7 @@ ROUTES_PUBLIQUES_AUTH = {
     "espace_personnel.connexion", "espace_personnel.inscription",
     "espace_personnel.mot_de_passe_oublie", "espace_personnel.definir_mot_de_passe",
     "espace_personnel.valider_connexion",
+    "espace_personnel.consulter_email_inscription",
 }
 ROUTES_AUTH = ROUTES_PUBLIQUES_AUTH | {
     "espace_personnel.modifier_mot_de_passe", "espace_personnel.deconnexion",
@@ -47,6 +48,10 @@ def _envoyer_recuperation(email, lien):
 
 
 def url_suivante_espace(valeur):
+    if valeur is True:
+        valeur = "/mon-espace/abonnement"
+    if not isinstance(valeur, str):
+        valeur = ""
     valeur = (valeur or "").strip()
     chemin = valeur.split("?", 1)[0]
     valide = (chemin == "/mon-espace" or chemin.startswith("/mon-espace/")) and "\\" not in valeur
@@ -97,6 +102,8 @@ def connexion():
 def _demander_mot_de_passe(*, inscription=False):
     """Seul le POST explicite peut déclencher l'envoi d'un e-mail."""
     lien_test, email, prenom, statut = None, "", "", 200
+    if inscription:
+        email = session.get("inscription_email", "")
     suivant = url_suivante_espace(request.args.get("suivant"))
     if request.args.get("suivant") == "/mon-espace/abonnement":
         session["reprendre_abonnement"] = True
@@ -104,12 +111,18 @@ def _demander_mot_de_passe(*, inscription=False):
         verifier_csrf_espace()
         email = normaliser_email(request.form.get("email", ""))
         prenom = request.form.get("prenom", "").strip()[:100]
+        if inscription:
+            from utils.parcours_inscription import stockage_pret
+            if not stockage_pret():
+                flash("L’inscription est temporairement indisponible. Réessaie un peu plus tard.", "error")
+                return render_template("espace_personnel/demander_mot_de_passe.html", inscription=True,
+                    lien_test=None, email=email, prenom=prenom, suivant=suivant), 503
         verifier_public = current_app.config.get("ESPACE_VERIFIER_FORMULAIRE_PUBLIC")
         if verifier_public and not verifier_public():
             flash("La vérification de sécurité a échoué. Réessaie.", "error")
             return render_template(
                 "espace_personnel/demander_mot_de_passe.html", inscription=inscription,
-                lien_test=None, email=email, prenom=prenom,
+                lien_test=None, email=email, prenom=prenom, suivant=suivant,
             ), 400
         if len(email) > 255 or not _email_valide(email):
             flash("Vérifie ton adresse e-mail.", "error")
@@ -130,23 +143,32 @@ def _demander_mot_de_passe(*, inscription=False):
                         current_app.logger.error("Création de compte membre impossible ; aucun mot de passe ni jeton journalisé.")
             if utilisateur is not None and utilisateur.actif == 1:
                 try:
-                    lien = creer_lien_mot_de_passe(utilisateur)
+                    from utils.parcours_inscription import enregistrer_demande, inachevee, envoyer_initial
+                    premiere_inscription = inscription and inachevee(utilisateur)
+                    demande_id = enregistrer_demande(utilisateur, suivant) if premiere_inscription else None
+                    lien = creer_lien_mot_de_passe(utilisateur, inscription=premiere_inscription)
                     if inscription:
                         from urllib.parse import urlencode
                         lien += ("&" if "?" in lien else "?") + urlencode({"suivant": suivant})
                     if labo_local():
                         lien_test = lien
+                    elif premiere_inscription:
+                        Thread(target=envoyer_initial, args=(current_app._get_current_object(), utilisateur.id, demande_id, lien), daemon=True).start()
                     else:
                         Thread(target=_envoyer_recuperation, args=(utilisateur.email, lien), daemon=True).start()
                 except Exception:
                     db.session.rollback()
                     current_app.logger.error("Préparation de récupération impossible ; vérifier la configuration de l'espace membre.")
             if not lien_test:
+                if inscription:
+                    session["inscription_email"] = email
+                    session["inscription_suivant"] = suivant
+                    return redirect(url_for("espace_personnel.consulter_email_inscription"), code=303)
                 flash("Si cette adresse correspond à un compte actif, un e-mail te permettra de définir ton mot de passe. Consulte aussi tes indésirables.", "success")
                 return redirect(url_for("espace_personnel.connexion", suivant=suivant))
     return render_template(
         "espace_personnel/demander_mot_de_passe.html", inscription=inscription,
-        lien_test=lien_test, email=email, prenom=prenom,
+        lien_test=lien_test, email=email, prenom=prenom, suivant=suivant,
     ), statut
 
 
@@ -163,13 +185,23 @@ def mot_de_passe_oublie():
     return _demander_mot_de_passe()
 
 
+def consulter_email_inscription():
+    if utilisateur_connecte():
+        return redirect(url_suivante_espace(session.get("inscription_suivant")))
+    return render_template("espace_personnel/inscription_email.html",
+        email=session.get("inscription_email", ""),
+        suivant=url_suivante_espace(session.get("inscription_suivant")))
+
+
 def _formulaire_definition(jeton, *, ancien_lien=False):
-    if request.args.get("suivant"):
-        session["reprendre_abonnement"] = url_suivante_espace(request.args.get("suivant"))
+    suite_demandee = request.args.get("suivant")
+    if suite_demandee:
+        session["reprendre_abonnement"] = url_suivante_espace(suite_demandee)
     utilisateur, lien = lire_lien_mot_de_passe(jeton, ancien_lien=ancien_lien)
     if utilisateur is None:
         flash("Ce lien a expiré ou a déjà été utilisé. Demande un nouveau lien pour définir ton mot de passe.", "error")
-        return redirect(url_for("espace_personnel.mot_de_passe_oublie"))
+        return redirect(url_for("espace_personnel.mot_de_passe_oublie",
+            suivant=url_suivante_espace(session.get("reprendre_abonnement"))))
     statut = 200
     if request.method == "POST":
         verifier_csrf_espace()
@@ -178,6 +210,7 @@ def _formulaire_definition(jeton, *, ancien_lien=False):
             statut = 429
         else:
             mot_de_passe = request.form.get("mot_de_passe", "")
+            premiere_definition = not utilisateur.mot_de_passe_hash
             try:
                 valider_nouveau_mot_de_passe(mot_de_passe, request.form.get("confirmation", ""))
                 enregistrer_mot_de_passe(utilisateur, mot_de_passe, lien=lien)
@@ -186,6 +219,24 @@ def _formulaire_definition(jeton, *, ancien_lien=False):
                 statut = 400
             else:
                 reprendre = session.get("reprendre_abonnement")
+                from utils.parcours_inscription import terminer
+                try:
+                    terminer(utilisateur.id)
+                except Exception:
+                    db.session.rollback()
+                    current_app.logger.warning("[INSCRIPTION] Suivi de finalisation non confirmé ; mot de passe déjà enregistré")
+                if premiere_definition and not ancien_lien:
+                    apres_connexion = current_app.config.get("ESPACE_APRES_CONNEXION")
+                    if apres_connexion:
+                        try:
+                            apres_connexion(utilisateur)
+                        except Exception:
+                            db.session.rollback()
+                            current_app.logger.warning("Actualisation des droits après inscription non confirmée")
+                    destination = url_suivante_espace("/mon-espace/abonnement" if reprendre is True else reprendre)
+                    ouvrir_session_espace(utilisateur, permanent=False)
+                    flash("Ton compte est prêt. Bienvenue dans ton espace !", "success")
+                    return redirect(destination, code=303)
                 session.clear()
                 flash("Ton mot de passe est enregistré. Tu peux maintenant te connecter.", "success")
                 return redirect(url_for("espace_personnel.connexion", suivant=url_suivante_espace("/mon-espace/abonnement" if reprendre is True else reprendre)) if reprendre
@@ -193,6 +244,7 @@ def _formulaire_definition(jeton, *, ancien_lien=False):
     return render_template(
         "espace_personnel/definir_mot_de_passe.html", modification=False,
         minimum=MIN_MOT_DE_PASSE, maximum=MAX_MOT_DE_PASSE, email=utilisateur.email,
+        premiere_definition=not utilisateur.mot_de_passe_hash,
     ), statut
 
 
@@ -244,6 +296,8 @@ def deconnexion():
 
 
 def enregistrer_routes_auth(bp, *, inclure_deconnexion=True):
+    bp.add_url_rule("/inscription/consulte-mail", endpoint="consulter_email_inscription",
+        view_func=consulter_email_inscription, methods=["GET"])
     for chemin, vue in (
         ("/connexion", connexion), ("/inscription", inscription),
         ("/mot-de-passe-oublie", mot_de_passe_oublie),

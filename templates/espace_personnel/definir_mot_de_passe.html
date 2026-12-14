@@ -17,7 +17,7 @@
         </label>
         <p class="auth-help" id="password-help">Les espaces et les accents sont acceptés. Évite un mot de passe déjà utilisé sur un autre site.</p>
         <label class="auth-field" for="confirmation">Confirme ton nouveau mot de passe<input id="confirmation" name="confirmation" type="password" minlength="{{ minimum }}" maxlength="{{ maximum }}" autocomplete="new-password" required></label>
-        <button class="auth-submit" type="submit">Enregistrer mon mot de passe</button>
+        <button class="auth-submit" type="submit">{{ 'Créer mon mot de passe et entrer' if premiere_definition|default(false) and not modification else 'Enregistrer mon mot de passe' }}</button>
     </form>
     <div class="auth-links">
         {% if modification %}<a href="{{ url_for('espace_personnel.accueil') }}">Retour à mon espace</a>{% else %}<a href="{{ url_for('espace_personnel.mot_de_passe_oublie') }}">Demander un nouveau lien</a>{% endif %}

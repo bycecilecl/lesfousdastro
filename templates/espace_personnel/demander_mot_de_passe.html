@@ -14,7 +14,7 @@
         {% if auth_turnstile_actif %}<div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}"></div>{% endif %}
         <button class="auth-submit" type="submit">{{ 'Créer mon compte' if inscription else 'Recevoir le lien' }}</button>
     </form>
-    <p class="auth-help">Ce lien sert à choisir ton mot de passe. Ensuite, tu pourras te connecter directement.</p>
+    <p class="auth-help">{% if inscription %}Le lien d’une nouvelle inscription est valable 24 heures. Choisis ton mot de passe et entre directement dans ton espace. Tu recevras au maximum un rappel pour terminer. Une inscription non finalisée, sans activité ni historique, est effacée après 30 jours.{% else %}Ce lien sert à choisir ton mot de passe. Ensuite, connecte-toi avec ton adresse et ce mot de passe.{% endif %}</p>
     {% if lien_test %}
         <div class="auth-preview"><p><strong>Aperçu local — aucun e-mail envoyé.</strong></p><a href="{{ lien_test }}">Choisir mon mot de passe</a></div>
     {% endif %}

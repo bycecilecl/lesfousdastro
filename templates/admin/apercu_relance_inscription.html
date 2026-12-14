@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block title %}Aperçu local de la relance | Les Fous d’Astro{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='essais-mails.css') }}">
+{% include 'espace_personnel/_navigation.html' %}
+<main class="essai-shell"><section class="essai-carte"><h1>Aperçu local de la relance</h1><p>Aucun e-mail n’a été envoyé et la relance n’est pas comptabilisée. Ce lien local permet de vérifier la définition du mot de passe et l’entrée directe dans l’espace.</p><p><a class="essai-bouton" href="{{ lien }}">Ouvrir le lien local</a></p><p><a href="{{ url_for('admin_beta.comptes') }}">Retour aux comptes</a></p></section></main>
+{% endblock %}

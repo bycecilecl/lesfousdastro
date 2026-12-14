@@ -1,0 +1,9 @@
+{% extends 'espace_personnel/auth_base.html' %}
+{% block title %}Ouvre ton e-mail | Les Fous d’Astro{% endblock %}
+{% block auth_content %}
+<h1 id="auth-title">Il reste une étape</h1>
+<p class="auth-intro">Consulte ta boîte mail{% if email %} <strong>{{ email }}</strong>{% endif %}. Si ta demande peut être traitée, tu y trouveras un lien personnel pour choisir ton mot de passe.</p>
+<p>Pour une nouvelle inscription, ce lien est valable <strong>24 heures</strong>. Après avoir choisi ton mot de passe, tu entreras directement dans ton espace gratuit.</p>
+<p class="auth-help">Le message peut prendre quelques minutes. Regarde aussi dans les indésirables. Si tu as déjà un mot de passe, le message reçu permet de le réinitialiser et précise sa durée de validité.</p>
+<div class="auth-links"><a href="{{ url_for('espace_personnel.inscription', suivant=suivant) }}">Pas reçu ? Demander un nouveau lien</a><a href="{{ url_for('espace_personnel.inscription', suivant=suivant) }}">Corriger mon adresse e-mail</a><a href="{{ url_for('espace_personnel.connexion', suivant=suivant) }}">J’ai déjà un mot de passe : me connecter</a></div>
+{% endblock %}
