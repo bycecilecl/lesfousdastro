@@ -18,16 +18,27 @@
                         <strong>{{ groupe.get('planete') }} {{ transit.get('aspect') }} {{ transit.get('planete_natale') }}</strong>
                         <span>Orbe {{ '%.2f'|format(transit.get('orbe', 0)) }}° · Intensité {{ transit.get('importance', 0) }}</span>
                         {% if transit.get('cible_maitre_ascendant') %}<p class="transit-ruler">{{ transit.get('planete_natale') }} gouverne ton Ascendant natal.</p>{% elif transit.get('cible_ascendant') %}<p class="transit-ruler">Contact à ton Ascendant natal.</p>{% endif %}
-                        {% if transit.get('maison_cible') and transit.get('planete_natale') not in ['Ascendant', 'Descendant', 'Milieu du Ciel', 'Fond du Ciel', 'MC', 'FC'] %}
-                            <p><strong>Planète natale touchée :</strong> {{ transit.get('planete_natale') }} en maison {{ transit.get('maison_cible') }} — {{ transit.get('theme_maison_cible') }}.</p>
-                        {% endif %}
-                        {% if transit.get('maisons_dirigees_cible') %}<p><strong>Maisons gouvernées par {{ transit.get('planete_natale') }} :</strong> {% for domaine in transit.get('maisons_dirigees_cible') %}maison {{ domaine.get('maison') }} — {{ domaine.get('theme') }}{% if not loop.last %} · {% endif %}{% endfor %}.</p>{% endif %}
-                        {% if transit.get('interpretation_base') %}
+                        {% if transit.get('interpretation_base') or transit.get('interpretation_theme') %}
                         <details class="transit-interpretation">
                             <summary>Comprendre ce transit<span class="energy-reading-sr"> : {{ groupe.get('planete') }} {{ transit.get('aspect') }} {{ transit.get('planete_natale') }}</span></summary>
                             <div class="transit-interpretation-body">
-                                <p class="transit-interpretation-source">Interprétation de la base</p>
-                                <div class="transit-interpretation-text">{{ transit.get('interpretation_base') }}</div>
+                                <h3 class="transit-interpretation-heading">Interprétation générale</h3>
+                                {% if transit.get('interpretation_base') %}<div class="transit-interpretation-text">{{ transit.get('interpretation_base') }}</div>
+                                {% elif transits_visibles.get('interpretations_disponibles') %}<p class="transit-reading-missing">Cette combinaison n’a pas encore de texte dans la base.</p>
+                                {% else %}<p class="transit-reading-missing">Le texte général est momentanément indisponible.</p>{% endif %}
+                                <section class="transit-theme-reading">
+                                    <h3 class="transit-interpretation-heading">Interprétation liée à ton thème</h3>
+                                    {% set lecture_theme = transit.get('interpretation_theme') %}
+                                    {% if lecture_theme %}
+                                        <p>{{ lecture_theme.introduction }}</p>
+                                        <ul class="transit-theme-domains">{% for domaine in lecture_theme.domaines %}<li>{{ domaine.texte|capitalize }}{% if domaine.maison %} <span>— maison {{ domaine.maison }}</span>{% endif %}.</li>{% endfor %}</ul>
+                                        {% if lecture_theme.position %}
+                                            {% set position = lecture_theme.position %}
+                                            {% if position.deja_citee %}<p>{{ position.planete }} se trouve également en maison {{ position.maison }} dans ton thème natal, l’un des domaines ci-dessus.</p>
+                                            {% else %}<p>{{ position.planete }} se trouve aussi dans ta maison {{ position.maison }} natale : {{ position.texte }}. Cet éclairage peut donc également concerner ce domaine.</p>{% endif %}
+                                        {% endif %}
+                                    {% else %}<p class="transit-reading-missing">Les maisons natales utiles à cette lecture ne sont pas renseignées ici.</p>{% endif %}
+                                </section>
                                 <a class="transit-journal-link" href="{{ url_for('espace_personnel.journal', date=date_transits, _anchor='page-journal') }}">Noter ce que j’observe dans mon journal →</a>
                             </div>
                         </details>
@@ -74,6 +85,10 @@ body { background: linear-gradient(135deg, #1f628e 0%, #00a8a8 50%, #c0f0f7 100%
 .transit-interpretation[open]>summary{border-bottom:1px solid #e0ebe8;background:#eef8f7}
 .transit-interpretation-body{padding:18px}.aspect-item .transit-interpretation-source{margin:0 0 12px;color:#647b83;font-size:.76rem;font-weight:650}
 .transit-interpretation-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85;color:#294650;font-size:.95rem}
+.transit-interpretation-body .transit-interpretation-heading{margin:0 0 14px;color:#164f78;font-size:1rem;font-weight:700;line-height:1.5;text-transform:none;letter-spacing:normal}
+.transit-theme-reading{margin-top:24px;padding-top:22px;border-top:1px solid #d5e5e0}
+.aspect-item .transit-theme-reading p{margin:10px 0;color:#294650;font-size:.95rem;line-height:1.8}
+.transit-theme-domains{margin:12px 0 16px;padding-left:22px;color:#294650;font-size:.95rem;line-height:1.8}.transit-theme-domains li{margin:7px 0}.transit-theme-domains span{color:#647b83;font-size:.85rem}
 .transit-journal-link{display:inline-block;margin-top:18px;color:#1f628e;font-size:.85rem;font-weight:650;text-underline-offset:3px;line-height:1.6}
 .aspect-item .transit-reading-missing{margin-top:12px;color:#647b83;font-size:.83rem}.transit-reading-unavailable{padding:14px 18px;border:1px solid #c8dfe4;border-radius:12px;background:#eef8f7;line-height:1.7}
 .energy-reading-sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
