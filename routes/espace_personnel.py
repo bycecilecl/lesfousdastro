@@ -3292,15 +3292,26 @@ def modifier_autorisation_journal_mails():
 
 @espace_personnel_bp.route("/energies-du-moment")
 def energies_du_moment():
+    from utils.acces_abonnement import droits_pour_compte
+    if not droits_pour_compte(utilisateur_connecte().id)["transits_personnalises"]:
+        return _presentation_fonction("transits", statut=403)
     profil_astral = _profil_astral_courant()
     photo_transits, transits_visibles = _energies_du_moment(profil_astral)
+    from utils.lectures_transits_personnels import ajouter_lectures
+    try:
+        theme_natal = json.loads(profil_astral.theme_natal) if profil_astral and profil_astral.theme_natal else {}
+    except (TypeError, ValueError):
+        theme_natal = {}
+    transits_visibles = ajouter_lectures(transits_visibles, theme_natal)
     return render_template(
         "espace_personnel/energies_du_moment.html",
         profil=profil_astral,
         photo_transits=photo_transits,
         transits_visibles=transits_visibles,
         nombre_transits=transits_visibles.get("total_brut", 0),
+        date_transits=(photo_transits or {}).get("date_calcul", "")[:10] or None,
     )
+
 
 
 def _email_cycle_courant_ou_404(email_id):
