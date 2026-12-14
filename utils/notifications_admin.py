@@ -97,11 +97,41 @@ def _executer(requete):
     return db.session.execute(requete, bind_arguments={"mapper": UtilisateurEspace})
 
 
-def nombre_non_lues(administratrice_id):
+def compteurs_non_lus(administratrice_id):
+    """Même état de lecture pour le total et l'alerte dédiée aux retours."""
     if not stockage_pret():
-        return 0
-    requete = _requete(administratrice_id).where(NotificationAdminLue.lue_le.is_(None))
-    return _executer(select(func.count()).select_from(requete.subquery())).scalar_one()
+        return {"non_lues": 0, "retours_beta": 0}
+    requete = _requete(administratrice_id).where(NotificationAdminLue.lue_le.is_(None)).subquery()
+    nombres = dict(_executer(select(requete.c.nature, func.count()).group_by(requete.c.nature)).all())
+    return {"non_lues": sum(nombres.values()), "retours_beta": nombres.get("feedback_recu", 0)}
+
+
+def nombre_non_lues(administratrice_id):
+    return compteurs_non_lus(administratrice_id)["non_lues"]
+
+
+def marquer_retours_lus(administratrice_id, identifiants):
+    """Ne marque que les retours effectivement chargés sur la page consultée."""
+    if not stockage_pret():
+        return
+    identifiants = {str(identifiant) for identifiant in identifiants
+                    if isinstance(identifiant, int) and not isinstance(identifiant, bool) and identifiant > 0}
+    if not identifiants:
+        return
+    dialecte = db.session.get_bind(mapper=NotificationAdminLue).dialect.name
+    if dialecte == "postgresql":
+        from sqlalchemy.dialects.postgresql import insert
+    elif dialecte == "sqlite":
+        from sqlalchemy.dialects.sqlite import insert
+    else:
+        raise ValueError("Stockage des notifications non pris en charge.")
+    maintenant = datetime.now(timezone.utc)
+    valeurs = [{"administratrice_id": administratrice_id, "nature": "feedback_recu",
+                "source_id": identifiant, "lue_le": maintenant} for identifiant in sorted(identifiants)]
+    db.session.execute(insert(NotificationAdminLue).values(valeurs).on_conflict_do_nothing(
+        index_elements=("administratrice_id", "nature", "source_id")),
+        bind_arguments={"mapper": NotificationAdminLue})
+    db.session.commit()
 
 
 def lister(administratrice_id, page=1, non_lues=False):

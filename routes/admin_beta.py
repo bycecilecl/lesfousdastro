@@ -212,9 +212,11 @@ def invitations():
 @admin_beta_bp.app_context_processor
 def contexte_notifications_admin():
     if not administratrice_connectee():
-        return {"nombre_notifications_admin": 0}
-    from utils.notifications_admin import nombre_non_lues
-    return {"nombre_notifications_admin": nombre_non_lues(utilisateur_connecte().id)}
+        return {"nombre_notifications_admin": 0, "nombre_retours_beta_non_lus": 0}
+    from utils.notifications_admin import compteurs_non_lus
+    nombres = compteurs_non_lus(utilisateur_connecte().id)
+    return {"nombre_notifications_admin": nombres["non_lues"],
+            "nombre_retours_beta_non_lus": nombres["retours_beta"]}
 
 
 @admin_beta_bp.route('/notifications')
@@ -233,8 +235,8 @@ def notifications():
 
 @admin_beta_bp.route('/notifications/compteur')
 def compteur_notifications():
-    from utils.notifications_admin import nombre_non_lues
-    return jsonify(non_lues=nombre_non_lues(utilisateur_connecte().id))
+    from utils.notifications_admin import compteurs_non_lus
+    return jsonify(compteurs_non_lus(utilisateur_connecte().id))
 
 
 @admin_beta_bp.route('/notifications/lire', methods=['POST'])

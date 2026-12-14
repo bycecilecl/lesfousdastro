@@ -20,9 +20,11 @@ body:has(.espace-navigation) > main { margin-left:252px; min-width:0; }
 body:has(.espace-navigation) .espace-compte-actions { display:none; }
 @media (max-width:1099px) {
   body:has(.espace-navigation) > main { margin-left:0; }
-  .espace-navigation { position:relative; top:auto; bottom:auto; left:auto; width:min(100%,1000px); margin:18px auto 22px; border-radius:16px; overflow:visible; z-index:20; }
-  .espace-navigation > summary { display:flex; align-items:center; justify-content:space-between; padding:15px 19px; list-style:none; color:#1f628e; font:700 1rem/1.4 'Segoe UI',Tahoma,sans-serif; cursor:pointer; }
+  body:has(.espace-navigation) { padding-bottom:calc(92px + env(safe-area-inset-bottom,0px)); }
+  html:has(.espace-navigation) { scroll-padding-bottom:calc(92px + env(safe-area-inset-bottom,0px)); }
+  .espace-navigation { position:fixed; top:auto; bottom:calc(12px + env(safe-area-inset-bottom,0px)); left:12px; right:12px; width:auto; margin:0; border-radius:16px; overflow:hidden; z-index:900; max-height:calc(100vh - var(--espace-hauteur-entete,64px) - 28px - env(safe-area-inset-bottom,0px)); max-height:calc(100dvh - var(--espace-hauteur-entete,64px) - 28px - env(safe-area-inset-bottom,0px)); }
+  .espace-navigation > summary { display:flex; flex:0 0 auto; align-items:center; justify-content:space-between; gap:10px; min-height:54px; padding:13px 17px; list-style:none; color:#1f628e; font:700 1rem/1.4 'Segoe UI',Tahoma,sans-serif; cursor:pointer; }
   .espace-navigation > summary::-webkit-details-marker { display:none; }
-  .espace-navigation-panel { padding-top:0; }
+  .espace-navigation-panel { min-height:0; max-height:calc(100vh - var(--espace-hauteur-entete,64px) - var(--espace-hauteur-resume,64px) - 30px - env(safe-area-inset-bottom,0px)); max-height:calc(100dvh - var(--espace-hauteur-entete,64px) - var(--espace-hauteur-resume,64px) - 30px - env(safe-area-inset-bottom,0px)); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding-top:0; }
   .espace-navigation-brand { display:none !important; }
 }

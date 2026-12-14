@@ -284,5 +284,7 @@ def lire_retours_beta():
         page = 1
     lignes = (db.session.execute(requete.order_by(RetourBetaMembre.date_creation.desc(), RetourBetaMembre.id.desc())
         .offset((page - 1) * 30).limit(31)).all() if pret else [])
+    from utils.notifications_admin import marquer_retours_lus
+    marquer_retours_lus(utilisateur_connecte().id, [ligne[0].id for ligne in lignes[:30]])
     return render_template("admin/retours_beta.html", pret=pret, retours=lignes[:30], page=page, suite=len(lignes) > 30,
         retour_selectionne=retour_id is not None)
