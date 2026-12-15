@@ -162,11 +162,9 @@ def comptes():
             'derniere_connexion': derniere_connexion,
             'derniere_visite': derniere_visite,
             'dernier_acces': max((utc(d) for d in (derniere_visite, derniere_connexion) if d is not None), default=None),
-            'formule': FORMULES_ABONNEMENT.get(abonnement.formule, {}).get('libelle', 'Formule inconnue')
-                if abonnement else 'Espace gratuit',
             'acces': droits['libelle'] if actif == 1 else 'Aucun accès · compte désactivé',
-            'etat': etat, 'debut': abonnement.date_debut if abonnement else None,
-            'fin': abonnement.date_fin if abonnement else None,
+            'etat': etat, 'debut': droits['date_debut'],
+            'fin': droits['date_fin'],
         })
     from utils.parcours_inscription import etats_pour_comptes, automatique_actif
     etats = etats_pour_comptes([c['id'] for c in comptes_affiches])
@@ -176,6 +174,57 @@ def comptes():
         total=total, nombre=nombre, page=page, pages=pages, recherche=recherche,
         filtre=filtre, formules=formules, utc=utc, paris=PARIS,
         inscriptions_automatiques=automatique_actif(), filtre_parcours=parcours)
+
+
+@admin_beta_bp.route('/comptes/<int:utilisateur_id>')
+def fiche_client(utilisateur_id):
+    """Résumé administratif en lecture seule, sans contenu des observations."""
+    from sqlalchemy import func
+    from models.espace_personnel import (
+        AnalysePersonnelle, BilanJournal30Jours, CommentaireCommunaute, CycleLunaire,
+        EntreeJournal, EtatJournalQuotidien, MailEvenementAbonne, MeteoJour,
+        ProfilAstral, PublicationCommunaute,
+    )
+    compte = db.session.get(UtilisateurEspace, utilisateur_id)
+    if compte is None:
+        abort(404)
+    abonnement = AbonnementEspace.query.filter_by(utilisateur_id=utilisateur_id).first()
+    droits = acces_abonnement(abonnement)
+    profil = ProfilAstral.query.filter_by(utilisateur_id=utilisateur_id).first()
+    activites = []
+    for libelle, modele, identifiant, date_colonne in (
+        ('Notes du journal', EntreeJournal, EntreeJournal.id, EntreeJournal.date_observation),
+        ('États du jour', EtatJournalQuotidien, EtatJournalQuotidien.date_locale, EtatJournalQuotidien.date_locale),
+        ('Analyses enregistrées', AnalysePersonnelle, AnalysePersonnelle.id, AnalysePersonnelle.date_creation),
+        ('Bilans du journal', BilanJournal30Jours, BilanJournal30Jours.id, BilanJournal30Jours.date_creation),
+        ('Météos personnelles', MeteoJour, MeteoJour.id, MeteoJour.date_creation),
+        ('Publications communautaires', PublicationCommunaute, PublicationCommunaute.id, PublicationCommunaute.date_creation),
+        ('Commentaires communautaires', CommentaireCommunaute, CommentaireCommunaute.id, CommentaireCommunaute.date_creation),
+    ):
+        if not _table_prete(modele):
+            activites.append({'libelle': libelle, 'nombre': None})
+            continue
+        nombre, derniere = db.session.query(func.count(identifiant), func.max(date_colonne)).filter(
+            modele.utilisateur_id == utilisateur_id
+        ).one()
+        date_affichee = (utc(derniere).astimezone(PARIS).strftime('%d/%m/%Y')
+                         if isinstance(derniere, datetime) else
+                         derniere.strftime('%d/%m/%Y') if derniere else None)
+        activites.append({'libelle': libelle, 'nombre': nombre, 'date_affichee': date_affichee})
+    nombre = CycleLunaire.query.filter_by(profil_id=profil.id).count() if profil else 0
+    activites.append({'libelle': 'Cycles lunaires enregistrés', 'nombre': nombre})
+    if _table_prete(MailEvenementAbonne):
+        nombre, derniere = db.session.query(func.count(MailEvenementAbonne.id),
+            func.max(MailEvenementAbonne.date_envoi)).filter(
+            MailEvenementAbonne.utilisateur_id == utilisateur_id,
+            MailEvenementAbonne.date_envoi.isnot(None),
+        ).one()
+        activites.append({'libelle': 'Mails événementiels envoyés', 'nombre': nombre,
+            'date_affichee': utc(derniere).astimezone(PARIS).strftime('%d/%m/%Y') if derniere else None})
+    return render_template('admin/fiche_client.html', compte=compte, abonnement=abonnement,
+        droits=droits, profil_present=profil is not None, activites=activites,
+        dernier_acces=max((utc(d) for d in (compte.derniere_visite_le, compte.derniere_connexion_le)
+                          if d is not None), default=None), utc=utc, paris=PARIS)
 
 
 @admin_beta_bp.route('/comptes/<int:utilisateur_id>/relancer-inscription', methods=['POST'])

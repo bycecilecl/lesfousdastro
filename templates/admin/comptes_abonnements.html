@@ -2,7 +2,7 @@
 {% block title %}Comptes et abonnements | Les Fous d’Astro{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='essais-mails.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='admin-comptes.css', v='20261214-inscriptions') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='admin-comptes.css', v='20261215-comptes') }}">
 {% include 'espace_personnel/_navigation.html' %}
 <main class="essai-shell">
   <header class="essai-entete">
@@ -25,22 +25,23 @@
       <button class="essai-bouton" type="submit">Afficher</button>
       {% if recherche or filtre != 'toutes' or filtre_parcours != 'tous' %}<a href="{{ url_for('admin_beta.comptes') }}">Tout afficher</a>{% endif %}
     </form>
-    <p class="essai-aide">Boussole lunaire correspond à la formule RL. L’accompagnement complet comprend aussi la bêta. Une formule à venir ou terminée ne donne pas encore, ou ne donne plus, les droits payants. Les comptes désactivés sont inclus dans le filtre gratuit et restent signalés comme sans accès.</p>
+    <p class="essai-aide">Boussole lunaire correspond à la formule RL. L’accompagnement complet comprend aussi la bêta. Une formule à venir ou terminée ne donne pas encore, ou ne donne plus, les droits payants. Les comptes désactivés sont signalés comme sans accès dans le tableau.</p>
     <p>{{ nombre }} résultat{% if nombre != 1 %}s{% endif %}{% if pages > 1 %} · page {{ page }} sur {{ pages }}{% endif %}.</p>
     <p class="essai-aide">{% if inscriptions_automatiques %}Suivi automatique actif : une seule relance après 48 heures ; contrôle d’effacement des inscriptions suivies après 30 jours sans nouvelle demande.{% else %}Relance et nettoyage automatiques désactivés dans cet environnement.{% endif %} Les comptes avec mot de passe, accès, paiement ou contenu sont préservés. Les anciens comptes sans suivi ne sont pas effacés automatiquement.</p>
     {% if comptes %}
     <div class="comptes-table-scroll" role="region" aria-label="Comptes enregistrés et abonnements" tabindex="0">
       <table class="comptes-table">
         <caption class="comptes-caption">Comptes classés du plus récent au plus ancien. Dates et heures de Paris.</caption>
-        <thead><tr><th scope="col">Compte</th><th scope="col">Formule enregistrée</th><th scope="col">Accès actuel</th><th scope="col">Statut de l’abonnement</th><th scope="col">Période</th><th scope="col" class="comptes-inscription">Inscription</th><th scope="col">Parcours d’inscription</th><th scope="col" class="comptes-connexion">Dernier accès</th></tr></thead>
+        <thead><tr><th scope="col">Compte</th><th scope="col">Accès actuel</th><th scope="col" class="comptes-inscription">Inscription</th><th scope="col">Parcours d’inscription</th><th scope="col" class="comptes-connexion">Dernier accès</th></tr></thead>
         <tbody>
         {% for compte in comptes %}
           <tr>
-            <th scope="row"><strong>{{ compte.prenom or 'Sans prénom' }}</strong><span>{{ compte.email or 'Sans adresse e-mail' }}</span>{% if compte.administratrice %}<small>Administratrice</small>{% endif %}{% if not compte.actif %}<small class="comptes-inactif">Compte désactivé</small>{% endif %}{% if compte.actif and not compte.administratrice %}<small><a href="{{ url_for('messagerie.ecrire', membre_id=compte.id) }}">Écrire un message privé →</a></small>{% endif %}</th>
-            <td>{{ compte.formule }}</td>
-            <td>{{ compte.acces }}</td>
-            <td>{{ 'Administrateur' if compte.administratrice else compte.etat }}</td>
-            <td>{% if compte.debut %}<span>Du {{ utc(compte.debut).astimezone(paris).strftime('%d/%m/%Y à %H h %M') }}</span>{% endif %}{% if compte.fin %}<span>Au {{ utc(compte.fin).astimezone(paris).strftime('%d/%m/%Y à %H h %M') }}</span>{% elif compte.debut %}<span>Sans date de fin</span>{% else %}—{% endif %}</td>
+            <th scope="row"><strong>{{ compte.prenom or 'Sans prénom' }}</strong><span>{{ compte.email or 'Sans adresse e-mail' }}</span>{% if compte.administratrice %}<small>Administratrice</small>{% endif %}{% if not compte.actif %}<small class="comptes-inactif">Compte désactivé</small>{% endif %}<small><a href="{{ url_for('admin_beta.fiche_client', utilisateur_id=compte.id) }}">Fiche client →</a></small>{% if compte.actif and not compte.administratrice %}<small><a href="{{ url_for('messagerie.ecrire', membre_id=compte.id) }}">Écrire un message privé →</a></small>{% endif %}</th>
+            <td class="comptes-acces">
+              <strong>{{ compte.acces }}</strong>
+              {% if compte.actif and compte.etat == 'Test / accès offert' %}<small>Accès offert / test</small>{% endif %}
+              {% if compte.actif and compte.fin %}<small>Jusqu’au {{ utc(compte.fin).astimezone(paris).strftime('%d/%m/%Y') }}</small>{% endif %}
+            </td>
             <td class="comptes-inscription">{{ utc(compte.creation).astimezone(paris).strftime('%d/%m/%Y') if compte.creation else '—' }}</td>
             <td class="comptes-parcours">
               <span class="inscription-etat inscription-etat--{{ compte.inscription.code }}">{{ compte.inscription.libelle }}</span>

@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Fiche client | Les Fous d’Astro{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='essais-mails.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='admin-comptes.css', v='20261215-comptes') }}">
+{% include 'espace_personnel/_navigation.html' %}
+<main class="essai-shell">
+  <header class="essai-entete">
+    <p>ADMINISTRATION</p>
+    <h1>Fiche client · {{ compte.prenom or 'Sans prénom' }}</h1>
+    <p>{{ compte.email or 'Sans adresse e-mail' }}</p>
+    <a href="{{ url_for('admin_beta.comptes') }}">← Retour aux comptes</a>
+  </header>
+  <section class="essai-carte">
+    <h2>Accès actuel</h2>
+    <p><strong>{{ droits.libelle if compte.actif == 1 else 'Aucun accès · compte désactivé' }}</strong></p>
+    {% if compte.actif == 1 and droits.date_debut %}<p>Depuis le {{ utc(droits.date_debut).astimezone(paris).strftime('%d/%m/%Y') }}</p>{% endif %}
+    {% if compte.actif == 1 and droits.date_fin %}<p>Jusqu’au {{ utc(droits.date_fin).astimezone(paris).strftime('%d/%m/%Y') }}</p>{% endif %}
+    {% if compte.actif == 1 and abonnement and droits.statut == 'test' and droits.actif %}<p>Accès offert / test</p>{% endif %}
+    <h2>Compte</h2>
+    <p>Inscription le {{ utc(compte.date_creation).astimezone(paris).strftime('%d/%m/%Y') }}</p>
+    <p>Dernier accès {% if dernier_acces %}le {{ dernier_acces.astimezone(paris).strftime('%d/%m/%Y à %H h %M') }}{% else %}non enregistré{% endif %}</p>
+    <p>Profil astral {% if profil_present %}renseigné{% else %}non renseigné{% endif %}</p>
+  </section>
+  <section class="essai-carte">
+    <h2>Activité enregistrée</h2>
+    <p>Ces compteurs indiquent les éléments conservés dans l’espace. Ils ne mesurent pas toutes les visites.</p>
+    <ul class="fiche-client-activites">
+      {% for activite in activites %}
+        <li><strong>{{ activite.libelle }}</strong> · {{ activite.nombre if activite.nombre is not none else 'Données indisponibles' }}
+          {% if activite.date_affichee %}<small>Dernière date enregistrée le {{ activite.date_affichee }}</small>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+</main>
+{% endblock %}

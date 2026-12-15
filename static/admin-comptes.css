@@ -19,3 +19,28 @@
 .comptes-pagination{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px;margin:24px 0}
 .comptes-parcours{min-width:220px}.comptes-table .inscription-etat{display:inline-flex;padding:5px 10px;border-radius:12px;background:#edf3f7;color:#235976;font-size:.8rem;font-weight:700}.comptes-table .inscription-etat--mot_de_passe{background:#fff0d6;color:#805414}.comptes-table .inscription-etat--utilise{background:#e2f4e9;color:#21624b}.inscription-relancer{margin-top:12px;padding:8px 12px;border:1px solid #b4cfd5;border-radius:12px;background:#fff;color:#1f628e;font:600 .85rem/1.5 system-ui;cursor:pointer}.inscription-relancer:focus-visible{outline:3px solid #1f628e;outline-offset:3px}.inscription-flash{padding:14px 18px;border-radius:12px;background:#e2f4e9;color:#21624b;margin:18px 0}.inscription-flash.error{background:#fff0eb;color:#91362d}
 @media(max-width:600px){.comptes-filtres{align-items:stretch}.comptes-filtres label{flex-basis:100%}.comptes-filtres .essai-bouton{box-sizing:border-box}.comptes-pagination{font-size:.9rem}}
+
+/* Liste des comptes : les dates et états détaillés restent dans la fiche. */
+.comptes-table{min-width:650px;table-layout:auto}
+.comptes-table th,.comptes-table td{padding:14px 12px;overflow-wrap:normal}
+.comptes-table tbody th{min-width:190px}
+.comptes-table tbody th>span{overflow-wrap:anywhere}
+.comptes-table .comptes-acces{min-width:130px}
+.comptes-table .comptes-parcours{min-width:170px}
+.comptes-table .comptes-connexion{min-width:100px;white-space:normal}
+.comptes-table .comptes-connexion span,.comptes-table .comptes-connexion small{white-space:normal}
+.fiche-client-activites{padding-left:1.3rem}
+.fiche-client-activites li{margin:.75rem 0}
+.fiche-client-activites small{display:block;color:#62777e}
+@media(max-width:700px){
+ .comptes-table-scroll{overflow:visible;border:0}
+ .comptes-table,.comptes-table tbody,.comptes-table tr,.comptes-table th,.comptes-table td{display:block;min-width:0;width:auto}
+ .comptes-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .comptes-table tbody tr{border:1px solid #d4e3e6;border-radius:12px;margin:12px 0;padding:12px}
+ .comptes-table th,.comptes-table td{border:0;padding:6px 4px}
+ .comptes-table td::before{display:block;font-size:.75rem;font-weight:700;color:#1f628e}
+ .comptes-table td.comptes-acces::before{content:"Accès actuel"}
+ .comptes-table td.comptes-inscription::before{content:"Inscription"}
+ .comptes-table td.comptes-parcours::before{content:"Parcours d’inscription"}
+ .comptes-table td.comptes-connexion::before{content:"Dernier accès"}
+}
