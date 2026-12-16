@@ -7,6 +7,7 @@ from email.utils import format_datetime
 import hashlib
 import hmac
 import os
+import re
 import secrets
 from urllib.parse import quote, urljoin
 from urllib.request import Request, urlopen
@@ -378,12 +379,24 @@ def bd_embedded_image(slug, index):
 def bd_instagram_image(slug, index):
     """JPEG export of an already public comic; no draft or arbitrary URL input."""
     from services.instagram_bd import comic_data, jpeg_slide
-    raw = next((page for page in published_pages() if page.get("slug") == slug), None)
-    if raw is None:
+    revision = request.args.get("v", "")
+    if not re.fullmatch(r"[0-9a-f]{24}", revision):
         abort(404)
-    comic = comic_data(raw)
+
+    def find_comic(pages):
+        raw = next((page for page in pages if page.get("slug") == slug), None)
+        return comic_data(raw) if raw is not None else None
+
+    comic = find_comic(published_pages())
+    if not comic or comic["fingerprint"] != revision:
+        # The publisher uses a fresh catalogue, while another web worker may
+        # still cache the minute before a scheduled BD became public.
+        try:
+            comic = find_comic(published_pages(fresh=True))
+        except RuntimeError:
+            abort(503)
     if (not comic or comic["excluded"] or index >= len(comic["sources"])
-            or request.args.get("v") != comic["fingerprint"]):
+            or revision != comic["fingerprint"]):
         abort(404)
     try:
         body = jpeg_slide(comic["sources"][index])

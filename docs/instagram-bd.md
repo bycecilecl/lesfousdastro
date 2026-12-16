@@ -1,5 +1,24 @@
 # Publier les nouvelles BD de Bludit sur Instagram
 
+## Images indisponibles juste après une publication programmée
+
+Le travailleur de publication lit un catalogue Bludit frais, tandis qu’un autre
+processus web peut encore conserver le catalogue de la minute précédente. Si
+Instagram récupère les images avant l’expiration de ce cache, une nouvelle BD
+ou une nouvelle version peut sembler introuvable et provoquer l’erreur Meta 9004.
+La route d’export JPEG relit désormais Bludit sans cache lorsque la BD manque ou
+que son empreinte ne correspond pas à celle demandée. Elle vérifie à nouveau la
+publication, l’exclusion, l’index de l’image et l’empreinte avant de servir le JPEG.
+Une lecture fraîche indisponible renvoie 503 ; une révision invalide reste refusée.
+
+Le 15 décembre 2026, le journal HTTP a confirmé une réponse 404 au robot Meta
+sur la première image de « Saturne en Maison V ». L’envoi était arrêté avant toute
+publication. Après vérification des dix images et de l’absence de la BD sur le
+compte, seule la file Instagram a été relancée ; le carrousel de dix images a été
+confirmé publié : <https://www.instagram.com/p/Dg-s5FzlUp8/>. Facebook n’a pas été
+relancé. Les tests couvrent les caches sans la nouvelle BD, ceux avec une ancienne
+révision, les indisponibilités de Bludit et le refus des brouillons.
+
 ## Fonctionnement prévu
 
 L'envoi optionnel des mêmes slides sur la Page Facebook, sans lien vers le site,

@@ -314,6 +314,36 @@ def test_export_route_only_serves_current_published_revision():
         assert client.get(path).status_code == 404
 
 
+@pytest.mark.parametrize("stale_revision", [False, True])
+def test_export_refreshes_a_worker_cache_that_predates_publication(stale_revision):
+    spec = importlib.util.spec_from_file_location("ig_fresh_blog_test", Path(__file__).resolve().parents[1] / "routes/blog.py")
+    blog = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(blog)
+    app = Flask(__name__)
+    app.register_blueprint(blog.blog_bp)
+    comic = page()
+    fingerprint = comic_data(comic)["fingerprint"]
+    cached = [dict(comic, description="Ancienne version")] if stale_revision else []
+    with patch.object(blog, "published_pages", side_effect=[cached, [comic]]) as read:
+        response = app.test_client().get(f"/bd/mars-vierge/instagram/0.jpg?v={fingerprint}")
+    assert response.status_code == 200
+    assert response.content_type == "image/jpeg"
+    assert read.call_args_list[0].kwargs == {}
+    assert read.call_args_list[1].kwargs == {"fresh": True}
+
+
+def test_export_cache_miss_does_not_mask_a_temporary_cms_outage_as_not_found():
+    spec = importlib.util.spec_from_file_location("ig_outage_blog_test", Path(__file__).resolve().parents[1] / "routes/blog.py")
+    blog = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(blog)
+    app = Flask(__name__)
+    app.register_blueprint(blog.blog_bp)
+    fingerprint = comic_data(page())["fingerprint"]
+    with patch.object(blog, "published_pages", side_effect=[[], RuntimeError("Bludit indisponible")]):
+        response = app.test_client().get(f"/bd/mars-vierge/instagram/0.jpg?v={fingerprint}")
+    assert response.status_code == 503
+
+
 def test_cms_media_paths_and_caption_are_prepared_without_flask():
     comic = comic_data(page(content='<img src="https://edition.example.test/bl-content/uploads/pages/a/1.webp"><img src="/bl-content/uploads/pages/a/2.webp">'))
     assert comic["sources"] == ["/blog/media/pages/a/1.webp", "/blog/media/pages/a/2.webp"]
