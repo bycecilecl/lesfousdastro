@@ -1,4 +1,5 @@
 from flask import Blueprint
+from config.approfondissement_rapport import APPROFONDISSEMENT_RAPPORT
 from flask import render_template, request, redirect
 from utils.email_sender import envoyer_email_contact
 from utils.google.sheets_writer import ajouter_email_au_sheet
@@ -140,7 +141,8 @@ def ateliers():
 
 @pages_bp.route("/prestations")
 def prestations():
-    return render_template("pages/prestations.html", active="prestations")
+    return render_template("pages/prestations.html", active="prestations",
+                           approfondissement=APPROFONDISSEMENT_RAPPORT)
 
 @pages_bp.route("/prestations/demande", methods=["POST"])
 def demande_prestation():
@@ -148,6 +150,7 @@ def demande_prestation():
         "Lecture du Thème Natal",
         "Révolution Solaire",
         "Accompagnement en connaissance de soi",
+        APPROFONDISSEMENT_RAPPORT["visio_libelle"],
     }
 
     prestation = request.form.get(
@@ -183,6 +186,7 @@ def demande_prestation():
         return render_template(
             "pages/prestations.html",
             active="prestations",
+            approfondissement=APPROFONDISSEMENT_RAPPORT,
             demande_erreur=(
                 "Merci de remplir les champs obligatoires "
                 "et d’accepter d’être recontacté(e)."
@@ -212,6 +216,7 @@ La personne a accepté d’être recontactée au sujet de cette demande.
     return render_template(
         "pages/prestations.html",
         active="prestations",
+        approfondissement=APPROFONDISSEMENT_RAPPORT,
         demande_succes=email_envoye,
         demande_erreur=(
             None

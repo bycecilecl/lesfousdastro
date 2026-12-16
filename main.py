@@ -434,8 +434,10 @@ def enforce_https_and_root():
 def index():
     infos = session.get("infos_utilisateur", {})
     from config.products import presentation_offre_rs
+    from config.approfondissement_rapport import APPROFONDISSEMENT_RAPPORT
     return render_template(
         "astro_form.html", infos=infos, **presentation_offre_rs(),
+        approfondissement=APPROFONDISSEMENT_RAPPORT,
     )
 
 @main_bp.route("/analyses")

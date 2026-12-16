@@ -860,6 +860,7 @@ input[type="time"]:focus, input[type="email"]:focus {
 
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='cadeaux.css', v='20261210') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='approfondissement-rapport.css', v='20261216') }}">
 {% if cadeau_verifie %}<script>document.body.classList.add('cadeau-actif');</script>{% endif %}
 {% include "_sandbox_banner.html" %}
 <div class="stars" id="stars"></div>
@@ -896,6 +897,7 @@ input[type="time"]:focus, input[type="email"]:focus {
             </div>
             <span class="consultation-cta">En parler avec Cécile</span>
         </a>
+        <p class="rapport-echange-lien">Tu as déjà reçu ton rapport ? <a href="{{ url_for('pages_bp.prestations', _anchor='approfondir-mon-rapport') }}">{{ approfondissement.questions_nombre }} questions par e-mail · {{ approfondissement.questions_prix }} € ou {{ approfondissement.visio_minutes }} min en visio · {{ approfondissement.visio_prix }} €</a></p>
     </div>
 
    <div class="intro-cosmique">
@@ -1899,7 +1901,7 @@ input[type="time"]:focus, input[type="email"]:focus {
                     <input type="checkbox" id="clarifCheck" ${isChecked ? 'checked' : ''} onchange="toggleClarification(this.checked)">
                     <div class="clarif-upsell-text">
                         <div class="clarif-upsell-title">✉️ Ajouter l'option 3 questions de clarification</div>
-                        <div class="clarif-upsell-desc">Tu m'envoies 3 questions après réception. Cécile répond par email sous 7 jours ouvrés. Instructions incluses dans l'email de livraison.</div>
+                        <div class="clarif-upsell-desc">{{ approfondissement.questions_nombre }} questions précises sur le rapport acheté, à envoyer ensemble dans les {{ approfondissement.questions_delai_envoi }} jours après réception. Cécile te répond personnellement en un seul e-mail sous {{ approfondissement.questions_delai_reponse }} jours ouvrés. Sans nouvelle analyse ni suivi continu ; instructions reçues par mail.</div>
                     </div>
                     <div class="clarif-upsell-price">+25€</div>
                 </label>`;

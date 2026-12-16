@@ -1,0 +1,22 @@
+<section id="approfondir-mon-rapport" class="rapport-echange" aria-labelledby="rapport-echange-titre">
+    <div class="prestation-card">
+        <div class="prestation-card__head">
+            <div class="prestation-card__eyebrow">Après ton analyse</div>
+            <h2 class="prestation-card__title" id="rapport-echange-titre">Approfondir ton rapport avec Cécile</h2>
+        </div>
+        <div class="prestation-card__body">
+            <p class="prestation-card__desc">Ton rapport propose des pistes. Un échange avec moi permet de les relier à ton vécu, d’éclaircir tes questions et d’approfondir les points qui comptent pour toi.</p>
+            <p class="prestation-card__prerequisite"><strong>Pour qui ?</strong> Tu as déjà acheté une analyse des Fous d’Astro et tu souhaites en discuter avec moi. Indique le rapport concerné, ta référence de commande ou l’adresse utilisée pour l’achat, ainsi que tes questions et tes disponibilités dans le formulaire.</p>
+            <p class="prestation-card__format">{{ approfondissement.visio_minutes }} min en visio via Google Meet / WhatsApp</p>
+            <div class="prestation-card__footer">
+                <span class="prestation-card__price">{{ approfondissement.visio_prix }} €</span>
+                <button type="button" class="prestation-card__request" data-prestation="{{ approfondissement.visio_libelle }}">Demander un rendez-vous</button>
+            </div>
+            <div class="rapport-echange__option">
+                <p><strong>Tu préfères une réponse écrite ?</strong> L’option {{ approfondissement.questions_nombre }} questions par e-mail à {{ approfondissement.questions_prix }} € est proposée lors de l’achat de ton analyse : trois questions précises sur le rapport acheté, envoyées ensemble, avec une seule réponse regroupée.</p>
+                <p>Envoie tes questions dans les {{ approfondissement.questions_delai_envoi }} jours suivant la réception du rapport ; je te réponds sous {{ approfondissement.questions_delai_reponse }} jours ouvrés après réception des trois questions. Cette option ne comprend pas une nouvelle analyse complète ni un suivi par e-mails successifs.</p>
+                <p>Option déjà achetée ? Suis les instructions reçues par mail : tu n’as rien à racheter.</p>
+            </div>
+        </div>
+    </div>
+</section>

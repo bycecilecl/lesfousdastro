@@ -187,16 +187,19 @@ def envoyer_email_avec_analyse(destinataire: str,
     
 
 def envoyer_email_clarification_questions(email, nom):
+    from config.approfondissement_rapport import APPROFONDISSEMENT_RAPPORT as offre
     sujet = "Tes 3 questions de clarification"
 
     corps = f"""
 Bonjour {nom},
 
-Tu as ajouté l’option “3 questions de clarification” à ton analyse.
+Tu as acheté l’option « 3 questions de clarification » à {offre["questions_prix"]} €.
 
-Envoie moi tes questions dans un délai de 30 jours après réception de ton analyse.
+Envoie tes {offre["questions_nombre"]} questions précises sur le rapport acheté dans un seul e-mail à {offre["contact"]}, dans les {offre["questions_delai_envoi"]} jours suivant sa réception. Indique le nom du rapport et ta référence de commande, ou l’adresse e-mail utilisée lors de l’achat.
 
-Je te répondrai par retour écrit sous 10 jours ouvrés maximum après réception de tes 3 questions.
+Je te répondrai personnellement en une seule réponse écrite regroupée, sous {offre["questions_delai_reponse"]} jours ouvrés maximum après réception de tes trois questions.
+
+Cette option clarifie ton rapport : elle ne comprend pas une nouvelle analyse complète ni un suivi par e-mails successifs. Tu as déjà payé cette option, aucun nouvel achat n’est nécessaire.
 
 Astrologiquement vôtre,
 Les Fous d'Astro by Cécile CL ✨

@@ -567,6 +567,7 @@ body {
 
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='consultations-accroche.css', v='20261125-bandeau') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='approfondissement-rapport.css', v='20261216') }}">
 <div class="stars" id="stars"></div>
 
 <div class="prestations-page">
@@ -675,6 +676,8 @@ body {
     {% endif %}
 
     <div class="prestations-grid">
+
+        {% include 'pages/_approfondissement_rapport.html' %}
 
         <div class="prestation-card" id="accompagnement">
             <div class="prestation-card__head">
