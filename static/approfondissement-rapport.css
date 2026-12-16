@@ -1,5 +1,6 @@
 .rapport-echange{scroll-margin-top:90px}
 .rapport-echange .prestation-card__body{min-width:0}
+.rapport-echange .prestation-card__prerequisite{margin-top:20px}
 .rapport-echange__option{margin-top:22px;padding-top:18px;border-top:1px solid #d5e5e6;color:#52666e;font-size:.9rem;line-height:1.6}
 .rapport-echange__option p{margin:0 0 10px}
 .rapport-echange__option p:last-child{margin-bottom:0}
