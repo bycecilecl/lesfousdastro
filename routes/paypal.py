@@ -126,6 +126,9 @@ def paypal_beneficiary(data):
         'transit_date_mode': info.get('transitDateMode') or 'today',
         'transit_date': info.get('transitDate') or '',
     }
+    if 'duoProfiles' in info:
+        beneficiary['duo_profils'] = info['duoProfiles']
+        beneficiary['duo_consentement'] = info.get('duoConsent') is True
     items = data.get('items') or [{'key': data.get('product_key')}]
     if any((item.get('key') or item.get('id')) in PRODUITS_AVEC_RS
            for item in items if isinstance(item, dict)):

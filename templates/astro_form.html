@@ -1074,6 +1074,23 @@ input[type="time"]:focus, input[type="email"]:focus {
                         </div>
                     </div>
 
+                    <div class="option-card featured" id="voie_pro" data-product-id="voie_pro" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" onclick="addToCart('voie_pro', 'Ma Voie Pro', {{ analysis_prices['voie_pro']|tojson }}, this)">
+                        <span class="icon"><img src="{{ url_for('static', filename='icons/voie-pro-icon.png') }}" alt="" width="120" height="120"></span>
+                        <h4>Ma Voie Pro</h4>
+                        <p>Pour quoi suis-je fait·e ? Éclaire tes ressources, ton rapport au travail et les directions qui peuvent te correspondre.</p>
+                        <div class="price">{{ analysis_price_labels['voie_pro'] }} €</div>
+                        <span class="status featured">Clique pour sélectionner</span>
+                    </div>
+
+
+                  <a class="option-card pink" href="{{ url_for('nouvelles_offres.duo') }}" style="display:block;color:inherit;text-decoration:none">
+                    <span class="icon"><img src="/static/icons/profil-amoureux-icon.webp" alt="" width="120" height="120"></span>
+                    <h4>Duo Amoureux</h4>
+                    <p>Deux profils amoureux complets, deux rapports individuels pour comprendre vos façons d’aimer. Sans analyse de compatibilité.</p>
+                    <div class="price">{{ analysis_price_labels['profil_amoureux_duo'] }} € pour les deux</div>
+                    <span class="status available">Découvrir le duo</span>
+                  </a>
+
                    <div class="option-card purple" onclick="addToCart('analyse_karmique', 'Analyse Karmique', {{ analysis_prices['analyse_karmique']|tojson }}, this)">
                         <span class="icon"><img src="/static/icons/analyse-karmique-icon.webp" alt="" width="120" height="120"></span>
                         <h4>Analyse Karmique</h4>
@@ -1365,6 +1382,11 @@ input[type="time"]:focus, input[type="email"]:focus {
     let freeAnalysisId = null;
     let offerFeedbackPending = false;
     let paypalRendered = false;
+    document.addEventListener('DOMContentLoaded', () => {
+        if (!document.body.classList.contains('cadeau-actif') && new URLSearchParams(location.search).get('analyse') === 'voie_pro') {
+            document.getElementById('voie_pro')?.click();
+        }
+    });
     const formatEuro = amount => Number(amount).toLocaleString('fr-FR', {maximumFractionDigits: 2}) + ' €';
     let cart = [];
     let selectedPack = null;

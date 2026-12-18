@@ -26,6 +26,22 @@ def load_products():
     }
     """
     return {
+        "voie_pro": {
+            "label": "Ma Voie Pro", "price_cents": 2500,
+            "success_route": "checkout_bp.traiter_analyses",
+        },
+        "profil_amoureux_duo": {
+            "label": "Duo Amoureux", "price_cents": 4200,
+            "included_products": ["duo_amoureux_1", "duo_amoureux_2"],
+        },
+        "duo_amoureux_1": {
+            "label": "Profil amoureux — personne 1", "price_cents": 2100,
+            "internal": True, "success_route": "checkout_bp.traiter_analyses",
+        },
+        "duo_amoureux_2": {
+            "label": "Profil amoureux — personne 2", "price_cents": 2100,
+            "internal": True, "success_route": "checkout_bp.traiter_analyses",
+        },
         "flash_astral": {
             "label": "Point Astral Essentiel",
             "price_id": os.getenv("FLASH_ASTRAL_PRICE_ID", "").strip(),

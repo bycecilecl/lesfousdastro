@@ -261,6 +261,8 @@ body {
     <nav class="guide-nav" aria-label="Sections du guide">
         <a href="#approche">Ma méthode</a>
         <a href="#analyses">Les analyses</a>
+<a href="#voie-pro">Ma Voie Pro</a>
+<a href="#duo-amoureux">Duo Amoureux</a>
         <a href="#limites">Limites et précautions</a>
     </nav>
 
@@ -283,6 +285,21 @@ body {
             <p><strong>Important :</strong> L'astrologie moderne s'appuie sur une approche psychologique et symbolique. Elle ne remplace en aucun cas un accompagnement médical, psychologique ou des décisions importantes de vie. Cependant, elle t'aide à y voir plus clair sur ton fonctionnement ou tes évènements de vie.</p>
         </div>
     </section>
+
+        <section class="content-section guide-anchor" id="voie-pro">
+            <h2 class="section-title">Ma Voie Pro</h2>
+            <p><strong>Pour quoi suis-je fait·e ?</strong> Une lecture de ton thème pour éclairer ton rapport au travail, tes ressources et les directions professionnelles qui peuvent te correspondre.</p>
+            <p>L’analyse croise ton quotidien de travail, ta vocation et ton fonctionnement natal. Tu y retrouves des activités, des valeurs et des cadres possibles ; les métiers cités sont des exemples non exhaustifs.</p>
+            <p><strong>{{ analysis_price_labels['voie_pro'] }} €</strong> · Un rapport personnalisé à lire et à télécharger en PDF.</p>
+            <a href="{{ url_for('main.index', analyse='voie_pro', _anchor='informations-personnelles') }}">Découvrir Ma Voie Pro</a>
+        </section>
+        <section class="content-section guide-anchor" id="duo-amoureux">
+            <h2 class="section-title">Duo Amoureux</h2>
+            <p>Un Profil amoureux complet pour chaque personne : manière d’aimer, attirances, dynamique de couple et intimité. Deux lectures individuelles pour ouvrir le dialogue sur vos besoins.</p>
+            <p>Cette offre comprend deux rapports distincts. Elle ne contient pas d’analyse croisée de compatibilité.</p>
+            <p><strong>{{ analysis_price_labels['profil_amoureux_duo'] }} € pour les deux</strong>, au lieu de deux achats individuels à {{ analysis_price_labels['profil_amoureux'] }} € chacun.</p>
+            <a href="{{ url_for('nouvelles_offres.duo') }}">Découvrir le duo</a>
+        </section>
 
    <section class="content-section guide-anchor" id="approche">
         <h2 class="section-title">L'approche des Fous d'Astro</h2>

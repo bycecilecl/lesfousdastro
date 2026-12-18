@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>{{ produit.label }} — Les Fous d’Astro</title>
+<style>
+body{margin:0;background:linear-gradient(135deg,#1f628e,#00a8a8);font:17px/1.6 Arial,sans-serif;color:#234759;min-height:100vh}
+main{max-width:900px;margin:auto;padding:32px 20px}a{color:inherit}header{color:white;margin-bottom:28px}h1{font-size:clamp(2rem,5vw,3rem);line-height:1.15}
+.prix{font-size:1.8rem;font-weight:bold}.profils{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px}
+fieldset{background:white;border:0;border-radius:20px;padding:24px;min-width:0}legend{float:left;width:100%;font-size:1.25rem;font-weight:bold;margin-bottom:12px}
+label{display:block;margin:12px 0 4px}input,select{box-sizing:border-box;width:100%;padding:12px;border:1px solid #9db6c0;border-radius:8px;font:inherit;background:white}
+.confirmation{background:white;border-radius:16px;padding:20px;margin-top:24px}.confirmation label{display:flex;gap:12px;align-items:flex-start}.confirmation input{width:auto;margin-top:6px}
+button{font:inherit;font-weight:bold;border:0;border-radius:999px;padding:14px 24px;color:white;background:#1f628e;cursor:pointer;margin-top:16px}button:disabled{opacity:.6}
+.erreur{background:#fff0ee;color:#8b251c;padding:16px;border-radius:12px}.note{font-size:.95rem}
+</style></head><body><main>
+<header><a href="/">Les Fous d’Astro · Retour à l’accueil</a><h1>{{ produit.label }}</h1>
+{% if offre == 'voie_pro' %}
+<p>Pour quoi suis-je fait·e ? Éclaire tes ressources, ton rapport au travail et les directions qui peuvent te correspondre.</p>
+<p>Une lecture de ton thème pour reconnaître les activités, les valeurs et le cadre de travail qui te nourrissent. Les métiers cités sont des exemples, parmi bien d’autres.</p>
+{% else %}
+<p>Deux personnes, deux façons d’aimer. Chacun reçoit son Profil amoureux complet pour mieux comprendre ses besoins, ses attirances et sa dynamique relationnelle.</p>
+<p>Deux lectures individuelles, sans analyse de compatibilité entre les deux thèmes.</p>
+{% endif %}
+<p class="prix">{{ '%.2f'|format(produit.price_cents / 100)|replace('.', ',') }} €{% if nombre == 2 %} pour les deux{% endif %}</p>
+{% if nombre == 2 %}<p>Les deux profils achetés séparément reviennent à {{ '%.2f'|format(prix_reference / 100)|replace('.', ',') }} €. Avec le duo, tu économises {{ '%.2f'|format(economie / 100)|replace('.', ',') }} €.</p>{% endif %}
+<p class="note">Après paiement, les deux PDF seront envoyés à l’adresse email indiquée ci-dessous.</p></header>
+{% if erreur %}<p class="erreur" role="alert">{{ erreur }}</p>{% endif %}
+<form method="post" action="{{ url_for('checkout_bp.checkout') }}" id="duo-form">
+<input type="hidden" name="product_key" value="profil_amoureux_duo">
+<input type="hidden" name="duo_profils_json" id="duo-profils">
+{% for cle in ['nom','gender','date_naissance','heure_naissance','lieu_naissance','lat','lon','tzid'] %}<input type="hidden" name="{{ cle }}" id="principal-{{ cle }}">{% endfor %}
+<div class="confirmation"><label for="email">Ton email pour recevoir les deux rapports</label><input id="email" name="email" type="email" required maxlength="254"></div>
+<div class="profils">{% for i in range(nombre) %}{% set prefixe = 'p' ~ i ~ '_' %}
+<fieldset><legend>{% if nombre == 2 %}Personne {{ i + 1 }}{% else %}Ton profil de naissance{% endif %}</legend>
+<label for="{{ prefixe }}nom">Prénom</label><input id="{{ prefixe }}nom" name="{{ prefixe }}nom" required maxlength="120" value="{{ request.form.get(prefixe ~ 'nom', '') }}">
+<label for="{{ prefixe }}gender">Genre</label><select id="{{ prefixe }}gender" name="{{ prefixe }}gender" required>
+<option value="">Choisir</option>{% for valeur, libelle in [('femme', 'Femme'), ('homme', 'Homme')] %}<option value="{{ valeur }}" {% if request.form.get(prefixe ~ 'gender') == valeur %}selected{% endif %}>{{ libelle }}</option>{% endfor %}
+{% if nombre == 1 %}<option value="neutre" {% if request.form.get(prefixe ~ 'gender') == 'neutre' %}selected{% endif %}>Formulation neutre</option>{% endif %}</select>
+<label for="{{ prefixe }}date_naissance">Date de naissance</label><input id="{{ prefixe }}date_naissance" name="{{ prefixe }}date_naissance" type="date" required value="{{ request.form.get(prefixe ~ 'date_naissance', '') }}">
+<label for="{{ prefixe }}heure_naissance">Heure locale de naissance</label><input id="{{ prefixe }}heure_naissance" name="{{ prefixe }}heure_naissance" type="time" required value="{{ request.form.get(prefixe ~ 'heure_naissance', '') }}">
+<label for="{{ prefixe }}lieu_naissance">Ville et pays de naissance</label><input id="{{ prefixe }}lieu_naissance" name="{{ prefixe }}lieu_naissance" required maxlength="240" autocomplete="off" list="{{ prefixe }}villes" placeholder="Ex. Caen, France" value="{{ request.form.get(prefixe ~ 'lieu_naissance', '') }}">
+<datalist id="{{ prefixe }}villes"></datalist>
+{% for cle in ['lat','lon','tzid'] %}<input type="hidden" id="{{ prefixe }}{{ cle }}" name="{{ prefixe }}{{ cle }}">{% endfor %}
+</fieldset>{% endfor %}</div>
+<div class="confirmation"><label><input type="checkbox" name="consentement" required {% if request.form.get('consentement') %}checked{% endif %}><span>Je confirme l’exactitude des informations et l’accord de chaque personne pour l’utilisation de ses données de naissance dans la génération du rapport.</span></label>
+<button type="submit">Payer {{ '%.2f'|format(produit.price_cents / 100)|replace('.', ',') }} € par carte</button>
+<div id="paypal-button-container" style="margin-top:20px"></div><p id="payment-error" class="erreur" role="alert" hidden></p></div>
+</form></main>
+<script src="https://www.paypal.com/sdk/js?client-id={{ PAYPAL_CLIENT_ID }}&currency=EUR&intent=capture&components=buttons"></script>
+<script src="{{ url_for('static', filename='duo-amoureux.js', v='20261218') }}" defer></script></body></html>

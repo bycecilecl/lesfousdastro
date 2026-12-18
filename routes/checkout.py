@@ -142,6 +142,14 @@ def checkout():
         "transit_date": (request.form.get("transit_date") or "").strip(),
     }
 
+    duo_json = request.form.get("duo_profils_json")
+    if duo_json:
+        try:
+            session['infos_utilisateur']['duo_profils'] = json.loads(duo_json)
+            session['infos_utilisateur']['duo_consentement'] = bool(request.form.get('consentement'))
+        except (ValueError, TypeError):
+            abort(400, description="Données du Duo invalides.")
+
     # 2) 🛒 NOUVEAU : Récupération des items du panier
     items_json = request.form.get("items", "[]")
     try:
@@ -629,7 +637,7 @@ def traiter_analyses():
     # Forces & Défis reste en arrière-plan : sa rédaction Claude peut dépasser
     # le délai maximal du proxy HTTP alors que le rapport finit correctement.
     # ============================================================
-    if len(valid_products) == 1 and valid_products[0] not in {"forces_defis", "revolution_solaire"}:
+    if len(valid_products) == 1 and valid_products[0] not in {"forces_defis", "revolution_solaire", "voie_pro", "duo_amoureux_1", "duo_amoureux_2"}:
         current_app.logger.info("🟢 Achat solo détecté : affichage direct")
 
         product_id = valid_products[0]
@@ -678,6 +686,9 @@ def traiter_analyses():
 
     session.pop("pending_generation", None)
     session.modified = True
+
+    if valid_products == ["duo_amoureux_1", "duo_amoureux_2"]:
+        return redirect(url_for("nouvelles_offres.duo_suivi"))
 
     return render_template(
         "analyses_en_cours.html",
@@ -842,6 +853,10 @@ def _generer_analyse_pack(product_id, pending):
 
         infos = pending.get("infos_utilisateur") or {}
 
+        if product_id in {"voie_pro", "duo_amoureux_1", "duo_amoureux_2"}:
+            from services.nouvelles_offres import generer_pdf_commande
+            return generer_pdf_commande(product_id, infos, pending["secure_order_id"])
+
         if product_id == "revolution_solaire":
             return generer_revolution_solaire_pdf_s3(
                 infos, commande_id=pending.get("secure_order_id"),
@@ -977,7 +992,7 @@ def generer_pack_et_envoyer_email(valid_products, infos_client, pending):
                     pending.get("secure_order_id"),
                 )
                 return
-            if product_id == "forces_defis":
+            if product_id in {"forces_defis", "voie_pro", "duo_amoureux_1", "duo_amoureux_2"}:
                 try:
                     avis = notifier_generation_interrompue(
                         commande_id=pending["secure_order_id"],
@@ -1051,7 +1066,8 @@ def envoyer_email_pack_termine(infos_client, analyses_generees):
             or analyse.get("fallback_url")
             or "https://lesfousdastro.fr"
         )
-        label = analyse.get("label", "Analyse")
+        from html import escape
+        label = escape(analyse.get("label", "Analyse"))
         lignes_txt.append(f"- {label} : {lien}")
         lignes_html.append(f"""
             <div style='margin:15px 0; text-align:center;'>

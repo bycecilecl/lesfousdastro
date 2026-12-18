@@ -297,6 +297,8 @@ def robots():
 
 # --- Blueprints tiers d'abord si tu veux, peu importe l'ordre entre eux
 app.register_blueprint(geocode_bp)
+from routes.nouvelles_offres import nouvelles_offres_bp
+app.register_blueprint(nouvelles_offres_bp)
 app.register_blueprint(gratuite_api_bp)
 app.register_blueprint(point_astral_blocs_bp)
 app.register_blueprint(point_astral_famille_bp)

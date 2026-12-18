@@ -27,3 +27,5 @@ instance/mails_prepares/
 instance/extractions_rs/
 instance/analyses_uploads/
 instance/*.backup-*
+
+instance/nouvelles_offres_payees/

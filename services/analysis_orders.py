@@ -35,7 +35,7 @@ def catalog_items(items):
             abort(400, 'La Révolution solaire sera disponible à partir du 9 octobre.')
         product = get_product(key)
         # One beneficiary per order; quantities >1 cannot create additional rights.
-        if not product or str(item.get('quantity', 1)) != '1':
+        if not product or product.get('internal') or str(item.get('quantity', 1)) != '1':
             abort(400, 'Produit inconnu ou quantité différente de 1.')
         included = product.get('included_products') or [key]
         if any(p not in PRODUCTS or p in products for p in included):
@@ -59,6 +59,14 @@ def create_order(provider, items, infos, sandbox=False, commit=True):
     if not isinstance(infos, dict) or not all(infos.get(k) for k in
             ('nom', 'email', 'date_naissance', 'heure_naissance', 'lieu_naissance', 'lat', 'lon', 'tzid')):
         abort(400, 'Informations du bénéficiaire incomplètes.')
+    if 'duo_amoureux_1' in products:
+        if len(items) != 1 or items[0]['key'] != 'profil_amoureux_duo':
+            abort(400, 'Le Duo Amoureux se commande séparément.')
+        from services.nouvelles_offres import valider_duo
+        if infos.get('duo_consentement') is not True:
+            abort(400, 'Confirme le consentement des deux personnes.')
+        profils = valider_duo(infos.get('duo_profils'))
+        infos = {**infos, **profils[0], 'duo_profils': profils}
     order = AnalysisOrder(owner_hash=owner_hash(), provider=provider, items=items,
         products=products, beneficiary=dict(infos), sandbox=sandbox,
         amount_cents=sum(i['price_cents'] for i in items), currency='EUR')
