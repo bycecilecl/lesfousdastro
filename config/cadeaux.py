@@ -5,6 +5,8 @@ from flask import current_app, url_for
 from config.products import PRODUCTS, get_product
 
 CONTENUS_CADEAUX = {
+    "voie_pro": ("voie_pro",),
+    "profil_amoureux_duo": ("duo_amoureux_1", "duo_amoureux_2"),
     "flash_astral": ("flash_astral",),
     "point_astral_famille": ("point_astral_famille",),
     "forces_defis": ("forces_defis",),
@@ -34,7 +36,7 @@ def catalogue():
     for key, contenu in CONTENUS_CADEAUX.items():
         produit = get_product(key)
         if produit and all(p in PRODUCTS for p in contenu):
-            produits.append({"key": key, **produit, "analyses": [PRODUCTS[p]["label"] for p in contenu]})
+            produits.append({"key": key, **produit, **({"label": "Offre Duo Amoureux"} if key == "profil_amoureux_duo" else {}), "analyses": [PRODUCTS[p]["label"] for p in contenu]})
     return produits
 
 def secret():

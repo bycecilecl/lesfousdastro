@@ -12,7 +12,7 @@
     <input type="hidden" name="achat_id" value="{{ session['cadeau_achat'] }}">
     <fieldset class="cadeaux-choix"><legend>Quelle analyse ou quel pack veux-tu offrir ?</legend>
       {% for produit in produits %}
-      <label class="cadeaux-option"><input type="radio" name="produit" value="{{ produit.key }}" required><span>{{ produit.label }}{% if produit.analyses|length > 1 %}<small style="display:block;font-weight:400;line-height:1.6;">{{ produit.analyses|join(' · ') }}</small>{% endif %}</span><strong>{{ ('%.2f' % (produit.price_cents / 100)).replace('.', ',') }} €</strong></label>
+      <label class="cadeaux-option"><input type="radio" name="produit" value="{{ produit.key }}" required><span>{{ produit.label }}{% if produit.key == "profil_amoureux_duo" %}<small style="display:block;font-weight:400">Deux personnes, deux profils amoureux complets. Sans analyse de compatibilité.</small>{% elif produit.key == "voie_pro" %}<small style="display:block;font-weight:400">Tes moteurs, tes ressources et tes pistes professionnelles à travers ton thème natal.</small>{% endif %}{% if produit.analyses|length > 1 %}<small style="display:block;font-weight:400;line-height:1.6;">{{ produit.analyses|join(' · ') }}</small>{% endif %}</span><strong>{{ ('%.2f' % (produit.price_cents / 100)).replace('.', ',') }} €</strong></label>
       {% endfor %}
     </fieldset>
     <label for="cadeau-email">Ton email pour recevoir le bon</label>

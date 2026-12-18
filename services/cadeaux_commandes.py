@@ -120,8 +120,12 @@ def rapports_du_bon(bon):
     commande = db.session.get(AnalysisOrder, bon.commande_id)
     if not commande or commande.status != "paid":
         return []
-    return [{"produit": produit, "libelle": PRODUCTS.get(produit, {}).get("label", produit)}
-            for produit in commande.products]
+    rapports = []
+    for produit in commande.products:
+        tache = AnalysisJob.query.filter_by(order_id=commande.id, product=produit).one_or_none()
+        resultat = tache.result if tache and isinstance(tache.result, dict) else {}
+        rapports.append({"produit": produit, "libelle": resultat.get("label") or PRODUCTS.get(produit, {}).get("label", produit)})
+    return rapports
 
 
 def lien_rapport(bon, produit):

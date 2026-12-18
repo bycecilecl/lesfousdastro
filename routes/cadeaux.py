@@ -191,6 +191,8 @@ def verifier():
         return erreur("Ce code est invalide ou n’est plus disponible. Si tu l’as déjà utilisé, contacte-moi pour retrouver ton analyse.", 409)
     proprietaire()  # Cookie envoyé avant toute génération longue.
     session["cadeau_verifie"] = bon.id
+    if bon.produit == "profil_amoureux_duo":
+        return redirect(url_for("cadeaux.duo"), code=303)
     return redirect(url_for("main.index", _anchor="informations-personnelles"), code=303)
 
 
@@ -213,7 +215,11 @@ def utiliser():
     if not actif("CADEAUX_GENERATION_ENABLED"):
         return erreur("La génération des bons cadeaux n’est pas encore ouverte. Ton code reste disponible.", 503)
     try:
-        infos = valider_infos(request.form)
+        if bon.produit == "profil_amoureux_duo":
+            from services.cadeaux_duo import valider_duo_cadeau
+            infos = valider_duo_cadeau(request.form)
+        else:
+            infos = valider_infos(request.form)
     except ValueError as exc:
         return erreur(str(exc))
     if not reserver(bon, infos):
@@ -297,3 +303,12 @@ def initialiser():
     BonCadeau.__table__.create(db.engine, checkfirst=True)
     LimiteBonCadeau.__table__.create(db.engine, checkfirst=True)
     click.echo("Tables bons cadeaux prêtes. Aucun paiement, email ou appel IA effectué.")
+
+
+@cadeaux_bp.get("/duo")
+def duo():
+    bon = db.session.get(BonCadeau, session.get("cadeau_verifie")) if session.get("cadeau_verifie") else None
+    if not bon or bon.mode != mode() or bon.etat != "paid" or bon.produit != "profil_amoureux_duo":
+        return erreur("Vérifie d’abord ton code cadeau pour les deux profils.")
+    return render_template("cadeaux/duo.html", offre="profil_amoureux_duo",
+        produit={"label": bon.libelle}, nombre=2, erreur=None)
