@@ -1097,12 +1097,11 @@ a.option-card { display: block; color: inherit; text-decoration: none; }
 
                     <input type="hidden" id="product_key" name="product_key" value="{{ cadeau_verifie.produit if cadeau_verifie else 'flash_astral' }}">
 
-                    <div class="option-card featured" id="voie_pro" data-product-id="voie_pro" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" onclick="addToCart('voie_pro', 'Ma Voie Pro', {{ analysis_prices['voie_pro']|tojson }}, this)">
+                    <div class="option-card featured" id="voie_pro" data-product-id="voie_pro" aria-disabled="true" style="cursor:default;opacity:.8;">
                         <span class="icon"><img src="{{ url_for('static', filename='icons/voie-pro-icon.png') }}" alt="" width="120" height="120"></span>
                         <h4>Ma Voie Pro</h4>
                         <p>Pour quoi suis-je fait·e ? Éclaire tes ressources, ton rapport au travail et les directions qui peuvent te correspondre.</p>
-                        <div class="price">{{ analysis_price_labels['voie_pro'] }} €</div>
-                        <span class="status featured">Clique pour sélectionner</span>
+                        <span class="status" style="cursor:default;background:#eee;color:#555;">Bientôt disponible</span>
                     </div>
 
 
@@ -1399,11 +1398,6 @@ a.option-card { display: block; color: inherit; text-decoration: none; }
     let freeAnalysisId = null;
     let offerFeedbackPending = false;
     let paypalRendered = false;
-    document.addEventListener('DOMContentLoaded', () => {
-        if (!document.body.classList.contains('cadeau-actif') && new URLSearchParams(location.search).get('analyse') === 'voie_pro') {
-            document.getElementById('voie_pro')?.click();
-        }
-    });
     const formatEuro = amount => Number(amount).toLocaleString('fr-FR', {maximumFractionDigits: 2}) + ' €';
     let cart = [];
     let selectedPack = null;
@@ -1630,6 +1624,7 @@ a.option-card { display: block; color: inherit; text-decoration: none; }
     };
 
     function addToCart(id, name, price, element, details = {}) {
+        if (id === 'voie_pro') { showNotification('Ma Voie Pro sera bientôt disponible.', 'info'); return; }
         if (id === 'profil_amoureux' && cart.some(item => item.id === 'profil_amoureux_duo')) removeFromCart('profil_amoureux_duo');
         if (price > 0 && id !== 'profil_amoureux_duo' && cart.some(item => item.id === 'profil_amoureux_duo')) {
             showNotification('Le Duo se commande séparément des autres analyses.', 'warning'); return;

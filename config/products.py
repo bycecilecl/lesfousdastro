@@ -29,6 +29,7 @@ def load_products():
         "voie_pro": {
             "label": "Ma Voie Pro", "price_cents": 2500,
             "success_route": "checkout_bp.traiter_analyses",
+            "sales_open": False,
         },
         "profil_amoureux_duo": {
             "label": "Duo", "price_cents": 4200,
@@ -152,7 +153,7 @@ except Exception as e:
 def get_product(key):
     """Prix et disponibilité vérifiés à chaque commande, sans redémarrage."""
     product = PRODUCTS.get(key)
-    if product is None:
+    if product is None or product.get("sales_open", True) is False:
         return None
     if key == PACK_RS_FORCES_DEFIS and not offre_weekend_active():
         return None

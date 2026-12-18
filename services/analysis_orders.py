@@ -34,6 +34,8 @@ def catalog_items(items):
         if key in PRODUITS_AVEC_RS and not ventes_ouvertes():
             abort(400, 'La Révolution solaire sera disponible à partir du 9 octobre.')
         product = get_product(key)
+        if key == 'voie_pro' and product is None:
+            abort(400, 'Ma Voie Pro sera bientôt disponible.')
         # One beneficiary per order; quantities >1 cannot create additional rights.
         if not product or product.get('internal') or str(item.get('quantity', 1)) != '1':
             abort(400, 'Produit inconnu ou quantité différente de 1.')

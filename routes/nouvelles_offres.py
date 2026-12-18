@@ -7,7 +7,7 @@ nouvelles_offres_bp = Blueprint('nouvelles_offres', __name__)
 
 @nouvelles_offres_bp.get('/ma-voie-pro')
 def voie_pro():
-    return redirect(url_for('main.index', analyse='voie_pro', _anchor='informations-personnelles'))
+    return redirect(url_for('pages_bp.analyses', _anchor='voie-pro'))
 
 
 @nouvelles_offres_bp.get('/profil-amoureux/duo')
