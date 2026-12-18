@@ -365,6 +365,15 @@ input[type="time"]:focus, input[type="email"]:focus {
     gap: 20px;
 }
 
+.amour-group {
+    background: linear-gradient(135deg, rgba(255,105,180,0.07), rgba(255,255,255,0.5));
+    border-color: rgba(255,105,180,0.4);
+}
+.amour-group .points-astraux-title { color: #b51a67; margin-bottom: 8px; }
+.group-intro { color: #536774; text-align: center; line-height: 1.6; margin-bottom: 20px; }
+a.option-card { display: block; color: inherit; text-decoration: none; }
+.option-card:focus-visible { outline: 3px solid #1f628e; outline-offset: 4px; }
+
 .option-card.consultation .status {
     background: linear-gradient(45deg, #1f628e, #00a8a8);
     color: white;
@@ -1043,6 +1052,35 @@ input[type="time"]:focus, input[type="email"]:focus {
                     </div>
                   </div>
 
+                  <section class="points-astraux-group amour-group" aria-labelledby="profils-amoureux-title">
+                    <h4 class="points-astraux-title" id="profils-amoureux-title">Le Profil amoureux</h4>
+                    <p class="group-intro">Comprendre ta façon d’aimer, en solo ou à deux pour mieux vous comprendre.</p>
+                    <div class="points-astraux-grid">
+                      <div class="option-card pink" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" onclick="addToCart('profil_amoureux', 'Mon Profil Amoureux', {{ analysis_prices['profil_amoureux']|tojson }}, this)">
+                        <span class="icon"><img src="/static/icons/profil-amoureux-icon.webp" alt="" width="120" height="120"></span>
+                        <h4>Profil Solo</h4>
+                        <p>Ta manière d’aimer, tes attirances, tes besoins dans le couple et ton rapport à l’intimité.</p>
+                        <div class="price">{{ prix_analyse("profil_amoureux") }}</div>
+                        <span class="status available">Choisir mon profil</span>
+                        <div class="card-tooltip">
+                            <strong>Ce que tu reçois</strong>
+                            Un rapport individuel avec les quatre modules du Profil amoureux.
+                        </div>
+                      </div>
+                      <a class="option-card pink" href="{{ url_for('nouvelles_offres.duo') }}">
+                        <span class="icon"><img src="/static/icons/profil-amoureux-icon.webp" alt="" width="120" height="120"></span>
+                        <h4>Profil à 2</h4>
+                        <p>Pour se comprendre à deux : un Profil amoureux complet pour chaque personne, à découvrir ensemble.</p>
+                        <div class="price">{{ analysis_price_labels['profil_amoureux_duo'] }} € pour les deux</div>
+                        <span class="status available">Choisir nos deux profils</span>
+                        <div class="card-tooltip">
+                            <strong>Ce que vous recevez</strong>
+                            Deux rapports individuels distincts pour comprendre vos façons d’aimer. Cette offre ne comprend pas d’analyse croisée de compatibilité.
+                        </div>
+                      </a>
+                    </div>
+                  </section>
+
                     <div class="option-card featured" onclick="addToCart('forces_defis', 'Mes Potentiels et Défis', {{ analysis_prices['forces_defis']|tojson }}, this)">
                         <span class="icon"><img src="/static/icons/forces-defis-icon.webp" alt="" width="120" height="120"></span>
                         <h4>Mes Potentiels et Défis</h4>
@@ -1059,21 +1097,6 @@ input[type="time"]:focus, input[type="email"]:focus {
 
                     <input type="hidden" id="product_key" name="product_key" value="{{ cadeau_verifie.produit if cadeau_verifie else 'flash_astral' }}">
 
-                  <div class="option-card pink" onclick="addToCart('profil_amoureux', 'Mon Profil Amoureux', {{ analysis_prices['profil_amoureux']|tojson }}, this)">
-                        <span class="icon"><img src="/static/icons/profil-amoureux-icon.webp" alt="" width="120" height="120"></span>
-                        <h4>Mon Profil Amoureux</h4>
-                        <p>Comprends par qui tu es attiré(e), comment tu fonctionnes en couple, et ce qui se joue dans ton rapport à l'intimité.</p>
-                        <div class="price">{{ prix_analyse("profil_amoureux") }}</div>
-                        <div class="clarif-eligible-badge">✉️ Option 3 questions disponible</div>
-                        <span class="status available">Clique pour sélectionner</span>
-                        <div class="card-tooltip">
-                            <strong>Ce que tu reçois</strong>
-                            4 modules en un : ta façon d'aimer, le profil qui t'attire vraiment, ta dynamique de couple, et une lecture de ton rapport à l'intimité et à la sexualité.
-                            <br><br>
-                            <em>Détail complet et exemple de rapport sur la page <a href="{{ url_for('pages_bp.analyses') }}" onclick="event.stopPropagation()">Guide des analyses</a>.</em>
-                        </div>
-                    </div>
-
                     <div class="option-card featured" id="voie_pro" data-product-id="voie_pro" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" onclick="addToCart('voie_pro', 'Ma Voie Pro', {{ analysis_prices['voie_pro']|tojson }}, this)">
                         <span class="icon"><img src="{{ url_for('static', filename='icons/voie-pro-icon.png') }}" alt="" width="120" height="120"></span>
                         <h4>Ma Voie Pro</h4>
@@ -1082,14 +1105,6 @@ input[type="time"]:focus, input[type="email"]:focus {
                         <span class="status featured">Clique pour sélectionner</span>
                     </div>
 
-
-                  <a class="option-card pink" href="{{ url_for('nouvelles_offres.duo') }}" style="display:block;color:inherit;text-decoration:none">
-                    <span class="icon"><img src="/static/icons/profil-amoureux-icon.webp" alt="" width="120" height="120"></span>
-                    <h4>Duo Amoureux</h4>
-                    <p>Deux profils amoureux complets, deux rapports individuels pour comprendre vos façons d’aimer. Sans analyse de compatibilité.</p>
-                    <div class="price">{{ analysis_price_labels['profil_amoureux_duo'] }} € pour les deux</div>
-                    <span class="status available">Découvrir le duo</span>
-                  </a>
 
                    <div class="option-card purple" onclick="addToCart('analyse_karmique', 'Analyse Karmique', {{ analysis_prices['analyse_karmique']|tojson }}, this)">
                         <span class="icon"><img src="/static/icons/analyse-karmique-icon.webp" alt="" width="120" height="120"></span>
