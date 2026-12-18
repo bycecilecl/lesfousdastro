@@ -1,6 +1,7 @@
 """Configuration dédiée : aucune vente activée implicitement."""
 import os
 from urllib.parse import urlsplit
+from config.cadeaux_presentation import presentation_cadeau
 from flask import current_app, url_for
 from config.products import PRODUCTS, get_product
 
@@ -36,7 +37,7 @@ def catalogue():
     for key, contenu in CONTENUS_CADEAUX.items():
         produit = get_product(key)
         if produit and all(p in PRODUCTS for p in contenu):
-            produits.append({"key": key, **produit, **({"label": "Offre Duo Amoureux"} if key == "profil_amoureux_duo" else {}), "analyses": [PRODUCTS[p]["label"] for p in contenu]})
+            produits.append({"key": key, **produit, **presentation_cadeau(key, produit), "analyses": [PRODUCTS[p]["label"] for p in contenu]})
     return produits
 
 def secret():
