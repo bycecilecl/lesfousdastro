@@ -286,13 +286,6 @@ body {
         </div>
     </section>
 
-        <section class="content-section guide-anchor" id="voie-pro">
-            <h2 class="section-title">Ma Voie Pro</h2>
-            <p><strong>Pour quoi suis-je fait·e ?</strong> Une lecture de ton thème pour éclairer ton rapport au travail, tes ressources et les directions professionnelles qui peuvent te correspondre.</p>
-            <p>L’analyse croise ton quotidien de travail, ta vocation et ton fonctionnement natal. Tu y retrouves des activités, des valeurs et des cadres possibles ; les métiers cités sont des exemples non exhaustifs.</p>
-            <p><strong>{{ analysis_price_labels['voie_pro'] }} €</strong> · Un rapport personnalisé à lire et à télécharger en PDF.</p>
-            <a href="{{ url_for('main.index', analyse='voie_pro', _anchor='informations-personnelles') }}">Découvrir Ma Voie Pro</a>
-        </section>
         <section class="content-section guide-anchor" id="duo-amoureux">
             <h2 class="section-title">Duo Amoureux</h2>
             <p>Un Profil amoureux complet pour chaque personne : manière d’aimer, attirances, dynamique de couple et intimité. Deux lectures individuelles pour ouvrir le dialogue sur vos besoins.</p>
@@ -427,6 +420,29 @@ body {
         </p>
 
         <a href="/static/pdfs/Forces_Defis_exemple.pdf" target="_blank" rel="noopener" class="point-astral-sample">📄 Voir un exemple de Potentiels &amp; Défis</a>
+
+        <div class="guide-anchor" id="voie-pro">
+            <div class="analysis-icon">
+                <img src="{{ url_for('static', filename='icons/voie-pro-icon.png') }}" alt="" width="400" height="400" loading="lazy">
+            </div>
+            <h3 class="section-subtitle">🔎 Ma Voie Pro : {{ prix_analyse("voie_pro") }}</h3>
+            <p>Une lecture de ton thème natal centrée sur ta vie professionnelle : ce qui te motive, ce que tu souhaites construire et les conditions de travail qui peuvent te correspondre.</p>
+            <p>L’analyse met en relation tes aspirations, tes ressources et tes contradictions. Elle explore ton quotidien professionnel, ton besoin de sécurité ou d’autonomie, ta manière de reconnaître ta valeur et les freins qui peuvent compliquer tes choix.</p>
+            <ul>
+                <li><strong>Tes moteurs et tes aspirations :</strong> ce qui te donne envie de t’investir et ce qui donne du sens à ton travail.</li>
+                <li><strong>Ta façon de travailler :</strong> ton rythme, tes besoins de cadre ou de liberté, ta manière de réfléchir, de communiquer et de passer à l’action.</li>
+                <li><strong>Tes ressources et tes freins :</strong> les qualités sur lesquelles t’appuyer, ce que tu peux construire dans la durée et les tensions à reconnaître.</li>
+                <li><strong>Ton rapport à l’argent et à ta valeur :</strong> tes besoins de sécurité, la place de la rémunération et ta façon de faire reconnaître ton travail.</li>
+                <li><strong>Des pistes professionnelles concrètes :</strong> des activités, des environnements, des métiers ou des rôles, avec une explication de ce qui les relie à ton thème.</li>
+                <li><strong>Un PDF personnalisé :</strong> à conserver et à relire pour nourrir ta réflexion au fil de ton parcours.</li>
+            </ul>
+            <blockquote class="point-astral-quote">
+                « Ton côté Balance veut que tout le monde soit content ; ton côté Scorpion sait exactement ce que ça vaut. Laisse le second parler au moment de négocier. »
+            </blockquote>
+            <p class="point-astral-fit"><strong>Pour toi si :</strong> tu cherches ta direction, envisages une reconversion ou veux mieux comprendre ce qui te convient dans ton activité actuelle.</p>
+            <p><em>Les pistes proposées se confrontent à ton parcours, à tes compétences et à tes envies. Elles ne désignent pas un métier unique auquel tu serais destiné.</em></p>
+            <a href="{{ url_for('static', filename='exemples/Extrait_Ma_Voie_Pro.pdf') }}" target="_blank" rel="noopener" class="point-astral-sample">📄 Lire un extrait de Ma Voie Pro</a>
+        </div>
 
          <div class="analysis-icon">
             <img src="/static/icons/profil-amoureux-ga.webp" alt="" width="400" height="400">
