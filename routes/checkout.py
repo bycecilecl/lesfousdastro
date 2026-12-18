@@ -146,7 +146,10 @@ def checkout():
     if duo_json:
         try:
             session['infos_utilisateur']['duo_profils'] = json.loads(duo_json)
-            session['infos_utilisateur']['duo_consentement'] = bool(request.form.get('consentement'))
+            session['infos_utilisateur']['duo_consentement'] = (
+                request.form.get('consentement') == 'on'
+                and request.form.get('duo_consentement') == 'on'
+            )
         except (ValueError, TypeError):
             abort(400, description="Données du Duo invalides.")
 
@@ -231,6 +234,12 @@ def checkout():
 
     # Le montant conservé dans la commande fait aussi foi chez Stripe,
     # même si la promotion se termine entre la validation et le paiement.
+    if any(item.get("key") == "profil_amoureux_duo" for item in cart_items) and session["infos_utilisateur"].get("duo_consentement") is not True:
+        return render_template("paiement_effectue_problem.html", message=(
+            "Confirme ton accord dans le formulaire principal et celui de l’autre personne dans la fenêtre Duo. "
+            "Aucun nouveau paiement n’a été créé."
+        )), 400
+
     secure_order = create_order("stripe", cart_items, session["infos_utilisateur"], PAYMENTS_SANDBOX)
 
     for item in secure_order.items:

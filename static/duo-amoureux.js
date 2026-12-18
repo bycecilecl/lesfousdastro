@@ -5,6 +5,9 @@
     function showError(message) { errorBox.textContent = message; errorBox.hidden = false; }
     function prepare() {
         if (!form.reportValidity()) throw new Error('Complète les informations et confirme le consentement.');
+        let accord = form.querySelector('input[name="duo_consentement"]');
+        if (!accord) { accord = document.createElement('input'); accord.type = 'hidden'; accord.name = 'duo_consentement'; form.appendChild(accord); }
+        accord.value = form.querySelector('input[name="consentement"]')?.checked ? 'on' : '';
         const profiles = [0, 1].map(i => Object.fromEntries(keys.map(key => [key, document.getElementById(`p${i}_${key}`).value.trim()])));
         if (profiles.some(p => !p.lat || !p.lon || !p.tzid)) throw new Error('Sélectionne la ville de chaque personne dans les suggestions.');
         for (const key of keys) document.getElementById('principal-' + key).value = profiles[0][key];
@@ -15,7 +18,7 @@
                 nom: profiles[0].nom, email: document.getElementById('email').value.trim(), gender: profiles[0].gender,
                 birthDate: profiles[0].date_naissance, birthTime: profiles[0].heure_naissance,
                 birthPlace: profiles[0].lieu_naissance, lat: profiles[0].lat, lon: profiles[0].lon,
-                tzid: profiles[0].tzid, duoConsent: true, duoProfiles: profiles
+                tzid: profiles[0].tzid, consentement: true, duoConsent: true, duoProfiles: profiles
             }
         };
     }

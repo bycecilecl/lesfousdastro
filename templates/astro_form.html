@@ -1431,6 +1431,7 @@ a.option-card { display: block; color: inherit; text-decoration: none; }
             paypal.Buttons({
                 style: { layout: 'vertical', shape: 'pill', label: 'paypal', tagline: false },
                 createOrder: async () => {
+                    if (!verifierConsentementsDuo(window.pendingOrder)) throw new Error('Les accords du Duo doivent être confirmés.');
                     (window.pendingOrder?.items || []).forEach(item => trackConversion('begin_checkout', {product:item.id,location:'paypal'}));
                     const response = await fetch('/payments/create-order', {
                         method: 'POST',
@@ -2074,13 +2075,26 @@ a.option-card { display: block; color: inherit; text-decoration: none; }
         return cart.reduce((total, item) => total + item.price, 0);
     }
 
-    function showPaymentConfirmationModal(orderData) {
-        if (orderData.items.some(item => item.id === 'profil_amoureux_duo')) {
-            const duo = window.donneesDuo?.();
-            if (!duo) return;
-            orderData.userInfo.duoProfiles = duo.profils;
-            orderData.userInfo.duoConsent = duo.consentement;
+    function verifierConsentementsDuo(orderData) {
+        if (!orderData || !orderData.userInfo) return false;
+        if (!orderData.items.some(item => item.id === 'profil_amoureux_duo')) return true;
+        if (!document.getElementById('consentement')?.checked) {
+            showNotification('Confirme ton accord dans le formulaire principal avant de continuer.', 'warning');
+            return false;
         }
+        const duo = window.donneesDuo?.();
+        if (!duo || duo.consentement !== true) {
+            showNotification('Valide les coordonnées et l’accord de l’autre personne dans la fenêtre Duo.', 'warning');
+            return false;
+        }
+        orderData.userInfo.consentement = true;
+        orderData.userInfo.duoProfiles = duo.profils;
+        orderData.userInfo.duoConsent = true;
+        return true;
+    }
+
+    function showPaymentConfirmationModal(orderData) {
+        if (!verifierConsentementsDuo(orderData)) return;
 
         const modal = document.getElementById('paymentConfirmationModal');
         const content = document.getElementById('paymentSummary');
@@ -2125,6 +2139,7 @@ a.option-card { display: block; color: inherit; text-decoration: none; }
         const orderData = window.pendingOrder;
         if (!orderData || !orderData.userInfo) { showNotification('❌ Erreur: données manquantes', 'warning'); return; }
         orderData.items.forEach(item => trackConversion('begin_checkout', {product:item.id,location:'stripe'}));
+        if (!verifierConsentementsDuo(orderData)) return;
         closePaymentConfirmationModal();
 
         let productKey = 'flash_astral';
@@ -2155,6 +2170,7 @@ a.option-card { display: block; color: inherit; text-decoration: none; }
             'tzid_rs': orderData.userInfo.tzidRs,
             'contexte_rs_json': JSON.stringify(orderData.userInfo.contexteRs),
             'duo_profils_json': orderData.userInfo.duoProfiles ? JSON.stringify(orderData.userInfo.duoProfiles) : '',
+            'consentement': document.getElementById('consentement')?.checked ? 'on' : '',
             'duo_consentement': orderData.userInfo.duoConsent ? 'on' : '',
             'duo_jeton': {{ duo_jeton|default('')|tojson }},
             'product_key': productKey,
