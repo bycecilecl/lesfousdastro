@@ -12,11 +12,7 @@ def voie_pro():
 
 @nouvelles_offres_bp.get('/profil-amoureux/duo')
 def duo():
-    produit = get_product('profil_amoureux_duo')
-    reference = get_product('profil_amoureux')['price_cents'] * 2
-    return render_template('nouvelles_offres/duo.html', offre='profil_amoureux_duo',
-        produit=produit, prix_reference=reference, economie=reference-produit['price_cents'],
-        nombre=2, erreur=None)
+    return redirect(url_for('main.index', analyse='profil_amoureux_duo', _anchor='informations-personnelles'))
 
 
 @nouvelles_offres_bp.get('/profil-amoureux/duo/suivi')

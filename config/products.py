@@ -31,7 +31,7 @@ def load_products():
             "success_route": "checkout_bp.traiter_analyses",
         },
         "profil_amoureux_duo": {
-            "label": "Duo Amoureux", "price_cents": 4200,
+            "label": "Duo", "price_cents": 4200,
             "included_products": ["duo_amoureux_1", "duo_amoureux_2"],
         },
         "duo_amoureux_1": {
@@ -84,7 +84,7 @@ def load_products():
             "success_route": "forces_defis_module.forces_defis_complet",
             "enabled": _bool_env("FORCES_DEFIS_ENABLED", "1"),
         },
-    
+
         "profil_amoureux": {
             "label": "Profil amoureux",
             "price_id": os.getenv("ANALYSE_AMOUR_PRICE_ID", "").strip(),

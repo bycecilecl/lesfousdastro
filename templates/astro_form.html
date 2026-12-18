@@ -928,7 +928,7 @@ a.option-card { display: block; color: inherit; text-decoration: none; }
         <p>J’ai réuni mes deux univers, astrologie et informatique, pour créer ces analyses et aider chacun à mieux se connaître et à vivre une vie qui lui ressemble.</p>
         <p><a href="https://bycecilecl.com/ma-life/" target="_blank" rel="noopener" style="color:#d4af37; text-decoration:underline; font-weight:600;">→ Découvrir mon histoire</a></p>
         <p>Je propose aussi des <a href="{{ url_for('pages_bp.prestations') }}" style="color:#d4af37; text-decoration:underline; font-weight:600;">consultations et accompagnements</a> en parallèle de ces analyses codées.</p>
-        
+
     </div>
 </div>
 </div>
@@ -1067,12 +1067,12 @@ a.option-card { display: block; color: inherit; text-decoration: none; }
                             Un rapport individuel avec les quatre modules du Profil amoureux.
                         </div>
                       </div>
-                      <a class="option-card pink" href="{{ url_for('nouvelles_offres.duo') }}">
+                      <a class="option-card pink" id="profil_amoureux_duo" data-product-id="profil_amoureux_duo" data-duo-popup data-duo-prix="{{ analysis_prices['profil_amoureux_duo'] }}" href="{{ url_for('nouvelles_offres.duo') }}" aria-haspopup="dialog" aria-controls="duoModal">
                         <span class="icon"><img src="/static/icons/profil-amoureux-icon.webp" alt="" width="120" height="120"></span>
-                        <h4>Profil à 2</h4>
+                        <h4>Duo</h4>
                         <p>Pour se comprendre à deux : un Profil amoureux complet pour chaque personne, à découvrir ensemble.</p>
                         <div class="price">{{ analysis_price_labels['profil_amoureux_duo'] }} € pour les deux</div>
-                        <span class="status available">Choisir nos deux profils</span>
+                        <span class="status available">Choisir le Duo</span>
                         <div class="card-tooltip">
                             <strong>Ce que vous recevez</strong>
                             Deux rapports individuels distincts pour comprendre vos façons d’aimer. Cette offre ne comprend pas d’analyse croisée de compatibilité.
@@ -1371,6 +1371,8 @@ a.option-card { display: block; color: inherit; text-decoration: none; }
 </div>
 {% endif %}
 
+{% include 'partials/duo_modal.html' %}
+
 <!-- Modal Paiement -->
 <div class="payment-modal" id="paymentConfirmationModal" onclick="event.target === this && closePaymentConfirmationModal()">
     <div class="payment-modal-content" onclick="event.stopPropagation()">
@@ -1614,7 +1616,24 @@ a.option-card { display: block; color: inherit; text-decoration: none; }
         cible.scrollIntoView({ behavior: 'smooth', block: mobile ? 'center' : 'start' });
     }
 
+    window.ajouterDuoALaSelection = () => {
+        if (selectedPack || cart.some(item => item.price > 0 && !['profil_amoureux_duo', 'profil_amoureux'].includes(item.id))) {
+            throw new Error('Le Duo se commande séparément. Retire les autres analyses de ta sélection avant de choisir le Duo.');
+        }
+        if (cart.some(item => item.id === 'profil_amoureux')) removeFromCart('profil_amoureux');
+        const carte = document.querySelector('[data-duo-popup]');
+        if (!cart.some(item => item.id === 'profil_amoureux_duo')) {
+            addToCart('profil_amoureux_duo', 'Duo', Number(carte.dataset.duoPrix), carte);
+        }
+        return true;
+    };
+
     function addToCart(id, name, price, element, details = {}) {
+        if (id === 'profil_amoureux' && cart.some(item => item.id === 'profil_amoureux_duo')) removeFromCart('profil_amoureux_duo');
+        if (price > 0 && id !== 'profil_amoureux_duo' && cart.some(item => item.id === 'profil_amoureux_duo')) {
+            showNotification('Le Duo se commande séparément des autres analyses.', 'warning'); return;
+        }
+
         if (selectedPack) { showNotification('Vous avez sélectionné un pack. Désélectionnez-le d\'abord.', 'warning'); return; }
         if (price > 0 && (rsProducts.includes(id) || cart.some(item => rsProducts.includes(item.id))) &&
             (!rsProducts.includes(id) || cart.some(item => item.price > 0 && item.id !== id))) {
@@ -1694,6 +1713,15 @@ a.option-card { display: block; color: inherit; text-decoration: none; }
                 <div style="display:flex;align-items:center;gap:12px;"><span style="font-size:1.4rem;">🕐</span><div><div style="font-size:0.78rem;color:#888;text-transform:uppercase;letter-spacing:0.05em;">Heure de naissance</div><div style="font-size:1.05rem;font-weight:600;color:#1f628e;">${heureFr}</div></div></div>
                 <div style="display:flex;align-items:center;gap:12px;"><span style="font-size:1.4rem;">📍</span><div><div style="font-size:0.78rem;color:#888;text-transform:uppercase;letter-spacing:0.05em;">Lieu de naissance</div><div style="font-size:1.05rem;font-weight:600;color:#1f628e;">${lieu}</div></div></div>
             </div>`;
+        if (cart.some(item => item.id === 'profil_amoureux_duo')) {
+            const duo = window.donneesDuo?.();
+            if (!duo) return;
+            const autre = duo.profils[1];
+            const resume = document.createElement('p');
+            resume.style.marginTop = '16px';
+            resume.textContent = `Deuxième profil : ${autre.nom}, ${autre.date_naissance} à ${autre.heure_naissance}, ${autre.lieu_naissance}. Les deux rapports seront envoyés à ${duo.email}.`;
+            document.getElementById('birthDataSummary').append(resume);
+        }
         document.getElementById('birthConfirmModal').style.display = 'flex';
     }
 
@@ -2047,6 +2075,13 @@ a.option-card { display: block; color: inherit; text-decoration: none; }
     }
 
     function showPaymentConfirmationModal(orderData) {
+        if (orderData.items.some(item => item.id === 'profil_amoureux_duo')) {
+            const duo = window.donneesDuo?.();
+            if (!duo) return;
+            orderData.userInfo.duoProfiles = duo.profils;
+            orderData.userInfo.duoConsent = duo.consentement;
+        }
+
         const modal = document.getElementById('paymentConfirmationModal');
         const content = document.getElementById('paymentSummary');
         let itemsHtml = '';
@@ -2119,6 +2154,9 @@ a.option-card { display: block; color: inherit; text-decoration: none; }
             'lon_rs': orderData.userInfo.lonRs,
             'tzid_rs': orderData.userInfo.tzidRs,
             'contexte_rs_json': JSON.stringify(orderData.userInfo.contexteRs),
+            'duo_profils_json': orderData.userInfo.duoProfiles ? JSON.stringify(orderData.userInfo.duoProfiles) : '',
+            'duo_consentement': orderData.userInfo.duoConsent ? 'on' : '',
+            'duo_jeton': {{ duo_jeton|default('')|tojson }},
             'product_key': productKey,
             'type_commande': orderData.type,
             'items': JSON.stringify(orderData.items),
@@ -2219,4 +2257,5 @@ a.option-card { display: block; color: inherit; text-decoration: none; }
 <script>
 console.log("🔑 PayPal mode:", "{{ PAYPAL_MODE }}", "| client:", "{{ PAYPAL_CLIENT_ID[:10] }}…");
 </script>
+<script src="{{ url_for('static', filename='duo-popup.js', v='20261218') }}" defer></script>
 {% endblock %}

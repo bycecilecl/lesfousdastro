@@ -1,0 +1,19 @@
+<style>
+.duo-modal{border:0;border-radius:20px;padding:0;width:min(560px,calc(100% - 24px));max-height:90vh;color:#234759;box-shadow:0 20px 70px #0005;font:16px/1.5 Arial,sans-serif}
+.duo-modal::backdrop{background:#0009}.duo-modal header{background:#fff0f5;padding:20px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px}.duo-modal h3{margin:0;color:#b51a67;font-size:1.4rem}.duo-modal form{padding:20px 24px}.duo-modal label{display:block;margin:12px 0 5px;font-weight:600}.duo-modal input,.duo-modal select{width:100%;box-sizing:border-box;padding:11px;border:1px solid #b7c8ce;border-radius:8px;font:inherit}.duo-modal .duo-ligne{display:grid;grid-template-columns:1fr 1fr;gap:14px}.duo-modal .duo-mail{background:#f2f8fa;border-radius:10px;padding:12px;overflow-wrap:anywhere}.duo-modal .duo-consent{display:flex;align-items:flex-start;gap:10px;font-weight:400}.duo-modal .duo-consent input{width:auto;margin-top:6px;flex-shrink:0}.duo-modal button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:11px 18px}.duo-modal .duo-valider{background:#1f628e;color:white;font-weight:600}.duo-modal .duo-fermer{background:transparent;color:#234759;font-size:1.4rem;padding:2px 8px}.duo-modal .duo-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:20px}.duo-modal .duo-erreur{color:#8b251c}.duo-modal small{color:#60717a;display:block;margin-top:5px}@media(max-width:440px){.duo-modal .duo-ligne{grid-template-columns:1fr}}
+</style>
+<dialog id="duoModal" class="duo-modal" aria-labelledby="duoModalTitre">
+<header><h3 id="duoModalTitre">Duo : le deuxième profil</h3><button type="button" class="duo-fermer" data-duo-fermer aria-label="Fermer">×</button></header>
+<form id="duoModalForm" method="dialog">
+<p>Tes coordonnées sont déjà renseignées. Il reste celles de l’autre personne.</p>
+<p class="duo-mail">Les deux rapports seront envoyés à <strong id="duoModalEmail"></strong>.</p>
+<label for="duo_nom">Prénom de l’autre personne</label><input id="duo_nom" name="duo_nom" required maxlength="120" autocomplete="off">
+<label for="duo_gender">Sexe</label><select id="duo_gender" name="duo_gender" required><option value="">Choisir</option><option value="femme">Femme</option><option value="homme">Homme</option></select>
+<div class="duo-ligne"><div><label for="duo_date_naissance">Date de naissance</label><input id="duo_date_naissance" name="duo_date_naissance" type="date" required></div><div><label for="duo_heure_naissance">Heure de naissance</label><input id="duo_heure_naissance" name="duo_heure_naissance" type="time" required></div></div>
+<label for="duo_lieu_naissance">Ville et pays de naissance</label><input id="duo_lieu_naissance" name="duo_lieu_naissance" required maxlength="240" list="duo_villes" autocomplete="off" placeholder="Ex. Caen, France"><datalist id="duo_villes"></datalist>
+<small>Choisis la ville dans les suggestions pour confirmer le lieu de naissance.</small>
+<input type="hidden" id="duo_lat"><input type="hidden" id="duo_lon"><input type="hidden" id="duo_tzid">
+<label class="duo-consent"><input type="checkbox" id="duo_consentement" required><span>Je confirme l’exactitude des données et l’accord de cette personne pour la création de son Profil amoureux.</span></label>
+<p id="duoModalErreur" class="duo-erreur" role="alert" hidden></p>
+<div class="duo-actions"><button type="button" data-duo-fermer>Annuler</button><button type="submit" class="duo-valider">Ajouter le Duo à ma sélection</button></div>
+</form></dialog>
