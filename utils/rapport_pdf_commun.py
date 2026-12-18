@@ -5,7 +5,7 @@ def html_rapport_pdf(
     texte_modules_html: str,
     infos_personnelles: dict,
     logo_base64: str = "",
-    *, titre="Mon Profil Amoureux", description_html=None, icone="💗",
+    *, titre="Mon Profil Amoureux", description_html=None, icone="💗", css_personnalise="",
 ) -> str:
     """HTML final pour le PDF de l'Analyse Amoureuse (titre + disclaimers)."""
 
@@ -107,6 +107,7 @@ def html_rapport_pdf(
             .container {{ max-width: none; }}
             .header {{ page-break-after: avoid; }}
         }}
+        {css_personnalise}
     </style>
 </head>
 <body>

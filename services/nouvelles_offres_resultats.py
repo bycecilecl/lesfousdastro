@@ -49,9 +49,10 @@ def _extraire_texte_pdf(contenu, titre, profil):
                         morceaux.append('## ' + texte)
                 elif texte.startswith(('• ', '▪ ')):
                     terminer()
-                    morceaux.append('* ' + texte[2:])
+                    paragraphe.append('* ' + texte[2:])
                 else:
-                    if precedent is not None and ligne['top'] - precedent > taille * .9:
+                    if (precedent is not None and ligne['top'] - precedent > taille * .9
+                        and not (paragraphe and paragraphe[0].startswith('* ') and not re.search(r'[.!?;]$', paragraphe[-1]))):
                         terminer()
                     paragraphe.append(texte)
                 precedent = ligne['bottom']
@@ -67,7 +68,8 @@ def presentation_resultat(job, infos):
     # The caller has already checked order ownership (or the gift ownership).
     job = AnalysisJob.query.filter_by(id=job.id).populate_existing().with_for_update().one()
     resultat = dict(job.result or {})
-    if resultat.get('presentation_version') == 2 and resultat.get('contenu_html'):
+    version_attendue = 3 if job.product == 'voie_pro' else 2
+    if resultat.get('presentation_version') == version_attendue and resultat.get('contenu_html'):
         db.session.commit()
         return resultat
     profil = _profil(job.product, infos)
@@ -100,8 +102,8 @@ def presentation_resultat(job, infos):
     if not html_to_pdf(html, str(pdf), page_header=titre):
         raise RuntimeError('Conversion PDF interrompue ; texte et résultat précédent conservés.')
     depot = upload_file_and_presign(str(pdf), key_prefix=job.product, download_filename=job.product + '.pdf')
-    nouveau = {**resultat, 'texte_rapport': texte, 'contenu_html': contenu_rapport_html(texte),
-        'infos_rapport': profil, 'presentation_version': 2,
+    nouveau = {**resultat, 'texte_rapport': texte, 'contenu_html': contenu_rapport_html(texte, professionnel=job.product == 'voie_pro', nom=profil.get('nom', '')),
+        'infos_rapport': profil, 'presentation_version': version_attendue,
         'pdf_url_original': resultat.get('pdf_url_original') or resultat.get('pdf_url'),
         'pdf_url': depot['presigned_url'], 'pdf_path': str(pdf)}
     # Gift downloads use the durable key as well as the signed URL.

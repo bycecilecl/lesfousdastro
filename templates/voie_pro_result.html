@@ -41,11 +41,11 @@
         .header {
             text-align: center;
             padding: 20px 0;
-            border-bottom: 2px solid #e91e63;
+            border-bottom: 2px solid #6b4423;
             margin-bottom: 30px;
         }
         .header h1 {
-            color: #e91e63;
+            color: #6b4423;
             margin-bottom: 10px;
         }
         .personal-info {
@@ -64,25 +64,25 @@
             text-align: center;
             margin: 30px 0;
             padding: 20px;
-            background: #fff0f5;
+            background: #f7f1eb;
             border-radius: 8px;
         }
         .btn {
             display: inline-block;
             padding: 12px 24px;
             margin: 0 10px;
-            background: linear-gradient(135deg, #e91e63, #f06292);
+            background: linear-gradient(135deg, #6b4423, #a57952);
             color: white;
             text-decoration: none;
             border-radius: 5px;
             font-weight: bold;
             transition: all 0.3s;
-            box-shadow: 0 4px 15px rgba(233, 30, 99, 0.3);
+            box-shadow: 0 4px 15px rgba(107, 68, 35, 0.3);
         }
         .btn:hover {
-            background: linear-gradient(135deg, #c2185b, #e91e63);
+            background: linear-gradient(135deg, #51331c, #6b4423);
             transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(233, 30, 99, 0.4);
+            box-shadow: 0 6px 20px rgba(107, 68, 35, 0.4);
         }
         .content-wrapper {
             border: 1px solid #ddd;
@@ -92,17 +92,17 @@
 
         /* STYLES POUR LE CONTENU ANALYSÉ */
         .content-wrapper h1 {
-            color: #e91e63;
+            color: #6b4423;
             text-align: center;
             margin-bottom: 30px;
             font-size: 2.2em;
-            border-bottom: 2px solid #e91e63;
+            border-bottom: 2px solid #6b4423;
             padding-bottom: 15px;
         }
 
         .content-wrapper h2 {
-            color: #e91e63;
-            border-bottom: 2px solid #e91e63;
+            color: #6b4423;
+            border-bottom: 2px solid #6b4423;
             padding-bottom: 8px;
             margin-top: 40px;
             margin-bottom: 20px;
@@ -110,11 +110,11 @@
         }
 
         .content-wrapper h3 {
-            color: #c2185b;
+            color: #51331c;
             margin-top: 30px;
             margin-bottom: 15px;
             font-size: 1.2em;
-            border-left: 4px solid #e91e63;
+            border-left: 4px solid #6b4423;
             padding-left: 15px;
         }
 
@@ -126,17 +126,17 @@
         }
 
         .content-wrapper strong {
-            color: #e91e63;
+            color: #6b4423;
         }
 
         .content-wrapper em {
-            color: #c2185b;
+            color: #51331c;
             font-style: italic;
         }
 
         .disclaimer {
-            background: #fff0f5;
-            border: 1px solid #f8bbd0;
+            background: #f7f1eb;
+            border: 1px solid #decdbd;
             padding: 16px;
             margin: 20px 0;
             border-radius: 8px;
@@ -149,7 +149,7 @@
         }
 
         .disclaimer a {
-            color: #e91e63;
+            color: #6b4423;
             text-decoration: none;
             font-weight: bold;
         }
@@ -185,6 +185,21 @@
         }
         .section-content h3 { font-size: 1.25em; }
         .section-content h4 { font-size: 1.1em; }
+
+        body { font-size: 18px; background: #f5f2ee; color: #3f352f; }
+        .header h1, .content-wrapper h1, .content-wrapper h2, .content-wrapper h3,
+        .content-wrapper strong { color: #6b4423; }
+        .content-wrapper h1, .content-wrapper h2, .content-wrapper h3 { border-color: #8b5e3c; }
+        .content-wrapper p { line-height: 1.65; text-align: left; overflow-wrap: break-word; }
+        .content-wrapper ul, .content-wrapper ol { margin: 12px 20px 24px; padding-left: 24px; list-style-position: outside; }
+        .content-wrapper li { margin: 0 0 12px; padding-left: 4px; line-height: 1.65; overflow-wrap: break-word; }
+        .content-wrapper li p { padding: 0; margin: 0; }
+        @media (max-width: 700px) {
+            body { padding: 8px; }
+            .container { padding: 18px 12px; }
+            .content-wrapper p { padding: 0 12px; }
+            .content-wrapper ul, .content-wrapper ol { margin-left: 10px; margin-right: 12px; }
+        }
     </style>
 </head>
 <body>

@@ -76,6 +76,6 @@ def generer_pdf_commande(produit, infos, commande_id):
     from voie_pro.rendu import contenu_rapport_html
     texte = (racine / '0/rapport.md').read_text(encoding='utf-8')
     return {'product_id': produit, 'label': label, 'pdf_url': depot['presigned_url'],
-            'pdf_path': str(pdf), 's3_ready': True, 'presentation_version': 2,
-            'texte_rapport': texte, 'contenu_html': contenu_rapport_html(texte),
+            'pdf_path': str(pdf), 's3_ready': True, 'presentation_version': 3 if produit == 'voie_pro' else 2,
+            'texte_rapport': texte, 'contenu_html': contenu_rapport_html(texte, professionnel=produit == 'voie_pro', nom=profil.get('nom', '')),
             'infos_rapport': profil}
