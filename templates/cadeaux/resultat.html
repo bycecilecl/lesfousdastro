@@ -2,7 +2,9 @@
 {% block contenu %}<section class="cadeaux-panneau">
 {% if bon.etat == 'complete' %}
   <h1>{% if rapports|length > 1 %}Tes analyses sont prêtes{% else %}Ton analyse est prête{% endif %}</h1><p>{{ bon.libelle }}</p>
-  {% for rapport in rapports %}<p><a class="cadeaux-bouton" href="{{ url_for('cadeaux.telecharger', analyse=rapport.produit) }}">Télécharger {{ rapport.libelle }}</a></p>{% endfor %}
+  {% for rapport in rapports %}
+  {% if rapport.produit in ['voie_pro', 'duo_amoureux_1', 'duo_amoureux_2'] %}<p><a class="cadeaux-bouton" href="{{ url_for('cadeaux.lire', analyse=rapport.produit) }}">Lire {{ rapport.libelle }}</a></p>{% endif %}
+  <p><a class="cadeaux-bouton" href="{{ url_for('cadeaux.telecharger', analyse=rapport.produit) }}">Télécharger {{ rapport.libelle }}</a></p>{% endfor %}
   <p>Tu peux revenir sur cette page sans relancer la génération. Sauvegarde tes PDF sur ton appareil.</p>
 {% elif bon.etat == 'running' %}
   <h1>Ton cadeau est en préparation</h1><p>{{ bon.libelle }} : ton bon est enregistré. Tu peux quitter cette page ; tu recevras un email lorsque les rapports seront prêts.</p><p><a class="cadeaux-bouton" href="{{ url_for('cadeaux.resultat') }}">Voir où en est mon cadeau</a></p><p>Si cet état persiste, contacte-moi avec la référence ci-dessous. Revenir ici ne lance aucun appel IA.</p>

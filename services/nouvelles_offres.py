@@ -72,6 +72,10 @@ def generer_pdf_commande(produit, infos, commande_id):
         raise RuntimeError(f'Génération {produit} interrompue ; archives conservées, aucune relance automatique.')
     pdf = racine / '0/rapport.pdf'
     depot = upload_file_and_presign(str(pdf), key_prefix=produit, download_filename=produit + '.pdf')
-    label = titre if produit == 'voie_pro' else f"{titre} — {profil['nom']}"
+    label = titre if produit == 'voie_pro' else f"{titre} : {profil['nom']}"
+    from voie_pro.rendu import contenu_rapport_html
+    texte = (racine / '0/rapport.md').read_text(encoding='utf-8')
     return {'product_id': produit, 'label': label, 'pdf_url': depot['presigned_url'],
-            'pdf_path': str(pdf), 's3_ready': True}
+            'pdf_path': str(pdf), 's3_ready': True, 'presentation_version': 2,
+            'texte_rapport': texte, 'contenu_html': contenu_rapport_html(texte),
+            'infos_rapport': profil}

@@ -49,7 +49,6 @@ def executer(dossier):
     for cible, source in (
         ("utils.claude_llm", "offres_moteurs.claude_llm"),
         ("utils.formatage", "offres_moteurs.formatage"),
-        ("utils.pdf_utils", "offres_moteurs.pdf_utils"),
         ("utils.llm_system_prompts", "offres_moteurs.llm_system_prompts"),
         ("module.amour_bdd", "offres_moteurs.amour_bdd"),
         ("module.amour_blocs", "offres_moteurs.amour_blocs"),
@@ -82,7 +81,7 @@ def executer(dossier):
                         texte = generer_amour(profil, individuel)
                         titre = "Mon Profil Amoureux"
                     (individuel / "rapport.md").write_text(texte, encoding="utf-8")
-                    html = rapport_html(texte, titre, profil["nom"])
+                    html = rapport_html(texte, titre, profil["nom"], infos=profil)
                     (individuel / "rapport.html").write_text(html, encoding="utf-8")
                     if not html_to_pdf(html, str(individuel / "rapport.pdf"), page_header=titre):
                         raise RuntimeError("Conversion PDF interrompue ; texte et HTML conservés.")

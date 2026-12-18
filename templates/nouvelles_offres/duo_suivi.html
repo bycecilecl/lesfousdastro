@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>Ton Duo Amoureux — Les Fous d’Astro</title>
+<meta name="robots" content="noindex,nofollow"><title>Ton Duo Amoureux. Les Fous d’Astro</title>
 {% if en_cours %}<meta http-equiv="refresh" content="10">{% endif %}
 <style>body{font:17px/1.6 Arial,sans-serif;background:#edf7f8;color:#234759}main{max-width:760px;margin:40px auto;padding:24px;background:white;border-radius:20px}a{color:#1f628e}section{border-top:1px solid #ddd;padding:16px 0}</style></head>
 <body><main><h1>Ton Duo Amoureux</h1>
 {% if en_cours %}<p>La préparation peut prendre plusieurs longues minutes. Cette page se met à jour automatiquement.</p>{% endif %}
 <p>Les deux rapports seront également envoyés à {{ email }} lorsque le duo sera complet.</p>
-{% for job in jobs %}<section><h2>Profil amoureux — {{ profils[loop.index0].nom }}</h2>
-{% if job.status == 'complete' and job.result %}<a href="{{ job.result.pdf_url }}">Télécharger le PDF</a>
+{% for job in jobs %}<section><h2>Profil amoureux : {{ profils[loop.index0].nom }}</h2>
+{% if job.status == 'complete' and job.result %}<a href="{{ url_for('checkout_bp.analyse_resultat', product_id=job.product) }}">Lire le rapport</a>
 {% elif job.status == 'review' %}<p>La préparation de ce profil a été interrompue. Contacte-nous avec la référence {{ job.order_id }}. Le résultat déjà disponible est conservé ; tu n’as pas besoin de payer à nouveau.</p>
 {% else %}<p>Ce profil est en préparation.</p>{% endif %}</section>{% endfor %}
 <p><a href="{{ url_for('main.index') }}">Retour à l’accueil</a></p></main></body></html>

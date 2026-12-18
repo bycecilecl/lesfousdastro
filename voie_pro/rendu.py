@@ -10,7 +10,7 @@ def _inline(texte):
     return re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", texte)
 
 
-def rapport_html(texte, titre, nom):
+def contenu_rapport_html(texte):
     lignes, paragraphe, liste = [], [], False
 
     def terminer():
@@ -42,16 +42,16 @@ def rapport_html(texte, titre, nom):
     terminer()
     if liste:
         lignes.append("</ul>")
+    return "".join(lignes)
+
+
+def rapport_html(texte, titre, nom, infos=None):
+    from utils.rapport_pdf_commun import html_rapport_pdf
     logo = Path(__file__).resolve().parents[1] / "static/images/logo_les_fous_dastro.webp"
-    image = ('<img alt="Les Fous d’Astro" width="120" src="data:image/webp;base64,'
-             + base64.b64encode(logo.read_bytes()).decode() + '">') if logo.exists() else ""
-    return f"""<!doctype html><html lang="fr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{escape(titre)} — {escape(nom)}</title>
-<style>body{{font:17px/1.7 Georgia,serif;color:#254457;background:#fff;margin:auto;padding:32px;max-width:820px}}
-header{{text-align:center;border-bottom:2px solid #00a8a8;padding-bottom:24px}}
-h1,h2,h3{{color:#1f628e;line-height:1.3;break-after:avoid}}h2{{margin-top:32px}}
-p,li{{orphans:3;widows:3}}footer{{border-top:1px solid #ddd;margin-top:32px;padding-top:12px;font-size:13px}}
-@media print{{body{{padding:0;font-size:11pt}}}}</style></head>
-<body><header>{image}<h1>{escape(titre)}</h1><p>{escape(nom)}</p></header>
-<main>{''.join(lignes)}</main><footer>Les Fous d’Astro — lesfousdastro.fr</footer></body></html>"""
+    image = base64.b64encode(logo.read_bytes()).decode() if logo.exists() else ""
+    contenu = '<div class="section-content">' + contenu_rapport_html(texte) + '</div>'
+    description = DESCRIPTION_VOIE_PRO if titre == "Ma Voie Pro" else None
+    return html_rapport_pdf(contenu, {**(infos or {}), "nom": nom}, image,
+        titre=titre, description_html=description, icone="🔎" if titre == "Ma Voie Pro" else "💗")
+
+DESCRIPTION_VOIE_PRO = '<div class="disclaimer">\n<p><strong>À propos de Ma Voie Pro :</strong> cette lecture de ton thème natal explore tes motivations, ta façon de travailler, tes ressources et tes pistes professionnelles.</p>\n<p>Les pistes proposées sont à mettre en regard de ton parcours, de tes compétences, de tes envies et de tes contraintes.</p>\n<p>Une consultation permet de relier ces repères à ton vécu. <a href="https://lesfousdastro.fr/prestations" target="_blank" rel="noopener noreferrer">Découvrir les consultations</a>.</p>\n</div>'

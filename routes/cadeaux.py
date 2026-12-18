@@ -312,3 +312,26 @@ def duo():
         return erreur("Vérifie d’abord ton code cadeau pour les deux profils.")
     return render_template("cadeaux/duo.html", offre="profil_amoureux_duo",
         produit={"label": bon.libelle}, nombre=2, erreur=None)
+
+
+@cadeaux_bp.get("/lire")
+def lire():
+    identifiant = session.get("cadeau_verifie") or session.get("cadeau_utilise")
+    bon = db.session.get(BonCadeau, identifiant) if identifiant else None
+    if not bon or bon.etat != "complete" or not session.get("cadeau_proprietaire") or not hmac.compare_digest(bon.proprietaire_hash or "", proprietaire()):
+        abort(404)
+    from services.cadeaux_commandes import rapports_du_bon
+    produit = request.args.get("analyse")
+    if produit not in {rapport["produit"] for rapport in rapports_du_bon(bon)}:
+        abort(404)
+    from services.nouvelles_offres_resultats import PRODUITS, afficher_resultat
+    if produit not in PRODUITS:
+        abort(404)
+    from models.analysis_orders import AnalysisJob, AnalysisOrder
+    commande = db.session.get(AnalysisOrder, bon.commande_id)
+    if not commande or commande.status != "paid" or produit not in commande.products:
+        abort(404)
+    job = AnalysisJob.query.filter_by(order_id=commande.id, product=produit, status="complete").one_or_none()
+    if job is None:
+        abort(404)
+    return afficher_resultat(job, dict(commande.beneficiary))

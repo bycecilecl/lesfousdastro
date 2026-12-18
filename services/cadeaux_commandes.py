@@ -138,6 +138,14 @@ def lien_rapport(bon, produit):
     if produit not in {r["produit"] for r in rapports}:
         return None
     tache = AnalysisJob.query.filter_by(order_id=bon.commande_id, product=produit, status="complete").first()
+    if tache and produit in {"voie_pro", "duo_amoureux_1", "duo_amoureux_2"}:
+        from services.nouvelles_offres_resultats import presentation_resultat
+        commande = db.session.get(AnalysisOrder, bon.commande_id)
+        try:
+            presentation_resultat(tache, dict(commande.beneficiary))
+        except Exception:
+            db.session.rollback()
+            current_app.logger.error("Mise en page à vérifier pour le bon %s, produit %s", bon.id, produit)
     cle = (tache.result or {}).get("cadeau_s3_key") if tache else None
     if not cle:
         return None
