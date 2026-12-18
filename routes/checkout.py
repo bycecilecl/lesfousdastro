@@ -1050,6 +1050,7 @@ def generer_pack_et_envoyer_email(valid_products, infos_client, pending):
 
 
 def envoyer_email_pack_termine(infos_client, analyses_generees):
+    from utils.email_suivi_rapport import bloc_suivi_rapport
     email = infos_client.get("email")
     if not email:
         current_app.logger.warning("⚠️ Aucun email client : impossible d'envoyer le pack")
@@ -1060,6 +1061,8 @@ def envoyer_email_pack_termine(infos_client, analyses_generees):
     analyse_seule = len(analyses_generees) == 1
     annonce = "Voici ton analyse ✨" if analyse_seule else "Tes analyses sont prêtes ✨"
     conseil_pdf = "Télécharge le PDF et sauvegarde-le sur ton appareil avant cette date." if analyse_seule else "Télécharge tous les PDF et sauvegarde-les sur ton appareil avant cette date."
+
+    suivi_txt, suivi_html = bloc_suivi_rapport(pluriel=not analyse_seule)
 
     lignes_txt = []
     lignes_html = []
@@ -1072,7 +1075,7 @@ def envoyer_email_pack_termine(infos_client, analyses_generees):
         )
         from html import escape
         label = escape(analyse.get("label", "Analyse"))
-        lignes_txt.append(f"- {label} : {lien}")
+        lignes_txt.append(f"{label} : {lien}")
         lignes_html.append(f"""
             <div style='margin:15px 0; text-align:center;'>
                 <a href='{lien}' target='_blank'
@@ -1086,8 +1089,9 @@ def envoyer_email_pack_termine(infos_client, analyses_generees):
     contenu_txt = (
         f"Bonjour {prenom},\n\n"
         f"{annonce}\n\n"
-        "Merci pour ta confiance !\n"
         + "\n".join(lignes_txt)
+        + "\n\n" + suivi_txt
+        + "\n\nMerci pour ta confiance !"
         + f"\n\nLes liens de téléchargement expirent {duree_lien} après la génération de chaque rapport.\n"
         f"{conseil_pdf}\n"
         "Si un lien ne s’ouvre pas, copie-colle l’URL dans ton navigateur.\n\n"
@@ -1101,10 +1105,11 @@ def envoyer_email_pack_termine(infos_client, analyses_generees):
     contenu_html = f"""
     <p>Bonjour {prenom},</p>
     <p>{annonce}</p>
-    <p>Merci pour ta confiance !</p>
     <div style='margin:30px 0;'>
     {"".join(lignes_html)}
     </div>
+    {suivi_html}
+    <p>Merci pour ta confiance !</p>
     <p><strong>Les liens de téléchargement expirent {duree_lien} après la génération de chaque rapport.</strong><br>
     {conseil_pdf}
     Si un lien ne s’ouvre pas, copie-colle l’URL dans ton navigateur.</p>

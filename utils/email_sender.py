@@ -28,6 +28,7 @@ import logging
 import re
 import html as htmllib
 from utils.s3_utils import duree_validite_lien_pdf
+from utils.email_suivi_rapport import bloc_suivi_rapport
 
 logger = logging.getLogger(__name__)
 
@@ -43,12 +44,14 @@ def construire_email_analyse(
     """Construit l'e-mail commun envoyé avec une analyse téléchargeable."""
     sujet = f"{possessif} {nom_analyse} {etat} ✨"
     duree_lien = duree_validite_lien_pdf()
+    suivi_txt, suivi_html = bloc_suivi_rapport()
     contenu_txt = (
         f"Bonjour {prenom},\n\n"
         f"{possessif} {nom_analyse} {etat} ✨\n\n"
-        "Merci pour ta confiance !\n"
         f"📄 Télécharger {possessif.lower()} {nom_analyse}\n"
         f"{pdf_url}\n\n"
+        f"{suivi_txt}\n\n"
+        "Merci pour ta confiance !\n\n"
         f"Le lien de téléchargement expire {duree_lien} après la génération du rapport. "
         "Télécharge le PDF et sauvegarde-le sur ton appareil avant cette date. "
         "Si le lien ne s’ouvre pas, copie-colle l’URL dans ton navigateur.\n\n"
@@ -62,12 +65,13 @@ def construire_email_analyse(
         f"<p>Bonjour {htmllib.escape(prenom)},</p>"
         f"<p>{htmllib.escape(possessif)} <strong>{htmllib.escape(nom_analyse)}</strong> "
         f"{htmllib.escape(etat)} ✨</p>"
-        "<p>Merci pour ta confiance !</p>"
         "<div style=\"margin:30px 0;text-align:center;\">"
         f"<a href=\"{htmllib.escape(pdf_url, quote=True)}\" target=\"_blank\" "
         "style=\"display:inline-block;padding:14px 28px;background:#1f628e;color:#ffffff;"
         "border-radius:8px;text-decoration:none;font-weight:bold;font-size:16px;\">"
         f"📄 Télécharger {htmllib.escape(possessif.lower())} {htmllib.escape(nom_analyse)}</a></div>"
+        f"{suivi_html}"
+        "<p>Merci pour ta confiance !</p>"
         f"<p><strong>Le lien de téléchargement expire {duree_lien} après la génération du rapport.</strong> "
         "Télécharge le PDF et sauvegarde-le sur ton appareil avant cette date. "
         "Si le lien ne s’ouvre pas, copie-colle l’URL dans ton navigateur.</p>"
