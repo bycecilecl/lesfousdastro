@@ -49,6 +49,7 @@ RÈGLES
 - Tu t'appuies uniquement sur le relevé fourni. N'invente aucune position, aspect ou maison.
 - Prends toujours en compte les 2 maîtres, dont le maître traditionnel en premier.
 - Chaque affirmation repose sur un placement concret, traduit simplement. Pas de jargon sans explication.
+- Si une idée a déjà été développée, ne la reformule pas ailleurs, fais-y simplement référence en une demi-phrase.
 - Pas de liste de métiers : décris des environnements, des rôles, des façons de travailler.
 - Pas de formules creuses ("l'univers t'invite à…"), pas de promesse de réussite.
 - Termine par quelques pistes concrètes pour avancer, sans conclusion ni résumé.
