@@ -462,8 +462,10 @@ def test_other_worker_holding_lock_prevents_any_poll():
     engine = Mock()
     engine.connect.return_value.__enter__ = Mock(return_value=connection)
     engine.connect.return_value.__exit__ = Mock(return_value=False)
-    with patch("services.instagram_bd_worker.published_pages") as fetch:
+    with patch("services.instagram_bd_worker.trigger_scheduled_pages") as trigger, \
+         patch("services.instagram_bd_worker.published_pages") as fetch:
         run_once(Flask(__name__), engine)
+        trigger.assert_not_called()
         fetch.assert_not_called()
 
 
@@ -473,7 +475,8 @@ def test_cms_outage_releases_postgres_lock():
     engine = Mock()
     engine.connect.return_value.__enter__ = Mock(return_value=connection)
     engine.connect.return_value.__exit__ = Mock(return_value=False)
-    with patch("services.instagram_bd_worker.published_pages", side_effect=RuntimeError("outage")):
+    with patch("services.instagram_bd_worker.trigger_scheduled_pages"), \
+         patch("services.instagram_bd_worker.published_pages", side_effect=RuntimeError("outage")):
         with pytest.raises(RuntimeError):
             run_once(Flask(__name__), engine)
     assert "pg_advisory_unlock" in str(connection.execute.call_args.args[0])

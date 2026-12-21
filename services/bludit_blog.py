@@ -20,6 +20,31 @@ _lock = threading.Lock()
 _cache: dict[str, object] = {"key": None, "until": 0.0, "last_success": 0.0, "pages": []}
 
 
+def trigger_scheduled_pages() -> None:
+    """Run Bludit's normal boot, which its early-returning API skips.
+
+    HEAD executes the PHP scheduler without transferring the page body or its
+    images. The changing minute and no-cache headers avoid a cached response.
+    The existing publication worker calls this once under its shared DB lock.
+    """
+    base_url = os.getenv("BLUDIT_BLOG_URL", "").rstrip("/")
+    if not base_url.startswith("https://"):
+        raise RuntimeError("Bludit HTTPS non configuré pour la planification")
+    query = urlencode({"_fda_schedule_tick": int(time.time() // 60)})
+    request = Request(
+        f"{base_url}/?{query}", method="HEAD",
+        headers={"Accept": "text/html", "User-Agent": "LesFousDAstroBlog/1.0",
+                 "Cache-Control": "no-cache", "Pragma": "no-cache"},
+    )
+    try:
+        with urlopen(request, timeout=4) as response:
+            if response.status != 200:
+                raise ValueError("unexpected Bludit scheduler response")
+    except (OSError, ValueError):
+        # Exceptions can contain a CMS URL; expose only a fixed safe message.
+        raise RuntimeError("Déclenchement du planificateur Bludit indisponible") from None
+
+
 def published_pages(*, fresh: bool = False) -> list[dict]:
     """Return Bludit's published pages, or an empty list if not configured.
 

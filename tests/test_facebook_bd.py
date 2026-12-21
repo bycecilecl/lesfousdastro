@@ -241,7 +241,8 @@ def test_instagram_failure_does_not_prevent_facebook_worker(monkeypatch):
     engine = Mock()
     engine.connect.return_value.__enter__ = Mock(return_value=connection)
     engine.connect.return_value.__exit__ = Mock(return_value=False)
-    with patch.object(worker,"published_pages",return_value=[page()]), \
+    with patch.object(worker,"trigger_scheduled_pages"), \
+         patch.object(worker,"published_pages",return_value=[page()]), \
          patch.object(worker,"synchronize",side_effect=ValueError("IG unavailable")), \
          patch.object(worker,"facebook_synchronize") as facebook:
         with pytest.raises(RuntimeError):
@@ -257,7 +258,8 @@ def test_instagram_only_worker_does_not_send_facebook(monkeypatch):
     engine = Mock()
     engine.connect.return_value.__enter__ = Mock(return_value=connection)
     engine.connect.return_value.__exit__ = Mock(return_value=False)
-    with patch.object(worker,"published_pages",return_value=[]), \
+    with patch.object(worker,"trigger_scheduled_pages"), \
+         patch.object(worker,"published_pages",return_value=[]), \
          patch.object(worker,"synchronize") as instagram_send, \
          patch.object(worker,"facebook_synchronize") as facebook:
         worker.run_once(Flask(__name__),engine)

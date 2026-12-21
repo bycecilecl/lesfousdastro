@@ -4,7 +4,7 @@ from threading import Event, Thread
 
 from sqlalchemy import create_engine, text
 
-from services.bludit_blog import published_pages
+from services.bludit_blog import published_pages, trigger_scheduled_pages
 from services.instagram_bd import LOCK_KEY, enabled, synchronize
 from services.facebook_bd import enabled as facebook_enabled, synchronize as facebook_synchronize
 
@@ -28,6 +28,7 @@ def run_once(app, engine):
         if not acquired:
             return
         try:
+            trigger_scheduled_pages()
             pages = published_pages(fresh=True)
             failures = []
             for active, send, platform in [(enabled(), synchronize, "Instagram"),

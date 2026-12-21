@@ -22,6 +22,26 @@ désactivée par défaut. La connexion Meta, l'initialisation des BD existantes 
 l'activation sur Railway sont décrites dans [instagram-bd.md](instagram-bd.md).
 Le mot-clé `sans-instagram` permet d'exclure une nouvelle BD avant publication.
 
+### Programmer une date et une heure
+
+Dans Bludit, choisir une date et une heure futures puis publier le contenu pour
+le placer dans la file programmée. Le travailleur Railway existant déclenche le
+planificateur Bludit toutes les 60 secondes avant de lire les pages publiées et de
+traiter les envois Instagram/Facebook. Il utilise une requête HEAD sur le site
+Bludit, sans télécharger le HTML ni les images ; les appels à l’API seuls ne
+déclenchent pas le planificateur, car son plugin répond avant cette étape du boot.
+Une requête qui varie chaque minute et des en-têtes sans cache évitent de servir
+une ancienne réponse. Le même verrou PostgreSQL limite le déclenchement au
+travailleur qui traite déjà les publications. Une panne temporaire est retentée
+au passage suivant.
+
+Le délai normal du déclenchement est d’au plus un passage du travailleur après
+l’heure définie dans le fuseau horaire de Bludit, auquel s’ajoutent le traitement
+réseau et le cache public du blog (jusqu’à une minute). Les réseaux ont également
+leur propre délai de préparation. La page n’est donc pas garantie à la seconde
+près. Ce mécanisme utilise le service déjà actif (`INSTAGRAM_BD_AUTO` ou
+`FACEBOOK_BD_AUTO`) ; aucun cron externe ni nouveau service facturé n’est créé.
+
 ## Ce qui est prêt localement
 
 - Le site Flask continue de lire les 42 articles Markdown actuellement en ligne.
