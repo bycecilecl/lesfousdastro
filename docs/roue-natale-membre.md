@@ -89,6 +89,30 @@ calcul astronomique et sans substitution de l’heure par « maintenant » ou mi
 
 ## À regarder par Cécile
 
+### Correction locale du clic sur une planète
+
+Cette correction a été autorisée par Cécile pour le report dans le dépôt Git
+et la mise en production, après sa préparation dans `WEBSITE_FDA_LAST`.
+
+Les traits de repérage des planètes ne captent plus les clics. La zone active est
+limitée au symbole et à son étiquette. En double roue, N identifie le natal et T
+le transit. Sélectionner une planète ouvre et limite les lectures aux aspects
+correspondants : pour N, les transits reçus par cette planète natale ; pour T,
+les aspects émis par cette planète transitante. Le contexte est écrit au-dessus
+de la liste. Une absence d’aspects ou un masquage par les filtres sont distingués.
+
+Le bouton « Voir [planète] en transit » permet de passer explicitement du natal
+au transit de la même planète ; l’inverse est aussi proposé. « Effacer la
+sélection » rétablit la liste correspondant aux filtres en cours. Aucun degré,
+orbe, interprétation ou calcul astronomique n’est modifié par cette correction.
+
+À essayer : cliquer sur Saturne N, puis « Voir Saturne en transit », puis sur
+Saturne T directement. Vérifier les libellés, les blocs ouverts et le cas sans
+aspect. Vérifier aussi qu’un trait passant à proximité d’un symbole ne sélectionne
+plus une autre planète. Aucun de ces parcours n’a été exécuté par l’agent.
+
+### Parcours de la carte
+
 Ouvrir, une fois connectée à ton compte admin local :
 
 - `http://127.0.0.1:5050/mon-espace/ciel-natal` pour ta carte natale ;

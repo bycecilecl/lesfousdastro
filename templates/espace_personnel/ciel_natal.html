@@ -2,8 +2,8 @@
 {% block title %}{{ 'Mon ciel et mes transits' if vue_carte == 'transits' else 'Mon ciel natal' }} | Les Fous d’Astro{% endblock %}
 {% block extra_css %}body{background:linear-gradient(135deg,#1f628e 0%,#00a8a8 50%,#c0f0f7 100%);font-family:'Segoe UI',Tahoma,sans-serif;min-height:100vh}{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='roue-natale.css', v='20261222-carte-lectures') }}">
-{% if vue_carte == 'transits' %}<link rel="stylesheet" href="{{ url_for('static', filename='lectures-transits-carte.css', v='20261222-carte-lectures') }}">{% endif %}
+<link rel="stylesheet" href="{{ url_for('static', filename='roue-natale.css', v='20261222-selection-planetes') }}">
+{% if vue_carte == 'transits' %}<link rel="stylesheet" href="{{ url_for('static', filename='lectures-transits-carte.css', v='20261222-selection-planetes') }}">{% endif %}
 {% set carte_natale = carte_natale_du_membre() if carte_natale_du_membre is defined else none %}
 {% set parcours = request.args.get('parcours') if request.args.get('parcours') in ['abonnement', 'abonnement-beta'] else none %}
 {% set retour_profil = url_for('espace_personnel.profil', parcours=parcours) if parcours else url_for('espace_personnel.profil') %}
@@ -31,4 +31,4 @@
   {% endif %}
 </main>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='roue-natale.js', v='20261222-carte-lectures') }}" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='roue-natale.js', v='20261222-selection-planetes') }}" defer></script>{% endblock %}

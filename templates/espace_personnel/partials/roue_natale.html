@@ -42,12 +42,14 @@
           <text x="{{ axe.point.x }}" y="{{ axe.point.y }}" class="roue-nom-axe" text-anchor="middle" dominant-baseline="central"><title>{{ axe.nom }}</title>{{ axe.court }}</text>
         {% endfor %}
         {% for planete in roue.natales + roue.transits %}
-          <g class="roue-planete roue-planete-{{ planete.couche }}{% if not planete.actif %} is-hidden{% endif %}" data-roue-point data-code="{{ planete.code }}" data-couche="{{ planete.couche }}" data-libelle="{{ planete.libelle }}" role="button" tabindex="0" aria-pressed="false" aria-label="{{ planete.libelle }}">
+          <g class="roue-planete roue-planete-{{ planete.couche }}{% if not planete.actif %} is-hidden{% endif %}" data-roue-point data-code="{{ planete.code }}" data-nom="{{ planete.nom }}" data-couche="{{ planete.couche }}" data-libelle="{{ planete.libelle }}" role="button" tabindex="0" aria-pressed="false" aria-label="{{ planete.libelle }}">
             <title>{{ planete.libelle }}</title>
-            <polyline points="{{ planete.trait }}" class="roue-repere-planete"/>
-            <g transform="translate({{ planete.etiquette.x }},{{ planete.etiquette.y }})">
+            <polyline points="{{ planete.trait }}" class="roue-repere-planete" pointer-events="none" aria-hidden="true"/>
+            <g class="roue-etiquette-planete" transform="translate({{ planete.etiquette.x }},{{ planete.etiquette.y }})">
+              <rect class="roue-zone-selection" x="-32" y="-24" width="64" height="65" rx="8"/>
               <circle r="24" class="roue-selection-cercle"/>
               <text class="roue-symbole" fill="{{ planete.couleur }}" text-anchor="middle" dominant-baseline="central">{{ planete.glyphe }}</text>
+              {% if roue.mode == 'transits' %}<text x="23" y="-13" class="roue-couche-label" text-anchor="middle" aria-hidden="true">{{ 'T' if planete.couche == 'transit' else 'N' }}</text>{% endif %}
               <text y="29" text-anchor="middle" class="roue-degre" data-roue-degre>{{ planete.position.degre }}{% if planete.retrograde %} R{% endif %}</text>
             </g>
           </g>
@@ -56,10 +58,10 @@
     </div>
     <aside class="roue-reperes" aria-label="Les repères de mon thème">
       {% for repere in roue.resume %}<div class="roue-resume"><h3>{{ repere.nom }} en {{ repere.signe }}</h3><p>{{ repere.degre }}</p></div>{% endfor %}
-      {% if roue.mode == 'transits' %}<p class="roue-legende-couches"><span>Intérieur des deux rangées : tes planètes natales.</span><strong>Extérieur, en turquoise : les planètes en transit.</strong></p>{% endif %}
+      {% if roue.mode == 'transits' %}<p class="roue-legende-couches"><span><b>N</b> : tes planètes natales, dans la première rangée.</span><strong>T : les planètes en transit, dans la rangée extérieure turquoise.</strong></p>{% endif %}
       <p class="roue-selection" data-roue-selection aria-live="polite">Sélectionne une planète pour retrouver ses aspects.</p>
       <button type="button" class="roue-bouton-secondaire" data-roue-effacer hidden>Effacer la sélection</button>
-      {% if roue.mode == 'transits' %}<a class="roue-lire-transits" href="#lectures-transits">Lire les interprétations ↓</a>{% endif %}
+      {% if roue.mode == 'transits' %}<button type="button" class="roue-bouton-secondaire roue-basculer-couche" data-roue-basculer hidden></button><a class="roue-lire-transits" data-roue-lire-selection href="#lectures-transits">Lire les interprétations ↓</a>{% endif %}
     </aside>
   </div>
   <div class="roue-controles" data-roue-controles hidden>

@@ -50,6 +50,7 @@
 
 <section class="transits-lectures" id="lectures-transits" aria-labelledby="lectures-transits-titre">
   <header class="transits-lectures-entete"><p class="roue-kicker">La carte et ses interprétations</p><h2 id="lectures-transits-titre">Mes transits personnels <span data-roue-nombre-aspects>({{ roue.aspects|selectattr('actif')|list|length }})</span></h2><p>{{ roue.date_locale }} · {{ roue.fuseau }}. Les filtres de la carte s’appliquent aussi à cette liste.</p></header>
+  <p class="roue-contexte-selection" data-roue-contexte-selection hidden></p>
   {% if transits_visibles is none %}<p role="status" class="transit-reading-unavailable">Les interprétations sont momentanément indisponibles. La carte et ses positions restent consultables.</p>
   {% else %}
     {% if not transits_visibles.get('interpretations_disponibles', true) %}<p class="transit-reading-unavailable" role="status">Les textes de la base sont momentanément indisponibles. Les transits et leurs domaines restent affichés.</p>{% endif %}
