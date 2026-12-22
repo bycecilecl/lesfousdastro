@@ -1,0 +1,41 @@
+.energy-section { margin-top: 30px; }
+.energy-section h3 { margin-bottom: 12px; color: #596970; font-size: .9rem; letter-spacing: .1em; text-transform: uppercase; }
+.transit-list { display: grid; gap: 13px; }
+.transit-card { border: 1px solid rgba(31,98,142,.14); border-radius: 15px; background: #f5fbfb; overflow: hidden; }
+.transit-card summary { display: flex; align-items: center; gap: 10px; padding: 15px 18px; color: #1f628e; font-weight: 800; cursor: pointer; }
+.transit-card summary small { margin-left: auto; color: #687b84; font-weight: 600; }
+.planet-symbol { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #00a8a8, #1f628e); color: white; font-size: 1.2rem; }
+.transit-content { padding: 0 18px 18px 62px; color: #52636b; line-height: 1.55; }
+.transit-content > p { margin-bottom: 9px; }
+.transit-reading { font-size: 1.02rem; }
+.transit-question { padding: 11px 13px; border-radius: 10px; background: white; color: #17636c; font-weight: 700; }
+.aspect-list { margin-top: 14px; border-top: 1px solid rgba(31,98,142,.12); }
+.aspect-item { padding: 12px 0; border-bottom: 1px solid rgba(31,98,142,.1); }
+.aspect-item > strong { display: block; color: #33434c; }
+.aspect-item > span { display: block; margin-top: 3px; color: #718087; font-size: .86rem; }
+.aspect-item p { margin-top: 5px; color: #69777d; font-size: .86rem; }
+.energy-empty { padding: 42px 15px; text-align: center; color: #69777d; }
+.energy-empty a { color: #1f628e; font-weight: 800; }
+/* Les textes de la base restent du texte échappé, sans HTML injecté. */
+.aspect-item .transit-ruler{display:inline-block;margin:10px 0;padding:7px 11px;border:1px solid #d5c08b;border-radius:10px;background:#fff8e9;color:#795521;font-size:.86rem;font-weight:650}
+.transit-interpretation{margin:14px 0 4px;border:1px solid #c8dfe4;border-radius:12px;background:#fff;overflow:hidden}
+.transit-card .transit-interpretation>summary{display:list-item;margin:0;padding:13px 18px;list-style-position:inside;color:#1f628e;font-size:.92rem;font-weight:650;cursor:pointer}
+.transit-interpretation[open]>summary{border-bottom:1px solid #e0ebe8;background:#eef8f7}
+.transit-interpretation-body{padding:18px}.aspect-item .transit-interpretation-source{margin:0 0 12px;color:#647b83;font-size:.76rem;font-weight:650}
+.transit-interpretation-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85;color:#294650;font-size:.95rem}
+.transit-interpretation-body .transit-interpretation-heading{margin:0 0 14px;color:#164f78;font-size:1rem;font-weight:700;line-height:1.5;text-transform:none;letter-spacing:normal}
+.transit-theme-reading{margin-top:24px;padding-top:22px;border-top:1px solid #d5e5e0}
+.aspect-item .transit-theme-reading p{margin:10px 0;color:#294650;font-size:.95rem;line-height:1.8}
+.transit-theme-domains{margin:12px 0 16px;padding-left:22px;color:#294650;font-size:.95rem;line-height:1.8}.transit-theme-domains li{margin:7px 0}.transit-theme-domains span{color:#647b83;font-size:.85rem}
+.transit-journal-link{display:inline-block;margin-top:18px;color:#1f628e;font-size:.85rem;font-weight:650;text-underline-offset:3px;line-height:1.6}
+.aspect-item .transit-reading-missing{margin-top:12px;color:#647b83;font-size:.83rem}.transit-reading-unavailable{padding:14px 18px;border:1px solid #c8dfe4;border-radius:12px;background:#eef8f7;line-height:1.7}
+.energy-reading-sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.transit-interpretation summary:focus-visible,.transit-journal-link:focus-visible{outline:3px solid #16838c;outline-offset:3px}
+@media (max-width: 600px) { .transit-content { padding-left: 18px; } .transit-card summary small { display: none; } }
+
+.transits-lectures{margin-top:30px;padding-top:26px;border-top:1px solid #d5e1e3;scroll-margin-top:100px}
+.transits-lectures-entete{margin-bottom:20px}.transits-lectures-entete h2{color:#1f628e;font-size:1.55rem;line-height:1.4;margin-bottom:12px}.transits-lectures-entete h2 span{font-size:.9rem;white-space:nowrap;color:#16747b}.transits-lectures-entete>p{color:#526b74;font-size:.92rem;line-height:1.7}
+.transit-voir-carte{display:inline-block;margin:10px 0 0;padding:7px 12px;border:1px solid #c5dfe2;border-radius:20px;color:#1f628e;background:#fff;font:650 .83rem/1.5 'Segoe UI',sans-serif;cursor:pointer}
+.roue-lire-transits{display:inline-block;padding:10px 0;color:#1f628e;font-weight:650;font-size:.9rem}
+.aspect-item.is-reading-selected{border-left:3px solid #bd984f;padding-left:14px;background:#fffcf5}.aspect-item{scroll-margin-top:100px}
+.transits-lectures [data-roue-groupe-nombre]{display:inline-flex;align-items:center;justify-content:center;min-width:28px;padding:3px 8px;border-radius:20px;background:#e1f1ef;color:#17636c;font-size:.8rem}

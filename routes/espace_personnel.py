@@ -1152,20 +1152,61 @@ def modifier_situation_actuelle():
 
 @espace_personnel_bp.route("/ciel-natal")
 def ciel_natal():
-    utilisateur_id = session.get("utilisateur_espace_id")
-    utilisateur = db.session.get(UtilisateurEspace, utilisateur_id) if utilisateur_id else None
-    if utilisateur is None or utilisateur.actif != 1:
-        return redirect(url_for("espace_personnel.connexion"))
-    profil_astral = ProfilAstral.query.filter_by(utilisateur_id=utilisateur.id).first()
+    profil_astral = _profil_astral_courant()
     theme = None
+
     if profil_astral and profil_astral.theme_natal:
         try:
             theme = json.loads(profil_astral.theme_natal)
             if not isinstance(theme, dict):
                 theme = None
         except (TypeError, ValueError):
-            pass
-    return render_template("espace_personnel/ciel_natal.html", profil=profil_astral, theme=theme)
+            theme = None
+
+    from utils.acces_abonnement import droits_pour_compte
+    from utils.roue_natale import instant_de_la_carte, preparer_roue
+    utilisateur = utilisateur_connecte()
+    transits_autorises = bool(administratrice_connectee() or droits_pour_compte(utilisateur.id).get("transits_personnalises"))
+    vue = request.args.get("vue", "natal")
+    if vue not in {"natal", "transits"}:
+        abort(400, description="Choisis le thème natal ou la vue avec les transits.")
+    if vue == "transits" and not transits_autorises:
+        return _presentation_fonction("transits", statut=403)
+    roue, erreur_carte, statut = None, None, 200
+    if theme:
+        try:
+            instant = instant_de_la_carte(profil_astral, request.args.get("instant")) if vue == "transits" else None
+            roue = preparer_roue(theme, instant_transits=instant)
+        except ValueError as exc:
+            erreur_carte = str(exc)
+            if vue == "transits" and request.args.get("instant") is not None:
+                statut = 400
+        except Exception:
+            current_app.logger.exception("Roue du ciel natal momentanément indisponible")
+            erreur_carte = "La roue n’a pas pu être préparée. Tes données et ta carte importée restent disponibles."
+
+    transits_visibles = None
+    if roue and vue == "transits":
+        try:
+            from utils.lectures_transits_personnels import ajouter_lectures
+            photo = {"transits": [dict(aspect["lecture"],
+                carte_id=aspect["id"], carte_source=aspect["code_source"], carte_cible=aspect["code_cible"],
+                carte_genre=aspect["genre"], carte_actif=aspect["actif"],
+                carte_libelle=aspect["libelle"], carte_orbe=aspect["orbe_libelle"])
+                for aspect in roue["aspects"]]}
+            transits_visibles = ajouter_lectures(_selectionner_transits_visibles(photo), theme)
+        except Exception:
+            current_app.logger.warning("[ROUE NATALE] Interprétations temporairement indisponibles ; carte conservée.")
+
+    return render_template(
+        "espace_personnel/ciel_natal.html",
+        profil=profil_astral,
+        theme=theme,
+        roue=roue, erreur_carte=erreur_carte, vue_carte=vue,
+        transits_autorises=transits_autorises,
+        transits_visibles=transits_visibles,
+        date_transits=roue["instant_formulaire"][:10] if roue and vue == "transits" else None,
+    ), statut
 
 
 @espace_personnel_bp.route("/profil/exporter-journal-labo", methods=["POST"])
@@ -3292,25 +3333,12 @@ def modifier_autorisation_journal_mails():
 
 @espace_personnel_bp.route("/energies-du-moment")
 def energies_du_moment():
-    from utils.acces_abonnement import droits_pour_compte
-    if not droits_pour_compte(utilisateur_connecte().id)["transits_personnalises"]:
-        return _presentation_fonction("transits", statut=403)
-    profil_astral = _profil_astral_courant()
-    photo_transits, transits_visibles = _energies_du_moment(profil_astral)
-    from utils.lectures_transits_personnels import ajouter_lectures
-    try:
-        theme_natal = json.loads(profil_astral.theme_natal) if profil_astral and profil_astral.theme_natal else {}
-    except (TypeError, ValueError):
-        theme_natal = {}
-    transits_visibles = ajouter_lectures(transits_visibles, theme_natal)
-    return render_template(
-        "espace_personnel/energies_du_moment.html",
-        profil=profil_astral,
-        photo_transits=photo_transits,
-        transits_visibles=transits_visibles,
-        nombre_transits=transits_visibles.get("total_brut", 0),
-        date_transits=(photo_transits or {}).get("date_calcul", "")[:10] or None,
-    )
+    """Les anciens liens rejoignent la carte, avec le même contrôle d’accès."""
+    parcours = request.args.get("parcours")
+    return redirect(url_for("espace_personnel.ciel_natal", vue="transits",
+        instant=request.args.get("instant"),
+        parcours=parcours if parcours in {"abonnement", "abonnement-beta"} else None,
+        _anchor="ma-roue-natale"))
 
 
 

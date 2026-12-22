@@ -1,0 +1,63 @@
+{% macro afficher_groupe(groupe, ouvert=false) %}
+    <details class="transit-card{% if not groupe.aspects|selectattr('carte_actif')|list %} is-hidden{% endif %}" data-roue-groupe {% if ouvert %}open{% endif %}>
+        <summary>
+            <span class="planet-symbol">{{ {'Soleil':'☉','Lune':'☾','Mercure':'☿','Vénus':'♀','Mars':'♂','Jupiter':'♃','Saturne':'♄','Uranus':'♅','Neptune':'♆','Pluton':'♇'}.get(groupe.get('planete'), '✦') }}</span>
+            <span>{{ groupe.get('planete') }}</span>
+            <small data-roue-groupe-nombre>{{ groupe.aspects|selectattr('carte_actif')|list|length }}</small>
+        </summary>
+        <div class="transit-content">
+            {% if groupe.get('dynamique') %}<p class="transit-reading">{{ groupe.get('planete') }} {{ groupe.get('dynamique') }}.</p>{% endif %}
+            {% if groupe.get('maison_transitee') %}<p><strong>Lieu du transit :</strong> maison {{ groupe.get('maison_transitee') }} — {{ groupe.get('theme_maison_transitee') }}.</p>{% endif %}
+            {% if groupe.get('question') %}<p class="transit-question">À observer : {{ groupe.get('question') }}</p>{% endif %}
+            <div class="aspect-list">
+                {% for transit in groupe.get('aspects', []) %}
+                    <article class="aspect-item{% if not transit.carte_actif %} is-hidden{% endif %}" id="lecture-transit-{{ transit.carte_id }}" data-roue-ligne data-source="{{ transit.carte_source }}" data-cible="{{ transit.carte_cible }}" data-genre="{{ transit.carte_genre }}" data-aspect-id="{{ transit.carte_id }}">
+                        <strong>{{ transit.carte_libelle }}</strong>
+                        <span>Orbe {{ transit.carte_orbe }}</span>
+                        <button type="button" class="transit-voir-carte" data-roue-voir-aspect data-aspect-id="{{ transit.carte_id }}" data-libelle="{{ transit.carte_libelle }} · orbe {{ transit.carte_orbe }}" hidden>Voir sur la carte ↑</button>
+                        {% if transit.get('cible_maitre_ascendant') %}<p class="transit-ruler">{{ transit.get('planete_natale') }} gouverne ton Ascendant natal.</p>{% elif transit.get('cible_ascendant') %}<p class="transit-ruler">Contact à ton Ascendant natal.</p>{% endif %}
+                        {% if transit.get('interpretation_base') or transit.get('interpretation_theme') %}
+                        <details class="transit-interpretation">
+                            <summary>Comprendre ce transit<span class="energy-reading-sr"> : {{ groupe.get('planete') }} {{ transit.get('aspect') }} {{ transit.get('planete_natale') }}</span></summary>
+                            <div class="transit-interpretation-body">
+                                <h3 class="transit-interpretation-heading">Interprétation générale</h3>
+                                {% if transit.get('interpretation_base') %}<div class="transit-interpretation-text">{{ transit.get('interpretation_base') }}</div>
+                                {% elif transits_visibles.get('interpretations_disponibles') %}<p class="transit-reading-missing">Cette combinaison n’a pas encore de texte dans la base.</p>
+                                {% else %}<p class="transit-reading-missing">Le texte général est momentanément indisponible.</p>{% endif %}
+                                <section class="transit-theme-reading">
+                                    <h3 class="transit-interpretation-heading">Interprétation liée à ton thème</h3>
+                                    {% set lecture_theme = transit.get('interpretation_theme') %}
+                                    {% if lecture_theme %}
+                                        <p>{{ lecture_theme.introduction }}</p>
+                                        <ul class="transit-theme-domains">{% for domaine in lecture_theme.domaines %}<li>{{ domaine.texte|capitalize }}{% if domaine.maison %} <span>— maison {{ domaine.maison }}</span>{% endif %}.</li>{% endfor %}</ul>
+                                        {% if lecture_theme.position %}
+                                            {% set position = lecture_theme.position %}
+                                            {% if position.deja_citee %}<p>{{ position.planete }} se trouve également en maison {{ position.maison }} dans ton thème natal, l’un des domaines ci-dessus.</p>
+                                            {% else %}<p>{{ position.planete }} se trouve aussi dans ta maison {{ position.maison }} natale : {{ position.texte }}. Cet éclairage peut donc également concerner ce domaine.</p>{% endif %}
+                                        {% endif %}
+                                    {% else %}<p class="transit-reading-missing">Les maisons natales utiles à cette lecture ne sont pas renseignées ici.</p>{% endif %}
+                                </section>
+                                <a class="transit-journal-link" href="{{ url_for('espace_personnel.journal', date=date_transits, _anchor='page-journal') }}">Noter ce que j’observe dans mon journal →</a>
+                            </div>
+                        </details>
+                        {% elif transits_visibles.get('interpretations_disponibles') %}<p class="transit-reading-missing">L’interprétation de ce transit n’est pas encore renseignée dans la base.</p>{% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+        </div>
+    </details>
+{% endmacro %}
+
+<section class="transits-lectures" id="lectures-transits" aria-labelledby="lectures-transits-titre">
+  <header class="transits-lectures-entete"><p class="roue-kicker">La carte et ses interprétations</p><h2 id="lectures-transits-titre">Mes transits personnels <span data-roue-nombre-aspects>({{ roue.aspects|selectattr('actif')|list|length }})</span></h2><p>{{ roue.date_locale }} · {{ roue.fuseau }}. Les filtres de la carte s’appliquent aussi à cette liste.</p></header>
+  {% if transits_visibles is none %}<p role="status" class="transit-reading-unavailable">Les interprétations sont momentanément indisponibles. La carte et ses positions restent consultables.</p>
+  {% else %}
+    {% if not transits_visibles.get('interpretations_disponibles', true) %}<p class="transit-reading-unavailable" role="status">Les textes de la base sont momentanément indisponibles. Les transits et leurs domaines restent affichés.</p>{% endif %}
+    {% for rubrique, titre in [('climat_fond', 'Climat de fond'), ('declencheurs', 'Déclencheurs rapides')] %}
+      <section class="energy-section" data-roue-rubrique><h3>{{ titre }}</h3><div class="transit-list">{% for groupe in transits_visibles.get(rubrique, []) %}{{ afficher_groupe(groupe, (rubrique == 'climat_fond' and loop.first) or groupe.planete == 'Mars') }}{% endfor %}</div></section>
+    {% endfor %}
+    <p class="roue-aide" data-roue-aucun {% if roue.aspects|selectattr('actif')|list %}hidden{% endif %}>Aucun transit ne correspond aux filtres sélectionnés. Tu peux choisir d’autres planètes ou types d’aspects.</p>
+  {% endif %}
+  <p class="roue-aide">Orbes de cette carte : {% for repere in roue.orbes_transits %}{{ repere.nom }} {{ repere.orbe }}°{{ ', ' if not loop.last else '.' }}{% endfor %}</p>
+  <a class="roue-lien" href="{{ url_for('espace_personnel.calendrier', mois=date_transits[:7]) }}">Retrouver les périodes au calendrier →</a>
+</section>

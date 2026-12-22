@@ -35,6 +35,7 @@
   'archives_meteo.lire': 'espace_personnel.calendrier'
 } %}
 {% set rubrique = rubriques_detail.get(rubrique, rubrique) %}
+{% if rubrique == 'espace_personnel.ciel_natal' and request.args.get('vue') == 'transits' %}{% set rubrique = 'espace_personnel.energies_du_moment' %}{% endif %}
 <details class="espace-navigation" data-espace-navigation data-nouveautes-url="{{ url_for('nouveautes.compteurs') }}" open>
   <summary>Mon espace <span><span class="espace-nouveautes-point" data-nouveautes-total hidden></span>{% if outils_mails_admin %}<span class="espace-notifications-badge" data-notifications-count {% if not nombre_notifications_admin %}hidden{% endif %} aria-label="{{ nombre_notifications_admin }} notifications non lues">{{ nombre_notifications_admin }}</span> {% endif %}<span class="espace-notifications-badge" data-messages-summary {% if not nombre_messages_prives %}hidden{% endif %}>{{ nombre_messages_prives }} message{% if nombre_messages_prives != 1 %}s{% endif %}</span> <span aria-hidden="true">☰</span></span></summary>
   <nav class="espace-navigation-panel" aria-label="Navigation de mon espace">
@@ -63,7 +64,8 @@
     ] %}
     {% set cle_fonction = {'espace_personnel.energies_du_moment':'transits', 'espace_personnel.mon_suivi':'bilan', 'espace_personnel.laboratoire':'mecanismes', 'espace_personnel.cycles_lunaires':'boussole'}.get(endpoint) %}
     {% set fonction = fonction_espace(cle_fonction) if cle_fonction else none %}
-    <a class="espace-navigation-link{% if rubrique == endpoint %} is-current{% endif %}" href="{{ fonction.decouvrir_url if fonction and not fonction.incluse and cle_fonction == 'transits' else url_for(endpoint) }}"{% if rubrique == endpoint %} aria-current="page"{% endif %}><span>{{ libelle }}{% if endpoint == 'lunaisons.index' %}<span class="espace-nouveautes-badge" data-nouveautes="lunaisons" aria-live="polite" aria-atomic="true" hidden></span>{% endif %}</span>{{ repere_formule(fonction) }}</a>
+    {% set lien_rubrique = (fonction.decouvrir_url if fonction and not fonction.incluse and not outils_mails_admin else url_for('espace_personnel.ciel_natal', vue='transits')) if cle_fonction == 'transits' else url_for(endpoint) %}
+    <a class="espace-navigation-link{% if rubrique == endpoint %} is-current{% endif %}" href="{{ lien_rubrique }}"{% if rubrique == endpoint %} aria-current="page"{% endif %}><span>{{ libelle }}{% if endpoint == 'lunaisons.index' %}<span class="espace-nouveautes-badge" data-nouveautes="lunaisons" aria-live="polite" aria-atomic="true" hidden></span>{% endif %}</span>{{ repere_formule(fonction) }}</a>
     {% endfor %}
     <div class="espace-navigation-group">
       <p class="espace-navigation-label">Communauté</p>
