@@ -44,7 +44,8 @@ Les aspects transit/natal sont détectés une seule fois par le détecteur exist
 avec les positions UTC de la roue et les dix planètes/angles natals affichés.
 Ces résultats alimentent à la fois le SVG et les lectures. Les orbes de la carte
 sont explicitement consultables : conjonction et
-opposition 5°, carré et trigone 4°, sextile 3°. Les calendriers mensuels ont leur
+opposition 5°, carré et trigone 4°, sextile 3°. La version locale du 23 décembre
+ajoute quinconce et sesqui-carré à 2°, pour la roue uniquement. Les calendriers mensuels ont leur
 propre sélection de périodes ; cette page est une photographie à l’heure choisie.
 Les orbes, moteurs et rapports existants ne sont pas modifiés.
 
@@ -89,27 +90,89 @@ calcul astronomique et sans substitution de l’heure par « maintenant » ou mi
 
 ## À regarder par Cécile
 
-### Correction locale du clic sur une planète
+### Planètes transitantes et passages en maisons — correction locale du 23 décembre
 
-Cette correction a été autorisée par Cécile pour le report dans le dépôt Git
-et la mise en production, après sa préparation dans `WEBSITE_FDA_LAST`.
+Version préparée dans `WEBSITE_FDA_LAST`, puis validée par Cécile pour le report
+Git et la mise en production des planètes, maisons, aspects mineurs et du glyphe.
 
-Les traits de repérage des planètes ne captent plus les clics. La zone active est
-limitée au symbole et à son étiquette. En double roue, N identifie le natal et T
-le transit. Sélectionner une planète ouvre et limite les lectures aux aspects
-correspondants : pour N, les transits reçus par cette planète natale ; pour T,
-les aspects émis par cette planète transitante. Le contexte est écrit au-dessus
-de la liste. Une absence d’aspects ou un masquage par les filtres sont distingués.
+Dans la vue avec les transits, le clic sur le symbole d’une planète (rangée N ou
+T) sélectionne désormais toujours **cette planète transitante**. Saturne ouvre
+Saturne en transit, jamais une liste des transits reçus par Saturne natal. Le
+bouton de bascule entre les deux rôles est retiré. Le clic sur un trait conserve
+son rôle précis : ouvrir l’aspect représenté, avec sa source et sa cible.
+La vue natale seule conserve sa sélection des aspects natals.
 
-Le bouton « Voir [planète] en transit » permet de passer explicitement du natal
-au transit de la même planète ; l’inverse est aussi proposé. « Effacer la
-sélection » rétablit la liste correspondant aux filtres en cours. Aucun degré,
-orbe, interprétation ou calcul astronomique n’est modifié par cette correction.
+Un sélecteur nommé présente les dix planètes du Soleil à Pluton. Sélectionner une
+planète l’active aussi dans les filtres de la roue. Les six planètes cochées par
+défaut restent inchangées. « Vue d’ensemble » et « Effacer la sélection » enlèvent
+la sélection ponctuelle et conservent les cases et types d’aspects choisis.
 
-À essayer : cliquer sur Saturne N, puis « Voir Saturne en transit », puis sur
-Saturne T directement. Vérifier les libellés, les blocs ouverts et le cas sans
-aspect. Vérifier aussi qu’un trait passant à proximité d’un symbole ne sélectionne
-plus une autre planète. Aucun de ces parcours n’a été exécuté par l’agent.
+Les groupes de lecture sont complétés à partir des dix positions **déjà
+calculées pour la roue**. Chaque planète garde une fiche même sans aspect : degré,
+signe, rétrogradation éventuelle, maison natale actuellement traversée, domaines
+correspondants et texte de la base `data/transits/transits_maisons.csv`. Cette base
+contient douze textes pour chacune des dix planètes. Les textes restent échappés
+et consultables sous « Comprendre ce passage en maison… ». Aucun texte n’est
+inventé si la base est absente ; le placement et les domaines restent visibles.
+
+Les aspects transit/natal utilisent toujours le détecteur, les orbes et les
+interprétations existants. Un groupe sélectionné sans aspect est conservé et
+explique cette absence. Un masquage par les types d’aspects est signalé séparément.
+Les traits, les groupes et les compteurs suivent la même sélection.
+
+Aucun calcul supplémentaire, appel IA, changement des orbes, écriture BDD ou
+modification des moteurs de rapports/RS. Seule la route privée de la roue utilise
+l’enrichissement des passages en maisons ; les autres appelants d’`ajouter_lectures`
+restent inchangés.
+
+À regarder par Cécile : choisir Saturne puis Jupiter, avec ou sans aspects ;
+comparer le degré et la maison à la table de positions ; lire un passage en maison
+et un aspect ; choisir Soleil depuis le sélecteur ; cliquer sur Saturne N et T ;
+cliquer sur le trait Neptune/Saturne puis revenir à Saturne ; essayer les cases
+des filtres et la vue natale seule. L’agent n’a exécuté aucun de ces parcours.
+
+### Quinconce et sesqui-carré — ajout local du 23 décembre
+
+Pour la roue avec transits, le catalogue ajoute le quinconce (150°) et le
+sesqui-carré (135°), avec une orbe maximale inclusive de 2° chacun. Les orbes des
+cinq autres aspects sont conservées. Les sept types sont toujours proposés dans
+les filtres, même sans occurrence à l’instant affiché. Les deux nouveaux types
+sont cochés initialement, comme les autres, et peuvent être désactivés séparément.
+
+Le calcul utilise les mêmes longitudes, cibles natales et angles que les aspects
+majeurs. Un catalogue et des orbes propres à la roue sont passés explicitement au
+détecteur. Ses valeurs par défaut et `utils/transits/config.py` sont inchangés :
+aucun ajout aux calendriers, météos, moteurs de rapports ou Révolution Solaire.
+La vue natale conserve ses aspects enregistrés et son catalogue précédent.
+
+Les traits des quinconces sont verts en pointillés ; ceux des sesqui-carrés sont
+violets avec un tireté distinct. Les légendes et les orbes affichées incluent les
+deux types. Les filtres existants s’appliquent aux traits, compteurs, groupes et
+lectures via les mêmes codes `quinconce` et `sesqui-carre`.
+
+La base CSV n’a pas de texte général pour ces deux aspects : aucun carré ou autre
+aspect n’est substitué. La fiche signale le texte manquant, tout en conservant
+les domaines liés à la cible natale lorsque disponibles. Aucun texte n’est ajouté
+à la base et aucun appel IA n’est effectué.
+
+À regarder par Cécile : choisir une date avec un quinconce ou un sesqui-carré ;
+comparer l’orbe affichée ; cocher et décocher chaque type ; suivre un trait vers
+sa lecture ; vérifier que la liste et les compteurs suivent les cases, y compris
+lorsqu’une planète n’a plus d’aspect visible. Aucun de ces parcours n’a été lancé
+par l’agent. Cette version est validée par Cécile pour sa mise en production.
+
+### Glyphe de Pluton — présentation locale
+
+Sur les deux rangées de la roue et les fiches des transits, le monogramme PL est
+remplacé par la forme cercle au-dessus du croissant et de la croix. Le tracé SVG
+commun est dans `partials/glyphe_pluton.html`, car la police de la carte ne possède
+pas le caractère Unicode correspondant (U+2BD3). Aucun ajout de police ou requête
+externe n’est nécessaire. Couleur de la planète natale, turquoise des transits,
+zone de clic, sélection et degrés sont conservés. Le nom Pluton reste présent
+dans les libellés accessibles.
+
+Ce changement de présentation, sans changement des données, calculs ou rapports,
+est validé par Cécile pour la mise en production.
 
 ### Parcours de la carte
 
@@ -129,4 +192,6 @@ doivent toujours se rapporter à la planète natale touchée, dans le sens du tr
 
 L’agent n’a lancé ni serveur, ni rendu de carte, ni appel astronomique d’essai, ni
 test fonctionnel. Seuls la lecture statique et les contrôles de syntaxe sont faits.
-Aucun appel IA, génération de rapport, envoi, écriture BDD ou déploiement.
+Aucun appel IA, génération de rapport, envoi ou écriture BDD. La correction du
+23 décembre a été validée par Cécile pour le report Git et la mise en production.
+Le déploiement effectif est vérifié séparément dans Railway.

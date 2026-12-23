@@ -40,6 +40,10 @@ ASPECTS = {
     "quinconce": ("Quinconce", "ajustement"),
     "opposition": ("Opposition", "tension"),
 }
+# Catalogue spécifique à la roue : les paramètres des rapports restent inchangés.
+ASPECTS_TRANSITS_CARTE = {**ASPECTS_TRANSITS, "quinconce": 150, "sesqui-carré": 135}
+ORBES_TRANSITS_CARTE = {**ORBES_TRANSITS, "quinconce": 2, "sesqui-carré": 2}
+ASPECTS_AFFICHAGE_TRANSITS = {**ASPECTS, "sesqui-carre": ("Sesqui-carré", "tension-mineure")}
 TRANSITS_PAR_DEFAUT = {"Mars", "Jupiter", "Saturne", "Uranus", "Neptune", "Pluton"}
 
 
@@ -196,7 +200,8 @@ def _aspects_transits(positions, points, cuspides, theme):
     if isinstance(maitre, dict):
         maitre = maitre.get("nom")
     aspects = detecter_aspects(positions, natales, cuspides, theme.get("house_rulers_map") or {},
-                              maitre_ascendant=maitre, angles_deg=angles)
+                              maitre_ascendant=maitre, angles_deg=angles,
+                              aspects_config=ASPECTS_TRANSITS_CARTE, orbes_config=ORBES_TRANSITS_CARTE)
     resultat = []
     for aspect in aspects:
         cible = _nom_point(aspect.planete_natale)
@@ -204,7 +209,7 @@ def _aspects_transits(positions, points, cuspides, theme):
             continue
         distance = abs((positions[aspect.planete_transit]["longitude"] - points[cible] + 180) % 360 - 180)
         resultat.append({"source": aspect.planete_transit, "cible": cible,
-            "genre": _normaliser(aspect.aspect), "orbe": abs(distance - ASPECTS_TRANSITS[aspect.aspect]),
+            "genre": _normaliser(aspect.aspect), "orbe": abs(distance - ASPECTS_TRANSITS_CARTE[aspect.aspect]),
             "lecture": asdict(aspect)})
     return resultat
 
@@ -303,8 +308,9 @@ def preparer_roue(theme, instant_transits=None):
     else:
         aspects = _aspects_natals(theme, points)
         source_points = points
+    catalogue_aspects = ASPECTS_AFFICHAGE_TRANSITS if mode_transits else ASPECTS
     for i, aspect in enumerate(sorted(aspects, key=lambda a: a["orbe"])):
-        nom, famille = ASPECTS[aspect["genre"]]
+        nom, famille = catalogue_aspects[aspect["genre"]]
         a, b = aspect["source"], aspect["cible"]
         orbe_minutes = round(aspect["orbe"] * 60)
         libelle = (f"{a} en transit · {nom.lower()} · {b} (natal)" if mode_transits
@@ -316,8 +322,8 @@ def preparer_roue(theme, instant_transits=None):
             "actif": not mode_transits or a in selection})
     genres_utilises = {a["genre"] for a in resultat["aspects"]}
     resultat["types_aspects"] = [{"code": code, "nom": nom, "famille": famille}
-        for code, (nom, famille) in ASPECTS.items() if code in genres_utilises]
+        for code, (nom, famille) in catalogue_aspects.items() if mode_transits or code in genres_utilises]
     resultat["resume"] = [dict(nom=nom, **_position(longitude))
         for nom, longitude in (("Soleil", points["Soleil"]), ("Lune", points["Lune"]), ("Ascendant", ascendant))]
-    resultat["orbes_transits"] = [{"nom": nom, "orbe": orbe} for nom, orbe in ORBES_TRANSITS.items()]
+    resultat["orbes_transits"] = [{"nom": nom, "orbe": orbe} for nom, orbe in ORBES_TRANSITS_CARTE.items()]
     return resultat

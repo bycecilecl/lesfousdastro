@@ -6,6 +6,7 @@ from pathlib import Path
 import unicodedata
 
 BASE_ASPECTS = Path(__file__).resolve().parents[1] / "data/transits_personnels/aspects.csv"
+BASE_MAISONS = Path(__file__).resolve().parents[1] / "data/transits/transits_maisons.csv"
 COLONNES = ("PLANETE_TRANSIT", "ASPECT", "PLANETE_NATALE", "INTERPRETATION")
 logger = logging.getLogger(__name__)
 
@@ -139,4 +140,48 @@ def ajouter_lectures(groupes, theme_natal=None):
                     cible_ascendant=cible == "ascendant"))
             copies.append(dict(groupe, aspects=aspects))
         resultat[rubrique] = copies
+    return resultat
+
+
+@lru_cache(maxsize=4)
+def _lire_maisons(chemin, signature):
+    base = {}
+    with Path(chemin).open(encoding="utf-8-sig", newline="") as fichier:
+        lecteur = csv.DictReader(fichier)
+        if not {"PLANETE", "DONNEE", "VALEUR", "INTERPRETATION"}.issubset(lecteur.fieldnames or []):
+            raise ValueError("Colonnes de la base des passages en maisons incomplètes.")
+        for ligne in lecteur:
+            maison = _numero_maison(ligne.get("VALEUR"))
+            texte = (ligne.get("INTERPRETATION") or "").strip()
+            if _normaliser(ligne.get("DONNEE")) == "maison" and maison and texte:
+                base[(_normaliser(ligne.get("PLANETE")), maison)] = texte
+    return base
+
+
+def ajouter_passages_maisons(groupes, positions):
+    """Affichage de la roue uniquement : conserver même les planètes sans aspect.
+
+    Les maisons et positions sont celles déjà calculées pour l'instant de la
+    roue. Aucun calcul, appel IA ou modification du moteur de rapports.
+    """
+    try:
+        statut = BASE_MAISONS.stat()
+        base = _lire_maisons(str(BASE_MAISONS), (statut.st_mtime_ns, statut.st_size))
+    except (OSError, UnicodeError, csv.Error, ValueError):
+        logger.warning("[ROUE NATALE] Textes des passages en maisons indisponibles.")
+        base = {}
+    resultat = dict(groupes)
+    rubriques = {cle: {groupe["planete"]: dict(groupe) for groupe in groupes.get(cle, [])}
+                 for cle in ("climat_fond", "declencheurs")}
+    for position in positions:
+        nom = position["nom"]
+        rubrique = "climat_fond" if nom in {"Jupiter", "Saturne", "Uranus", "Neptune", "Pluton"} else "declencheurs"
+        groupe = rubriques[rubrique].setdefault(nom, {"planete": nom, "aspects": []})
+        maison = _numero_maison(position.get("maison"))
+        groupe.update(carte_source=position["code"], carte_actif=position["actif"],
+                      position_transit=position["position"]["libelle"], retrograde=position["retrograde"],
+                      maison_transitee=maison, theme_maison_transitee=DOMAINES_MAISONS.get(maison),
+                      interpretation_maison=base.get((_normaliser(nom), maison)))
+    for rubrique, groupes_par_nom in rubriques.items():
+        resultat[rubrique] = list(groupes_par_nom.values())
     return resultat

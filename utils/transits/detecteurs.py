@@ -105,13 +105,21 @@ def detecter_aspects(
     house_rulers_map: dict,
     maitre_ascendant: str | None = None,
     angles_deg: dict | None = None,
+    *,
+    aspects_config: dict | None = None,
+    orbes_config: dict | None = None,
 ) -> list[TransitActif]:
     """
     Détecte les aspects entre les planètes en transit et les planètes natales,
     puis enrichit chaque aspect avec le contexte maison façon Brady.
+
+    La roue peut fournir son catalogue sans modifier les aspects/orbes par
+    défaut des rapports et des autres appelants.
     """
 
     aspects_detectes = []
+    aspects_retenus = ASPECTS_TRANSITS if aspects_config is None else aspects_config
+    orbes_retenues = ORBES_TRANSITS if orbes_config is None else orbes_config
 
     natal_et_angles = dict(natal)
 
@@ -165,8 +173,8 @@ def detecter_aspects(
             if delta > 180:
                 delta = 360 - delta
 
-            for aspect_nom, angle in ASPECTS_TRANSITS.items():
-                orbe_max = ORBES_TRANSITS[aspect_nom]
+            for aspect_nom, angle in aspects_retenus.items():
+                orbe_max = orbes_retenues[aspect_nom]
                 orbe = ecart_a_laspect(delta, angle)
 
                 if orbe <= orbe_max:

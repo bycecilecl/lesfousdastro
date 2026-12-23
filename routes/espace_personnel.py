@@ -1188,13 +1188,14 @@ def ciel_natal():
     transits_visibles = None
     if roue and vue == "transits":
         try:
-            from utils.lectures_transits_personnels import ajouter_lectures
+            from utils.lectures_transits_personnels import ajouter_lectures, ajouter_passages_maisons
             photo = {"transits": [dict(aspect["lecture"],
                 carte_id=aspect["id"], carte_source=aspect["code_source"], carte_cible=aspect["code_cible"],
                 carte_genre=aspect["genre"], carte_actif=aspect["actif"],
                 carte_libelle=aspect["libelle"], carte_orbe=aspect["orbe_libelle"])
                 for aspect in roue["aspects"]]}
             transits_visibles = ajouter_lectures(_selectionner_transits_visibles(photo), theme)
+            transits_visibles = ajouter_passages_maisons(transits_visibles, roue["transits"])
         except Exception:
             current_app.logger.warning("[ROUE NATALE] Interprétations temporairement indisponibles ; carte conservée.")
 

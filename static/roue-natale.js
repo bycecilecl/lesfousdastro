@@ -11,7 +11,7 @@
     const aide = root.querySelector("[data-roue-selection]");
     const contexte = root.querySelector("[data-roue-contexte-selection]");
     const effacer = root.querySelector("[data-roue-effacer]");
-    const basculer = root.querySelector("[data-roue-basculer]");
+    const choixTransits = [...root.querySelectorAll("[data-roue-choisir-transit]")];
     const lireSelection = root.querySelector("[data-roue-lire-selection]");
     const zoom = root.querySelector("[data-roue-zoom]");
     const choixTraits = root.querySelector("[data-roue-traits-choix]");
@@ -23,8 +23,8 @@
       if (aspectChoisi !== null) return element.dataset.aspectId === aspectChoisi;
       if (!selection) return true;
       if (!transits) return [element.dataset.source, element.dataset.cible].includes(selection.code);
-      // N : la planète natale reçoit le transit. T : la planète est transitante.
-      return (selection.couche === "transit" ? element.dataset.source : element.dataset.cible) === selection.code;
+      // Dans cette vue, le nom sélectionné désigne toujours la planète transitante.
+      return element.dataset.source === selection.code;
     }
 
     function annulerEtat() {
@@ -65,10 +65,20 @@
       });
       root.querySelectorAll("[data-roue-groupe]").forEach(groupe => {
         const nombre = [...groupe.querySelectorAll("[data-roue-ligne]")].filter(element => !element.classList.contains("is-hidden")).length;
-        groupe.classList.toggle("is-hidden", nombre === 0);
+        const visible = planetes.has(groupe.dataset.source)
+          && (!selection || groupe.dataset.source === selection.code)
+          && (aspectChoisi === null || nombre > 0);
+        groupe.classList.toggle("is-hidden", !visible);
         const compteur = groupe.querySelector("[data-roue-groupe-nombre]");
         if (compteur) compteur.textContent = String(nombre);
-        if (ouvrirGroupes && nombre > 0) groupe.open = true;
+        const aucunAspect = groupe.querySelector("[data-roue-groupe-aucun]");
+        if (aucunAspect) {
+          aucunAspect.hidden = nombre !== 0;
+          aucunAspect.textContent = groupe.querySelector("[data-roue-ligne]")
+            ? "Les aspects de cette planète sont masqués par tes filtres de types d’aspects. Son passage en maison reste consultable ci-dessus."
+            : "Aucun aspect aux planètes ou angles natals n’est retenu aux orbes de cette carte. Le passage en maison reste consultable ci-dessus.";
+        }
+        if (ouvrirGroupes && visible) groupe.open = true;
       });
       root.querySelectorAll("[data-roue-rubrique]").forEach(rubrique => {
         const groupes = [...rubrique.querySelectorAll("[data-roue-groupe]")];
@@ -83,9 +93,7 @@
       let bilan = "";
       if (selection) {
         titre = transits
-          ? (selection.couche === "transit"
-            ? `Transits de ${selection.nom} sur ton thème natal`
-            : `Transits reçus par ${selection.nom} dans ton thème natal`)
+          ? `${selection.nom} en transit : passage en maison et aspects à ton thème natal`
           : `Aspects de ${selection.nom} dans ton thème natal`;
         bilan = totalSelection === 0
           ? "Aucun aspect retenu aux orbes de cette carte."
@@ -97,29 +105,31 @@
         titre = libelleAspect;
         if (aide) aide.textContent = libelleAspect;
       } else if (aide) aide.textContent = transits
-        ? "Sélectionne une planète pour retrouver ses aspects. N indique le natal ; T indique le transit."
+        ? "Sélectionne une planète : tu verras la maison qu’elle traverse et ses aspects à ton thème natal."
         : "Sélectionne une planète pour retrouver ses aspects natals.";
       if (contexte) {
         contexte.hidden = !actif;
         contexte.textContent = `${titre}${titre ? ". " : ""}${bilan}`;
       }
       if (aucun) {
-        aucun.hidden = visibles !== 0;
+        aucun.hidden = visibles !== 0 || [...root.querySelectorAll("[data-roue-groupe]")].some(groupe => !groupe.classList.contains("is-hidden"));
         aucun.textContent = selection
           ? `${titre}. ${bilan}`
           : "Aucun aspect ne correspond aux filtres sélectionnés. Tu peux choisir d’autres planètes ou types d’aspects.";
       }
       if (effacer) effacer.hidden = !actif;
-      if (basculer) {
-        basculer.hidden = !transits || !selection;
-        basculer.textContent = selection
-          ? (selection.couche === "natal" ? `Voir ${selection.nom} en transit` : `Voir ${selection.nom} dans mon thème natal`)
-          : "";
-      }
+      choixTransits.forEach(bouton => {
+        const code = bouton.dataset.roueChoisirTransit;
+        const nombre = aspects.filter(element => element.dataset.source === code && genres.has(element.dataset.genre)).length;
+        bouton.querySelector("[data-roue-choix-nombre]").textContent = String(nombre);
+        bouton.setAttribute("aria-pressed", String(Boolean(selection && selection.code === code)));
+      });
+      const tous = root.querySelector("[data-roue-tous-transits]");
+      if (tous) tous.setAttribute("aria-pressed", String(!actif));
       if (lireSelection) {
-        lireSelection.hidden = visibles === 0;
+        lireSelection.hidden = false;
         lireSelection.textContent = selection
-          ? (selection.couche === "natal" ? `Lire les transits reçus par ${selection.nom} ↓` : `Lire les transits de ${selection.nom} ↓`)
+          ? `Lire ${selection.nom} en transit ↓`
           : "Lire les interprétations ↓";
       }
     }
@@ -130,8 +140,15 @@
     }
 
     function choisirPoint(point) {
+      if (transits) {
+        point = points.find(element => element.dataset.code === point.dataset.code && element.dataset.couche === "transit");
+        if (!point) return;
+        const filtre = [...root.querySelectorAll("[data-roue-planete]")].find(input => input.value === point.dataset.code);
+        if (filtre) filtre.checked = true;
+      }
       if (selection && selection.code === point.dataset.code && selection.couche === point.dataset.couche) {
-        nettoyerSelection();
+        // En transit, un second clic ne doit pas faire revenir une autre planète.
+        if (!transits) nettoyerSelection();
         return;
       }
       selection = { code: point.dataset.code, couche: point.dataset.couche,
@@ -203,16 +220,12 @@
       if (event.target.matches("[data-roue-degres-choix]")) root.querySelectorAll("[data-roue-degre]").forEach(element => element.classList.toggle("is-hidden", !event.target.checked));
     });
     effacer?.addEventListener("click", nettoyerSelection);
-    basculer?.addEventListener("click", () => {
-      if (!selection || !transits) return;
-      const couche = selection.couche === "natal" ? "transit" : "natal";
-      const point = points.find(element => element.dataset.code === selection.code && element.dataset.couche === couche);
-      if (!point) return;
-      if (couche === "transit") {
-        const filtre = [...root.querySelectorAll("[data-roue-planete]")].find(input => input.value === selection.code);
-        if (filtre) filtre.checked = true;
-      }
-      choisirPoint(point);
+    choixTransits.forEach(bouton => bouton.addEventListener("click", () => {
+      const point = points.find(element => element.dataset.code === bouton.dataset.roueChoisirTransit && element.dataset.couche === "transit");
+      if (point) choisirPoint(point);
+    }));
+    root.querySelector("[data-roue-tous-transits]")?.addEventListener("click", () => {
+      nettoyerSelection();
     });
     zoom?.addEventListener("click", () => {
       const agrandie = root.classList.toggle("is-expanded");
@@ -220,6 +233,8 @@
       zoom.textContent = agrandie ? "Réduire la carte" : "Agrandir la carte";
     });
     controles.hidden = false;
+    const navigationTransits = root.querySelector("[data-roue-choix-transits]");
+    if (navigationTransits) navigationTransits.hidden = false;
     if (zoom) zoom.hidden = false;
     root.querySelectorAll("[data-roue-voir-aspect]").forEach(bouton => { bouton.hidden = false; });
     appliquerFiltres();
