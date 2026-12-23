@@ -103,3 +103,57 @@ def rattraper(email, mail_id):
     db.session.commit()
     statut = traiter_evenement(mail.id, autorisation_rattrapage=True)
     return {"statut": statut, "id": mail.id, "rendez_vous_ajoutes": nouveaux}
+
+
+def relancer_budget(email, mail_id):
+    """Accord explicite : mail bloqué pour taille, sans aucun appel déjà engagé.
+
+    L'appelant doit détenir le verrou PostgreSQL des workers. Aucun calendrier,
+    droit, horaire ou profil n'est modifié et le créneau normal reste obligatoire.
+    """
+    from utils.automatisation_mails_evenements import (
+        automatique_actif, _tracer, _transition, traiter_evenement, verifier_destinataire,
+    )
+    if not automatique_actif():
+        raise ValueError("Automatisation désactivée. Aucun changement ni appel engagé.")
+    compte = UtilisateurEspace.query.filter_by(email=email.strip().lower()).one()
+    mail = db.session.execute(select(MailEvenementAbonne).where(
+        MailEvenementAbonne.id == mail_id,
+        MailEvenementAbonne.utilisateur_id == compte.id,
+    ).with_for_update()).scalar_one_or_none()
+    if mail is None or not mail.cle_evenement.startswith("beta-dec2026:"):
+        raise ValueError("Le mail ne correspond pas au compte et au parcours ciblés.")
+    if mail.statut == "envoye" or mail.date_envoi or mail.reference_transport:
+        return {"statut": "deja_envoye", "id": mail.id}
+    erreur = mail.erreur or ""
+    if (mail.statut != "generation_echouee" or not sans_tentative(mail)
+            or any((mail.parametres_json, mail.dossier_json, mail.usage_json))
+            or not erreur.startswith("Appel IA bloqué avant envoi : prompt de ")
+            or "Aucun appel effectué." not in erreur):
+        raise ValueError("Ce mail n'est pas un blocage de budget avant appel. Résultat conservé ; aucune relance.")
+    maintenant = datetime.now(timezone.utc)
+    if not utc(mail.date_prevue) <= maintenant < utc(mail.expire_le):
+        raise ValueError("Le créneau normal du mail n'est pas ouvert. Aucun changement ni appel engagé.")
+    verifier_destinataire(mail, maintenant)
+    doublon = MailEvenementAbonne.query.filter(
+        MailEvenementAbonne.utilisateur_id == compte.id,
+        MailEvenementAbonne.nature == mail.nature,
+        MailEvenementAbonne.id != mail.id,
+        MailEvenementAbonne.instant_evenement >= mail.instant_evenement - timedelta(seconds=120),
+        MailEvenementAbonne.instant_evenement <= mail.instant_evenement + timedelta(seconds=120),
+        ((MailEvenementAbonne.date_envoi.isnot(None)) |
+         (MailEvenementAbonne.reference_transport.isnot(None)) |
+         (MailEvenementAbonne.statut.in_(("generation_en_cours", "pret", "envoi_en_cours", "envoi_incertain")))),
+    ).first()
+    if doublon:
+        raise ValueError("Cet événement possède déjà une tentative engagée ou un envoi. Aucun doublon lancé.")
+    _tracer(mail, "autorisation_relance_budget.json", {
+        "demande": "Cécile : déployer le budget journal et relancer le mail bloqué avant appel",
+        "date": maintenant, "mail_id": mail.id, "ancien_statut": mail.statut,
+        "ancienne_erreur": erreur, "date_prevue_conservee": mail.date_prevue,
+        "expiration_conservee": mail.expire_le,
+    })
+    if not _transition(mail.id, ("generation_echouee",), "planifie", erreur=None):
+        raise ValueError("L'état du mail a changé. Aucun nouvel appel engagé par cette commande.")
+    statut = traiter_evenement(mail.id)
+    return {"statut": statut, "id": mail.id, "rendez_vous_ajoutes": 0}

@@ -301,11 +301,14 @@ def preparer_dossier_evenement(mail, profil, maintenant):
     return dossier, choix, source
 
 
-def construire_prompt_evenement(prenom, mail, dossier):
+def preparer_prompt_evenement(prenom, mail, dossier):
+    """Prépare un prompt borné et le dossier exact correspondant, sans appel IA."""
     if mail.cle_evenement.startswith("boussole-v1:"):
         from utils.mails_boussole import construire_prompt
-        return construire_prompt(prenom, mail, dossier)
+        return {"prompt": construire_prompt(prenom, mail, dossier), "dossier": dossier,
+                "controle_journal": {"mode": "sans_journal_boussole", "appels_ia_supplementaires": 0}}
     from utils.dossier_mail_essentiel import sans_point_illumination
+    from utils.budget_journal_mails import adapter_journal_au_budget
     dossier = sans_point_illumination(dossier)
     titres = TITRES_RL if mail.nature == "rl" else TITRES_LUNAISON
     objet = objet_mail_evenement(mail, dossier)
@@ -319,7 +322,7 @@ def construire_prompt_evenement(prenom, mail, dossier):
     if dossier.get("rattrapage_autorise"):
         special += (" Ce message est envoyé en rattrapage le " + dossier["rattrapage_autorise"] +
                     ". La lunaison est déjà passée : ne l'annonce pas pour demain et n'invente pas de vécu depuis cette date.")
-    return f"""Rédige le mail astrologique de {prenom}. Tutoie, en français vivant, simple, précis, avec l’humour sec et mordant de Cécile quand il sert le propos.
+    consignes = f"""Rédige le mail astrologique de {prenom}. Tutoie, en français vivant, simple, précis, avec l’humour sec et mordant de Cécile quand il sert le propos.
 {special}
 Le Point d’Illumination est réservé exclusivement au rapport karmique. Ne le mentionne ni ne l’interprète dans ce mail, même s’il apparaît dans un texte source ou un ancien mail.
 Construis une analyse : aspirations, contradictions, besoins, réactions possibles et ressources. Relie les facteurs entre eux ; ne déroule pas un catalogue de positions ou d’aspects. Donne le sens humain d’abord, puis des références astrologiques courtes en italique.
@@ -339,4 +342,12 @@ Termine par la signature exacte : {SIGNATURE_MAIL}, puis <FIN_MAIL> seul sur sa 
 Aucun trait ni ligne de séparation : pas de tirets ou de traits de soulignement répétés, ni d’astérisques décoratifs, ni de balise hr. Pour l’italique, utilise une seule étoile de chaque côté du texte ; n’utilise pas de doubles traits de soulignement.
 Aucun lien externe : seuls les liens lesfousdastro.fr sont permis. Aucune limite de mots n’est imposée.
 DONNÉES FOURNIES
-""" + json.dumps(dossier, ensure_ascii=False, separators=(",", ":"), default=str)
+"""
+    dossier, controle = adapter_journal_au_budget(dossier, consignes)
+    return {"prompt": consignes + json.dumps(dossier, ensure_ascii=False, separators=(",", ":"), default=str),
+            "dossier": dossier, "controle_journal": controle}
+
+
+def construire_prompt_evenement(prenom, mail, dossier):
+    """Interface conservée pour les contrôles d'actualité des aperçus."""
+    return preparer_prompt_evenement(prenom, mail, dossier)["prompt"]

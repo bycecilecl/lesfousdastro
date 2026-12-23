@@ -13,11 +13,14 @@ def main():
     actions = p.add_mutually_exclusive_group()
     actions.add_argument("--resynchroniser", action="store_true", help="Répare les dates futures sans IA ni envoi.")
     actions.add_argument("--rattraper", action="store_true", help="Répare le calendrier et traite une fois le mail ciblé.")
+    actions.add_argument("--relancer-budget", action="store_true", help="Relance un mail bloqué pour taille avant tout appel IA, dans son créneau normal.")
     p.add_argument("--mail")
     p.add_argument("--autoriser-envoi", action="store_true")
     o = p.parse_args()
     if o.rattraper and (not o.mail or not o.autoriser_envoi):
         p.error("Le rattrapage exige --mail et --autoriser-envoi, sur demande explicite de Cécile.")
+    if o.relancer_budget and (not o.mail or not o.autoriser_envoi):
+        p.error("La relance de budget exige --mail et --autoriser-envoi, sur demande explicite de Cécile.")
     from utils.application_mails_evenements import creer_application
     from extensions import db
     from sqlalchemy import text
@@ -26,7 +29,7 @@ def main():
     with app.app_context():
         moteur = db.session.get_bind(mapper=MailEvenementAbonne)
         try:
-            if not (o.resynchroniser or o.rattraper):
+            if not (o.resynchroniser or o.rattraper or o.relancer_budget):
                 compte = UtilisateurEspace.query.filter_by(email=o.email.strip().lower()).one()
                 mails = MailEvenementAbonne.query.filter_by(utilisateur_id=compte.id).order_by(MailEvenementAbonne.date_prevue).all()
                 print(json.dumps([{"id":m.id,"nature":m.nature,"statut":m.statut,"date_prevue":m.date_prevue,"date_envoi":m.date_envoi,"erreur":m.erreur} for m in mails],default=str,ensure_ascii=False))
@@ -39,8 +42,10 @@ def main():
                     raise ValueError("Un worker traite déjà les mails. Aucun changement ni appel engagé.")
                 verrou.commit()
                 try:
-                    from utils.maintenance_mails_evenements import resynchroniser, rattraper
-                    if o.rattraper:
+                    from utils.maintenance_mails_evenements import resynchroniser, rattraper, relancer_budget
+                    if o.relancer_budget:
+                        resultat = relancer_budget(o.email, o.mail)
+                    elif o.rattraper:
                         resultat = rattraper(o.email, o.mail)
                     else:
                         compte, inscription, avant, nouveaux = resynchroniser(o.email)

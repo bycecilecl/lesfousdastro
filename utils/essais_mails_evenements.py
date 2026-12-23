@@ -8,7 +8,7 @@ from uuid import uuid4
 from extensions import db
 from models.espace_personnel import AnalyseLunaison, MailEvenementAbonne, ProfilAstral
 from utils.mails_evenements import (
-    construire_prompt_evenement, horaire_envoi, preparer_dossier_evenement,
+    construire_prompt_evenement, horaire_envoi, preparer_dossier_evenement, preparer_prompt_evenement,
     signature_profil, source_editoriale, utc,
 )
 
@@ -95,7 +95,9 @@ def preparer(utilisateur, nature="pleine_lune"):
         expire_le=expiration, signature_profil=signature_profil(profil), statut="essai_prepare")
     print("[ESSAI MAIL] 2. Calcul des données et lecture des notes connues au moment de la préparation.", flush=True)
     dossier, choix, source = preparer_dossier_evenement(mail, profil, maintenant)
-    prompt = construire_prompt_evenement(profil.prenom, mail, dossier)
+    preparation_prompt = preparer_prompt_evenement(profil.prenom, mail, dossier)
+    prompt, dossier = preparation_prompt["prompt"], preparation_prompt["dossier"]
+    controle_entree = dict(budget(prompt), journal=preparation_prompt["controle_journal"])
     mail.dossier_json = json.dumps(dossier, ensure_ascii=False, default=str)
     mail.choix_journal_json = json.dumps(choix)
     mail.source_lunaison_json = json.dumps(source, ensure_ascii=False)
@@ -104,7 +106,7 @@ def preparer(utilisateur, nature="pleine_lune"):
     db.session.add(mail)
     db.session.commit()
     for nom, valeur in (("dossier.json", dossier), ("prompt.txt", prompt),
-                        ("requete.json", json.loads(mail.parametres_json)), ("controle_entree.json", budget(prompt))):
+                        ("requete.json", json.loads(mail.parametres_json)), ("controle_entree.json", controle_entree)):
         try:
             _trace(mail, nom, valeur)
         except OSError:

@@ -144,7 +144,7 @@ def traiter_evenement(mail_id, *, autorisation_rattrapage=False):
     """Une tentative IA et une tentative de remise au transport, jamais relancées automatiquement."""
     from extensions import db
     from models.espace_personnel import MailEvenementAbonne
-    from utils.mails_evenements import construire_prompt_evenement, preparer_dossier_evenement, source_editoriale
+    from utils.mails_evenements import preparer_prompt_evenement, preparer_dossier_evenement, source_editoriale
     from utils.transport_mails_evenements import verifier_transport, envoyer_evenement
     from utils.journal_mails import ajouter_lien_journal, lien_journal_mail
     from utils.dossier_mail_essentiel import verifier_budget_prompt
@@ -174,8 +174,10 @@ def traiter_evenement(mail_id, *, autorisation_rattrapage=False):
             dossier, choix, source = preparer_dossier_evenement(mail, profil, maintenant)
             if autorisation_rattrapage:
                 dossier["rattrapage_autorise"] = maintenant.astimezone(ZoneInfo("Europe/Paris")).isoformat()
-            prompt = construire_prompt_evenement(profil.prenom, mail, dossier)
+            preparation_prompt = preparer_prompt_evenement(profil.prenom, mail, dossier)
+            prompt, dossier = preparation_prompt["prompt"], preparation_prompt["dossier"]
             controle_entree = verifier_budget_prompt(prompt)
+            controle_entree["journal"] = preparation_prompt["controle_journal"]
             # Lecture de configuration, sans exposer la clé ni appeler le fournisseur.
             from utils.claude_espace import MODEL, preparer_parametres_claude
             parametres = preparer_parametres_claude({"model": os.getenv("ANTHROPIC_MODEL_MAIL_EVENEMENT") or MODEL,
