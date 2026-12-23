@@ -25,7 +25,7 @@ def nature_observation(entree):
     return REPONSES.get(code) if isinstance(code, str) else None
 
 
-def choix_reponses(mail_source=None, cycle_source=None, entree=None):
+def choix_reponses(mail_source=None, cycle_source=None, entree=None, lunaison_source=None):
     """Les sources sont celles déjà contrôlées par les routes privées du compte."""
     codes = []
     source = mail_source if isinstance(mail_source, dict) and isinstance(mail_source.get("nature"), str) else _photo(entree).get("mail_journal")
@@ -36,15 +36,20 @@ def choix_reponses(mail_source=None, cycle_source=None, entree=None):
             codes.append(code)
     if cycle_source is not None or (entree is not None and entree.cycle_lunaire_id is not None):
         codes.append("reponse_rl")
+    lunaison = lunaison_source if isinstance(lunaison_source, dict) else _photo(entree).get("lunaison_journal")
+    if isinstance(lunaison, dict) and isinstance(lunaison.get("nature"), str):
+        code = PAR_NATURE_MAIL.get(lunaison["nature"]) if lunaison["nature"] in {"nouvelle_lune", "pleine_lune"} else None
+        if code:
+            codes.append(code)
     conservee = nature_observation(entree)
     if conservee:
         codes.append(conservee["code"])
     return [REPONSES[code] for code in dict.fromkeys(codes)]
 
 
-def valider_type(type_entree, *, mail_source=None, cycle_source=None, entree=None):
+def valider_type(type_entree, *, mail_source=None, cycle_source=None, entree=None, lunaison_source=None):
     autorises = {"journee", "periode"} | {
-        c["code"] for c in choix_reponses(mail_source, cycle_source, entree)}
+        c["code"] for c in choix_reponses(mail_source, cycle_source, entree, lunaison_source)}
     if type_entree not in autorises:
         raise ValueError("Choisis une journée, une période ou la lecture liée à cette note.")
 

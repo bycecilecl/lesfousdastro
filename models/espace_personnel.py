@@ -1049,6 +1049,44 @@ class SignalementCommunaute(db.Model):
     traite_par = Column(Integer, nullable=True)
 
 
+class HoroscopeLunaison(db.Model):
+    """Douze lectures par signe, publiées séparément des mails payants."""
+    __tablename__ = "horoscopes_lunaisons"
+    __table_args__ = (
+        UniqueConstraint("nature", "date_utc", name="uq_horoscope_lunaison"),
+        CheckConstraint("nature IN ('nouvelle_lune', 'pleine_lune')", name="ck_horoscope_lunaison_nature"),
+    )
+    id = Column(Integer, primary_key=True)
+    nature = Column(String(20), nullable=False)
+    date_utc = Column(String(10), nullable=False)
+    textes = Column(Text, nullable=False, default="{}")
+    textes_publies = Column(Text)
+    publie_le = Column(DateTime(timezone=True))
+    revision = Column(Integer, nullable=False, default=0, server_default="0")
+    auteur_id = Column(Integer, nullable=False)
+    date_modification = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class ReponseHoroscopeLunaison(db.Model):
+    """Discussion d’une lunaison, visible aux membres connectés, gratuits compris."""
+    __tablename__ = "reponses_horoscopes_lunaisons"
+    __table_args__ = (
+        UniqueConstraint("utilisateur_id", "nonce", name="uq_reponse_horoscope_envoi"),
+        CheckConstraint("length(texte) BETWEEN 1 AND 2000", name="ck_reponse_horoscope_longueur"),
+        Index("ix_reponse_horoscope_fil", "horoscope_id", "id"),
+    )
+    id = Column(Integer, primary_key=True)
+    horoscope_id = Column(Integer, nullable=False)
+    utilisateur_id = Column(Integer, nullable=False)
+    texte = Column(Text, nullable=False)
+    nonce = Column(String(32), nullable=False)
+    retire = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    date_creation = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+    date_retrait = Column(DateTime(timezone=True))
+    retire_par = Column(Integer)
+
+
+
 class CarteLunaison(db.Model):
     """Image collective immuable ; les anciennes publications restent lisibles."""
 

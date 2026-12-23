@@ -3,6 +3,7 @@
 {% block content %}
 <a href="{{ url_for('admin_lunaisons.index', mois=fiche.date_locale.strftime('%Y-%m')) }}">← Les lunaisons de ce mois</a>
 <h1>{{ fiche.libelle }} du {{ fiche.date_locale.strftime('%d/%m/%Y') }}</h1>
+{% if outils_mails_admin %}<p><a href="{{ url_for('lunaisons.editer_horoscope', nature=fiche.type, date_utc=fiche.date_utc) }}">Rédiger aussi l’horoscope gratuit par signe →</a></p>{% endif %}
 <p class="muted">{{ fiche.date_locale.strftime('%H h %M') }}, heure de Paris. Cette fiche correspond à cette lunaison précise pour tous les abonnés.</p>
 {% if analyse and analyse.validee_le %}
     <p><span class="status validated">Version {{ analyse.revision_validee }} validée pour les mails</span></p>

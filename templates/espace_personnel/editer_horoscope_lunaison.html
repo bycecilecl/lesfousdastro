@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}Admin · Horoscope par signe | Les Fous d’Astro{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='lunaisons-espace.css', v='20261221-horoscopes-signes') }}">
+{% include 'espace_personnel/_navigation.html' %}
+<main class="lunaisons-shell"><article class="lunaison-lecture">
+  <a class="lunaison-retour" href="{{ url_for('lunaisons.index', _anchor='horoscopes-signes') }}">← Les lunaisons</a>
+  <p class="lunaison-kicker">Édition · Admin</p>
+  <h1>{{ libelle }} du {{ date_locale.strftime('%d.%m.%Y') }}</h1>
+  <p>Une lecture pour chacun des douze signes, accessible aux membres connectés, comptes gratuits compris. Les commentaires sont ouverts sous cette lunaison, sans avoir à compléter un profil de naissance.</p>
+  {% with messages = get_flashed_messages(with_categories=true) %}{% for categorie, message in messages %}<p role="status">{{ message }}</p>{% endfor %}{% endwith %}
+  {% if erreur %}<p class="horoscope-erreur" role="alert">{{ erreur }}</p>{% endif %}
+  {% if not stockage %}<p class="horoscope-erreur">Le stockage des horoscopes doit être initialisé avant l’enregistrement.</p>{% endif %}
+  {% if horoscope and horoscope.publie_le %}<p>Une version est publiée. Enregistrer un brouillon ne la modifie pas. <a href="{{ url_for('lunaisons.horoscope', nature=nature, date_utc=date_utc) }}">Voir la version publiée →</a></p>{% else %}<p>Cet horoscope n’est pas encore publié.</p>{% endif %}
+  <form method="post" class="horoscope-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_espace() }}"><input type="hidden" name="revision" value="{{ revision }}">
+    {% for signe in signes %}
+      <details class="horoscope-signe-edition" {% if textes[signe.cle] or loop.first %}open{% endif %}>
+        <summary>{{ signe.nom }} <span>{{ 'Texte renseigné' if textes[signe.cle]|trim else 'À rédiger' }}</span></summary>
+        <label for="horoscope-{{ signe.cle }}">Ta lecture pour {{ signe.nom }}</label>
+        <textarea id="horoscope-{{ signe.cle }}" name="{{ signe.cle }}" maxlength="5000" rows="8">{{ textes[signe.cle] }}</textarea>
+      </details>
+    {% endfor %}
+    <div class="horoscope-actions">
+      <button class="lunaison-bouton" name="action" value="brouillon" {% if not stockage %}disabled{% endif %}>Enregistrer le brouillon</button>
+      <button class="lunaison-bouton" name="action" value="publier" {% if not stockage %}disabled{% endif %}>Publier les douze lectures</button>
+      {% if horoscope and horoscope.publie_le %}<button name="action" value="retirer">Retirer la publication</button>{% endif %}
+    </div>
+    <p class="lunaison-precision">Les commentaires restent liés à cette lunaison. Retirer la publication les masque aussi et les conserve. Cette édition ne génère et n’envoie aucun mail.</p>
+  </form>
+</article></main>
+{% endblock %}

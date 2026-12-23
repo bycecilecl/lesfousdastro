@@ -393,6 +393,14 @@ def accueil():
     from utils.reponses_mot_accueil import contexte as contexte_reponses_mot
     discussion_mot = contexte_reponses_mot(mot_accueil, utilisateur) if mot_accueil else None
     immediat = reperes_accueil(utilisateur, profil_astral, droits_abonnement)
+    lunaisons_personnelles = None
+    if "lunaison" in cles_accueil:
+        from utils.lunaison_gratuite import reperes_pour_profil
+        try:
+            lunaisons_personnelles = reperes_pour_profil(profil_astral)
+        except Exception:
+            current_app.logger.exception("Repères gratuits de lunaison indisponibles à l’accueil")
+            lunaisons_personnelles = {"indisponible": True}
     from utils.generation_meteo_jour import contexte_meteo
     meteo_jour = (contexte_meteo(utilisateur, profil_astral)
                   if "meteo" in cles_accueil else {"visible": False})
@@ -467,6 +475,7 @@ def accueil():
                        if (bloc["cle"] != "mot_cecile" or mot_accueil or administratrice_connectee())
                        and (bloc["cle"] != "meteo" or meteo_jour.get("visible"))],
         immediat=immediat,
+        lunaisons_personnelles=lunaisons_personnelles,
         mot_accueil=mot_accueil, discussion_mot=discussion_mot,
         meteo_jour=meteo_jour,
         entrees=entrees,
@@ -982,6 +991,14 @@ def profil():
         session["espace_profil_csrf"] = csrf
     profil_astral = ProfilAstral.query.filter_by(utilisateur_id=utilisateur.id).first()
     nouveau_profil = profil_astral is None
+    destination_lunaison = None
+    if request.args.get("parcours") == "lunaison":
+        from utils.lunaison_gratuite import verifier_reference
+        try:
+            nature, jour = verifier_reference(request.args.get("nature"), request.args.get("date_utc"))
+        except (ValueError, TypeError):
+            abort(400, description="Reviens aux lunaisons pour compléter ton profil.")
+        destination_lunaison = url_for("lunaisons.personnelle", nature=nature, date_utc=jour)
     if request.method == "POST":
         if not hmac.compare_digest(request.form.get("profil_csrf", ""), csrf):
             return render_template(
@@ -1059,6 +1076,8 @@ def profil():
                 erreur="Le profil n’a pas pu être enregistré. Réessaie plus tard.",
             ), 503
         flash("Ton profil astral est enregistré.", "success")
+        if destination_lunaison:
+            return redirect(destination_lunaison)
         if request.args.get("parcours") == "abonnement":
             return redirect(url_for("abonnement_client.mon_abonnement"))
         if nouveau_profil:
@@ -1236,7 +1255,7 @@ def _rendre_journal(utilisateur, **contexte):
         "entree_ouverte": None, "mode_modification": False,
         "date_du_jour": datetime.now().date().isoformat(),
         "contact_source": None, "cycle_source": None, "enjeu_source": None,
-        "mail_source": None, "meteo_source": None,
+        "mail_source": None, "meteo_source": None, "lunaison_source": None,
         "interpretation_cycle": None, "domaines_contact": [],
         "entrees": EntreeJournal.query.filter_by(utilisateur_id=utilisateur.id)
             .order_by(EntreeJournal.date_observation.desc(), EntreeJournal.id.desc()).all(),
@@ -1254,6 +1273,8 @@ def _rendre_journal(utilisateur, **contexte):
         donnees["mail_source"] = reference_entree(donnees["entree_ouverte"])
         from utils.journal_meteo import reference_entree as reference_meteo_entree
         donnees["meteo_source"] = reference_meteo_entree(donnees["entree_ouverte"])
+        from utils.lunaison_gratuite import reference_entree as reference_lunaison_entree
+        donnees["lunaison_source"] = reference_lunaison_entree(donnees["entree_ouverte"])
     return render_template("espace_personnel/journal.html", **donnees)
 
 
@@ -1279,6 +1300,13 @@ def journal():
             if request.method == "GET": abort(400)
     from utils.journal_contact import contact_du_jour, DOMAINES
     source = request.form if request.method == "POST" else request.args
+    lunaison_source = None
+    if source.get("lunaison_source") and not entree_ouverte:
+        from utils.lunaison_gratuite import source_pour_journal
+        try:
+            lunaison_source = source_pour_journal(profil_astral, source["lunaison_source"])
+        except (ValueError, TypeError) as exc:
+            abort(400, description=str(exc))
     mail_source = None
     if source.get("mail_source") and not entree_ouverte:
         from utils.journal_mails import mail_envoye_du_membre, reference_mail
@@ -1361,7 +1389,7 @@ def journal():
         else:
             try:
                 est_periode, date_fin_periode = _dates_periode_journal(request.form, date_observation,
-                    mail_source=mail_source, cycle_source=cycle_source)
+                    mail_source=mail_source, cycle_source=cycle_source, lunaison_source=lunaison_source)
                 mecanismes_choisis = _mecanismes_choisis_journal(request.form, utilisateur.id)
                 if request.form.get("action") == "decoder" and not mecanismes_choisis:
                     raise ValueError("Coche au moins un mécanisme à décoder dans « Aller plus loin ».")
@@ -1372,7 +1400,7 @@ def journal():
                     date_du_jour=date_prefill, contact_source=contact_source,
                     domaines_contact=DOMAINES, cycle_source=cycle_source,
                     enjeu_source=enjeu_source,
-                    mail_source=mail_source, meteo_source=meteo_source,
+                    mail_source=mail_source, meteo_source=meteo_source, lunaison_source=lunaison_source,
                     interpretation_cycle=json.loads(cycle_source.interpretation)
                     if cycle_source and cycle_source.interpretation else None,
                 )
@@ -1403,6 +1431,11 @@ def journal():
             if meteo_source:
                 photo = json.loads(photo_transits) if photo_transits else {}
                 photo["meteo_journal"] = meteo_source
+                photo_transits = json.dumps(photo, ensure_ascii=False)
+
+            if lunaison_source:
+                photo = json.loads(photo_transits) if photo_transits else {}
+                photo["lunaison_journal"] = lunaison_source
                 photo_transits = json.dumps(photo, ensure_ascii=False)
 
             from utils.nature_observation_journal import conserver_nature
@@ -1450,7 +1483,7 @@ def journal():
         entree_ouverte=entree_ouverte, mode_modification=mode_modification,
         date_du_jour=date_prefill,
         contact_source=contact_source,
-        mail_source=mail_source, meteo_source=meteo_source,
+        mail_source=mail_source, meteo_source=meteo_source, lunaison_source=lunaison_source,
         domaines_contact=DOMAINES,
         cycle_source=cycle_source,
         enjeu_source=enjeu_source,
@@ -3379,11 +3412,12 @@ def lire_journal_mail_cycle(email_id, execution, nom):
                                mimetype="text/plain", as_attachment=False)
 
 
-def _dates_periode_journal(formulaire, date_debut, *, mail_source=None, cycle_source=None, entree=None):
+def _dates_periode_journal(formulaire, date_debut, *, mail_source=None, cycle_source=None, entree=None, lunaison_source=None):
     """Une période sans fin correspond explicitement à « toujours en cours »."""
     type_entree = formulaire.get("type_entree", "journee")
     from utils.nature_observation_journal import valider_type
-    valider_type(type_entree, mail_source=mail_source, cycle_source=cycle_source, entree=entree)
+    valider_type(type_entree, mail_source=mail_source, cycle_source=cycle_source, entree=entree,
+                 lunaison_source=lunaison_source)
     if type_entree != "periode":
         return False, None
     if formulaire.get("toujours_en_cours") == "oui":

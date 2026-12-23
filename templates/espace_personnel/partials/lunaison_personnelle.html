@@ -1,0 +1,23 @@
+{% set lecture = lunaison_personnelle %}
+<section class="lunaison-personnelle" aria-label="Cette lunaison dans ton thème">
+  {% if lecture.statut == 'pret' %}
+    <p class="lunaison-kicker">Cette lunaison dans ton ciel · inclus dans le compte gratuit</p>
+    <h2>La Lune en maison {{ lecture.maison }}</h2>
+    <p class="lunaison-domaine">{{ lecture.domaine }}</p>
+    <p>{{ lecture.texte }}</p>
+    <blockquote class="lunaison-question">{{ lecture.question }}</blockquote>
+    <a class="lunaison-bouton" href="{{ url_for('espace_personnel.journal', lunaison_source=lecture.nature ~ ':' ~ lecture.date_utc, _anchor='page-journal') }}">Répondre dans mon journal →</a>
+    <p class="lunaison-precision">La maison désigne ici un domaine de vie, à partir de tes données de naissance. Ce repère est une piste d’observation, sans annoncer ce qui va t’arriver.</p>
+  {% elif lecture.statut in ['a_completer', 'a_actualiser'] %}
+    <p class="lunaison-kicker">Ta lunaison dans ton thème · gratuit</p>
+    <h2>Quel domaine de ta vie concerne cette lunaison ?</h2>
+    <p>Enregistre ta date, ton heure précise et ta ville de naissance pour découvrir la maison concernée, une courte lecture et une question pour ton journal.</p>
+    {% if lecture.statut == 'a_actualiser' %}<p>Ton profil doit être complété ou réenregistré pour retrouver les maisons de ton thème.</p>{% endif %}
+    <a class="lunaison-bouton" href="{{ url_for('espace_personnel.profil', parcours='lunaison', nature=lecture.nature, date_utc=lecture.date_utc, _anchor='donnees-naissance') }}">{{ 'Compléter mon profil' if lecture.statut == 'a_completer' else 'Vérifier mon profil de naissance' }} →</a>
+    <p class="lunaison-precision">Si tu ne connais pas ton heure, n’en invente pas. Les horoscopes par signe, les lectures collectives et ton journal restent accessibles. Tes coordonnées de naissance restent privées.</p>
+  {% else %}
+    <h2>Ton repère personnel est momentanément indisponible</h2>
+    <p>Tu peux continuer à lire les horoscopes collectifs et à utiliser ton journal.</p>
+    <a href="{{ url_for('espace_personnel.journal') }}">Ouvrir mon journal →</a>
+  {% endif %}
+</section>

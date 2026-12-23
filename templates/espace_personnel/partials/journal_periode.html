@@ -1,4 +1,4 @@
-{% set reponses = choix_reponses_journal(mail_source|default(none), cycle_source|default(none), entree|default(none)) %}
+{% set reponses = choix_reponses_journal(mail_source|default(none), cycle_source|default(none), entree|default(none), lunaison_source|default(none)) %}
 {% set conservee = nature_observation_journal(entree) if entree is defined else none %}
 {% set type_defaut = ('periode' if entree.est_periode else (conservee.code if conservee else 'journee')) if entree is defined else (reponses[0].code if reponses else 'journee') %}
 {% set type_choisi = request.form.get('type_entree', type_defaut) if request.method == 'POST' else type_defaut %}

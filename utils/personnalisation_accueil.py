@@ -14,6 +14,7 @@ BLOCS = (
     ("mot_cecile", "Le mot de Cécile", "Son dernier mot et les réponses des membres.", True),
     ("meteo", "Ma météo du jour", "La lecture personnelle déjà prévue dans ta formule.", True),
     ("lune", "La Lune du moment", "La phase lunaire et le ciel collectif.", False),
+    ("lunaison", "Cette lunaison dans mon ciel", "Sa maison dans ton thème et une question pour ton journal, même avec le compte gratuit.", True),
     ("transit", "Mon repère personnel du jour", "Le contact du jour retenu sur ton thème natal.", False),
     ("note_rapide", "Écrire une note rapide", "Une phrase à garder dans ton journal.", True),
     ("rendez_vous", "Mon prochain rendez-vous", "Le prochain repère lunaire ou rendez-vous par mail.", False),

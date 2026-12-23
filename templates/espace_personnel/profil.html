@@ -64,9 +64,11 @@
   <a class="profil-retour" href="{{ url_for('espace_personnel.accueil') }}">← Retour à mon espace</a>
   <header class="profil-entete"><p class="profil-kicker">Mes repères personnels</p><h1 class="astral-titre astral-titre--clair">Mon <em class="astral-accent">profil astral</em></h1><p>Retrouve tes données de naissance, le lieu de tes cycles et les repères que tu choisis de partager.</p></header>
   {% if request.args.get('parcours') == 'abonnement' %}<section class="profil-carte"><p>Enregistre tes informations pour continuer ton inscription.</p><a class="profil-lien" href="{{ url_for('abonnement_client.mon_abonnement') }}">← Revenir à mon inscription</a></section>{% endif %}
-  <section class="profil-carte">
+  {% if request.args.get('parcours') == 'lunaison' %}<section class="profil-carte"><h2>Découvre ta lunaison dans ton thème</h2><p>Ta date, ton heure et ta ville de naissance permettent de situer la lunaison dans une maison de ton thème : un domaine de vie, une courte lecture et une question à reprendre dans ton journal. C’est inclus dans le compte gratuit.</p><p>Après l’enregistrement, tu retrouveras directement ta lecture. Tes coordonnées restent privées.</p></section>{% endif %}
+  <section class="profil-carte" id="donnees-naissance">
     <h2>Mes données de naissance</h2>
-    <p>Ces coordonnées servent à calculer ton thème natal.</p>
+    <p>Ces coordonnées servent à calculer ton thème natal et à situer les lunaisons dans tes maisons.</p>
+    <p class="profil-aide">Une heure de naissance précise est nécessaire pour les maisons. Si tu ne la connais pas, n’en invente pas : ton journal et les horoscopes par signe restent accessibles sans profil de naissance.</p>
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% for categorie, message in messages if categorie not in ['pseudo_success', 'pseudo_error'] %}<p class="profil-message {{ categorie }}" role="status">{{ message }}</p>{% endfor %}
     {% endwith %}
@@ -81,7 +83,7 @@
       <input id="longitude" name="longitude" type="hidden" value="{{ valeur_lon }}">
       <input id="fuseau_horaire" name="fuseau_horaire" type="hidden" value="{{ valeur_fuseau }}">
       <p class="profil-aide" id="lieu-statut" role="status" aria-live="polite">Choisis une ville dans la liste : ses coordonnées et son fuseau seront ajoutés automatiquement.</p>
-      <button class="profil-submit" type="submit">{{ 'Mettre à jour mon profil' if profil else 'Créer mon profil astral' }}</button>
+      <button class="profil-submit" type="submit">{{ 'Enregistrer et découvrir ma lunaison' if request.args.get('parcours') == 'lunaison' else ('Mettre à jour mon profil' if profil else 'Créer mon profil astral') }}</button>
     </form>
     <a class="profil-lien" href="{{ url_for('espace_personnel.ciel_natal', parcours=request.args.get('parcours')) if request.args.get('parcours') in ['abonnement', 'abonnement-beta'] else url_for('espace_personnel.ciel_natal') }}">Voir mon ciel natal et ma carte →</a>
   </section>

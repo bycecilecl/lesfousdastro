@@ -16,7 +16,7 @@ from sqlalchemy import String, cast, func, inspect, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from extensions import db
-from models.espace_personnel import AnalyseLunaison, LectureNouveaute
+from models.espace_personnel import AnalyseLunaison, HoroscopeLunaison, LectureNouveaute
 
 
 RUBRIQUES = {"lunaisons", "on_decortique"}
@@ -140,6 +140,16 @@ def compteurs(utilisateur):
             AnalyseLunaison.texte_valide != "", ~deja_vue)
         resultat["lunaisons"] = db.session.execute(requete,
             bind_arguments={"mapper": AnalyseLunaison}).scalar_one()
+    if schema.has_table(HoroscopeLunaison.__tablename__):
+        deja_vu = select(LectureNouveaute.source_id).where(
+            LectureNouveaute.utilisateur_id == utilisateur.id,
+            LectureNouveaute.rubrique == "lunaisons",
+            LectureNouveaute.source_id == "horoscope:" + cast(HoroscopeLunaison.id, String),
+        ).exists()
+        requete = select(func.count(HoroscopeLunaison.id)).where(
+            HoroscopeLunaison.publie_le.isnot(None), HoroscopeLunaison.textes_publies.isnot(None), ~deja_vu)
+        nombre = db.session.execute(requete, bind_arguments={"mapper": HoroscopeLunaison}).scalar_one()
+        resultat["lunaisons"] = (resultat["lunaisons"] or 0) + nombre
     from services.articles_abonnes import acces_articles_abonnes
     if not acces_articles_abonnes(utilisateur):
         resultat["on_decortique"] = 0

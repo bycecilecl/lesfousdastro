@@ -1,0 +1,10 @@
+{% if lunaison_source %}
+<aside class="cycle-context" aria-label="La question de ma lunaison">
+  <span class="cycle-context-label">À partir de ma lunaison</span>
+  <h3>{{ lunaison_source.libelle }} · {{ lunaison_source.date_libelle }} · maison {{ lunaison_source.maison }}</h3>
+  <p>{{ lunaison_source.domaine }}</p>
+  <p id="journal-question-lunaison"><strong>{{ lunaison_source.question }}</strong></p>
+  <p>Tu peux y répondre ou écrire librement. Cette note reste dans ton journal privé.</p>
+  <a href="{{ url_for('lunaisons.personnelle', nature=lunaison_source.nature, date_utc=lunaison_source.date_utc) }}">Revoir cette lunaison →</a>
+</aside>
+{% endif %}

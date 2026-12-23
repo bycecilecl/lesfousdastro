@@ -1,11 +1,28 @@
 {% extends 'base.html' %}
 {% block title %}Les lunaisons | Les Fous d’Astro{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static',filename='lunaisons-espace.css',v='20261123-cartes-centrees') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='lunaisons-espace.css',v='20261221-horoscopes-signes') }}">
 {% include 'espace_personnel/_navigation.html' %}
 <main class="lunaisons-shell">
-  <header class="lunaisons-entete"><h1 class="astral-titre astral-titre--clair">Les <em class="astral-accent">lunaisons</em></h1><p>Les cartes et les lectures collectives de Cécile pour les Nouvelles et Pleines Lunes.</p></header>
+  <header class="lunaisons-entete"><h1 class="astral-titre astral-titre--clair">Les <em class="astral-accent">lunaisons</em></h1><p>Les horoscopes par signe, les lectures de Cécile et tes observations au fil des Nouvelles et Pleines Lunes. C’est ouvert aux comptes gratuits.</p></header>
+  <section class="lunaison-carte" id="horoscopes-signes" aria-labelledby="horoscopes-signes-titre">
+    <p class="lunaison-kicker">Bélier → Poissons · Les douze signes</p><h2 id="horoscopes-signes-titre">Les horoscopes par signe</h2>
+    <p>Lis les douze lectures et échange avec les autres membres sous chaque lunaison. Aucun profil de naissance n’est nécessaire.</p>
+    {% for horoscope in horoscopes %}<p>{% if horoscope.nouvelle %}<span class="espace-nouveautes-point" role="img" aria-label="Nouvelle publication"></span>{% endif %}<a class="lunaison-bouton" href="{{ url_for('lunaisons.horoscope', nature=horoscope.nature, date_utc=horoscope.date_utc) }}">{{ 'Nouvelle Lune' if horoscope.nature == 'nouvelle_lune' else 'Pleine Lune' }} · {{ horoscope.date_locale.strftime('%d.%m.%Y') }} · Lire et commenter →</a>{% if outils_mails_admin %} <a href="{{ url_for('lunaisons.editer_horoscope', nature=horoscope.nature, date_utc=horoscope.date_utc) }}">Modifier</a>{% endif %}</p>{% else %}<p>Les premières lectures par signe seront disponibles ici dès leur publication par Cécile.</p>{% endfor %}
+    {% if horoscopes_page > 1 or horoscopes_suite %}<nav class="horoscope-actions" aria-label="Archives des horoscopes">{% if horoscopes_page > 1 %}<a href="{{ url_for('lunaisons.index', horoscopes_page=horoscopes_page-1, _anchor='horoscopes-signes') }}">Plus récents</a>{% endif %}{% if horoscopes_suite %}<a href="{{ url_for('lunaisons.index', horoscopes_page=horoscopes_page+1, _anchor='horoscopes-signes') }}">Plus anciens</a>{% endif %}</nav>{% endif %}
+    {% if outils_mails_admin and lunaisons_personnelles and not lunaisons_personnelles.indisponible %}
+      <details class="horoscope-edition-liens"><summary>Rédiger les horoscopes · Admin</summary>{% for lecture in [lunaisons_personnelles.actuelle, lunaisons_personnelles.prochaine] %}<p><a href="{{ url_for('lunaisons.editer_horoscope', nature=lecture.nature, date_utc=lecture.date_utc) }}">{{ lecture.libelle }} du {{ lecture.date_locale.strftime('%d.%m.%Y') }} →</a></p>{% endfor %}</details>
+    {% endif %}
+  </section>
+  {% if lunaisons_personnelles and not lunaisons_personnelles.indisponible %}
+    <section class="lunaison-carte lunaison-reperes">
+      <p class="lunaison-date">{{ lunaisons_personnelles.actuelle.libelle }} du {{ lunaisons_personnelles.actuelle.date_locale.strftime('%d.%m.%Y') }}</p>
+      {% with lunaison_personnelle=lunaisons_personnelles.actuelle %}{% include 'espace_personnel/partials/lunaison_personnelle.html' %}{% endwith %}
+      <p class="lunaison-repere">À venir : <a href="{{ url_for('lunaisons.personnelle', nature=lunaisons_personnelles.prochaine.nature, date_utc=lunaisons_personnelles.prochaine.date_utc) }}">{{ lunaisons_personnelles.prochaine.libelle }} du {{ lunaisons_personnelles.prochaine.date_locale.strftime('%d.%m.%Y') }} →</a></p>
+    </section>
+  {% endif %}
   {% with rubrique_acces='lunaisons' %}{% include 'espace_personnel/partials/acces_gratuit.html' %}{% endwith %}
+  <h2 class="lunaisons-section-titre">Les lectures collectives de Cécile</h2>
   <div class="lunaisons-grille">
     {% for lunaison in lunaisons %}
     <article class="lunaison-carte">

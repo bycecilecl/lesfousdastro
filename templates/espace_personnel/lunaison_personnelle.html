@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}{{ lunaison_personnelle.libelle }} dans mon thème | Les Fous d’Astro{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='lunaisons-espace.css', v='20261221-horoscopes-signes') }}">
+{% include 'espace_personnel/_navigation.html' %}
+<main class="lunaisons-shell"><article class="lunaison-lecture">
+  <a class="lunaison-retour" href="{{ url_for('lunaisons.index') }}">← Les lunaisons et leurs horoscopes</a>
+  <p class="lunaison-date">{{ lunaison_personnelle.libelle }} · {{ lunaison_personnelle.date_locale.strftime('%d.%m.%Y à %H h %M') }} (Paris)</p>
+  <h1>Cette lunaison dans ton thème</h1>
+  {% include 'espace_personnel/partials/lunaison_personnelle.html' %}
+  {% if analyse_collective %}<p class="lunaison-repere"><a href="{{ url_for('lunaisons.fiche', nature=lunaison_personnelle.nature, date_utc=lunaison_personnelle.date_utc) }}">Lire aussi la lecture collective de Cécile →</a></p>{% endif %}
+  <p class="lunaison-repere">Avec Boussole, retrouve aussi ta Révolution Lunaire interprétée avec ton thème natal et les articles privés. <a href="{{ url_for('abonnement_client.mon_abonnement') }}">Voir ma formule →</a></p>
+</article></main>
+{% endblock %}

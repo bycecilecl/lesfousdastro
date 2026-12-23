@@ -1,0 +1,18 @@
+<section class="home-panel" aria-labelledby="home-lunaison-title">
+  <p class="home-eyebrow">Les lunaisons · inclus dans le compte gratuit</p>
+  <h2 id="home-lunaison-title">Cette lunaison <em>dans ton ciel</em></h2>
+  {% if lunaisons_personnelles and not lunaisons_personnelles.indisponible %}
+    {% set lecture = lunaisons_personnelles.actuelle %}
+    <p class="home-muted">{{ lecture.libelle }} du {{ lecture.date_locale.strftime('%d.%m.%Y') }}</p>
+    {% if lecture.statut == 'pret' %}
+      <h3>La Lune en maison {{ lecture.maison }}</h3>
+      <p>{{ lecture.domaine }}</p>
+      <p class="home-muted">{{ lecture.question }}</p>
+      <a class="home-text-link" href="{{ url_for('lunaisons.personnelle', nature=lecture.nature, date_utc=lecture.date_utc) }}">Découvrir ma lecture et écrire dans mon journal →</a>
+    {% else %}
+      <p class="home-muted">Complète ton profil de naissance pour découvrir la maison concernée et une question pour ton journal.</p>
+      <a class="home-text-link" href="{{ url_for('espace_personnel.profil', parcours='lunaison', nature=lecture.nature, date_utc=lecture.date_utc, _anchor='donnees-naissance') }}">Compléter mon profil pour découvrir ma lunaison →</a>
+    {% endif %}
+  {% else %}<p class="home-muted">Ton repère personnel est momentanément indisponible.</p>{% endif %}
+  <p><a class="home-text-link" href="{{ url_for('lunaisons.index', _anchor='horoscopes-signes') }}">Lire les horoscopes par signe et échanger →</a></p>
+</section>
