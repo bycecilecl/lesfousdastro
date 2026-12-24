@@ -15,6 +15,6 @@ DESCRIPTIONS_CADEAUX = {
 
 
 def presentation_cadeau(cle, produit):
-    libelle = "Offre Duo Amoureux" if cle == "profil_amoureux_duo" else produit["label"]
+    libelle = "Profil Amoureux Duo" if cle == "profil_amoureux_duo" else produit["label"]
     libelle = " ".join(libelle.replace("—", " ").replace("–", " ").split())
     return {"label": libelle, "description": DESCRIPTIONS_CADEAUX[cle]}

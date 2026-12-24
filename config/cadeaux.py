@@ -7,11 +7,11 @@ from config.products import PRODUCTS, get_product
 
 CONTENUS_CADEAUX = {
     "voie_pro": ("voie_pro",),
-    "profil_amoureux_duo": ("duo_amoureux_1", "duo_amoureux_2"),
     "flash_astral": ("flash_astral",),
     "point_astral_famille": ("point_astral_famille",),
     "forces_defis": ("forces_defis",),
     "profil_amoureux": ("profil_amoureux",),
+    "profil_amoureux_duo": ("duo_amoureux_1", "duo_amoureux_2"),
     "analyse_karmique": ("analyse_karmique",),
     "pack_essence": ("flash_astral", "forces_defis", "profil_amoureux"),
     "pack_origines": ("point_astral_famille", "analyse_karmique"),
