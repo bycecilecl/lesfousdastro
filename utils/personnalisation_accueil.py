@@ -14,8 +14,9 @@ BLOCS = (
     ("mot_cecile", "Le mot de Cécile", "Son dernier mot et les réponses des membres.", True),
     ("meteo", "Ma météo du jour", "La lecture personnelle déjà prévue dans ta formule.", True),
     ("lune", "La Lune du moment", "La phase lunaire et le ciel collectif.", False),
-    ("lunaison", "Cette lunaison dans mon ciel", "Sa maison dans ton thème et une question pour ton journal, même avec le compte gratuit.", True),
     ("transit", "Mon repère personnel du jour", "Le contact du jour retenu sur ton thème natal.", False),
+    # Garder le duo Lune / repère personnel avant ce nouveau bloc pleine largeur.
+    ("lunaison", "Cette lunaison dans mon ciel", "Sa maison dans ton thème et une question pour ton journal, même avec le compte gratuit.", True),
     ("note_rapide", "Écrire une note rapide", "Une phrase à garder dans ton journal.", True),
     ("rendez_vous", "Mon prochain rendez-vous", "Le prochain repère lunaire ou rendez-vous par mail.", False),
     ("bilan", "Mon bilan du journal", "Le suivi de la période et tes bilans disponibles.", False),
@@ -44,7 +45,7 @@ class ConflitAccueil(ValueError):
 
 
 def normaliser(configuration=None):
-    """Ignore une ancienne clé et ajoute les nouveaux blocs en fin de liste."""
+    """Conserve l'ordre choisi ; insère la nouvelle lunaison après le duo compact."""
     configuration = configuration if isinstance(configuration, dict) else {}
     ordre = configuration.get("ordre", [])
     masques = configuration.get("masques", [])
@@ -52,7 +53,13 @@ def normaliser(configuration=None):
     masques = masques if isinstance(masques, list) else []
     connus = [cle for cle in ordre if isinstance(cle, str) and cle in CATALOGUE]
     connus = list(dict.fromkeys(connus))
-    return {"ordre": connus + [cle for cle in CLES if cle not in connus],
+    ordre_complet = connus + [cle for cle in CLES if cle not in connus]
+    # Les anciens réglages n'ont pas encore cette clé : éviter son ajout tout en bas.
+    # Une position de lunaison déjà choisie explicitement reste personnalisable.
+    if "lunaison" not in connus:
+        ordre_complet.remove("lunaison")
+        ordre_complet.insert(ordre_complet.index("transit") + 1, "lunaison")
+    return {"ordre": ordre_complet,
             "masques": [cle for cle in CLES if cle in masques]}
 
 
