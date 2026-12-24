@@ -24,7 +24,7 @@ pris en compte à la consultation suivante.
 ## Où regarder
 
 1. Ouvrir `http://127.0.0.1:5050/mon-espace/lunaisons` avec ton compte admin.
-2. Sous « Horoscopes par signe », ouvrir « Rédiger les horoscopes · Admin ».
+2. Ouvrir « Rédiger les horoscopes · Admin ». Cet outil reste accessible à l’admin avant la première publication.
    Les liens proposent la lunaison en cours et la prochaine.
 3. Renseigner les douze textes ; enregistrer un brouillon ou publier. Un texte
    vide dans l’un des douze signes empêche la publication. Le brouillon ne
@@ -88,6 +88,8 @@ Le lanceur SQLite ci-dessus ne doit pas être exécuté contre PostgreSQL.
 
 Les droits payants, les envois automatiques, les moteurs de rapports et la météo
 quotidienne ne sont pas modifiés par cette évolution.
+
+Les liens et annonces d’horoscopes (accueil, lunaisons, profil et offres) restent masqués tant qu’aucun horoscope n’est effectivement publié. Les brouillons ne comptent pas. Ils réapparaissent automatiquement à la première publication et disparaissent si toutes les publications sont retirées. Les outils de rédaction restent accessibles uniquement à l’admin, y compris avant cette première publication.
 
 La mise en ligne ne publie aucun horoscope : Cécile renseigne et publie les
 douze lectures dans l’éditeur. Les lectures par maison sont disponibles depuis

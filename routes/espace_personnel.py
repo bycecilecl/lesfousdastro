@@ -3040,6 +3040,7 @@ def exiger_connexion_espace():
 @espace_personnel_bp.app_context_processor
 def contexte_auth_espace():
     from utils.nature_observation_journal import choix_reponses, nature_observation
+    from utils.horoscopes_lunaisons import publications_disponibles
     from utils.acces_abonnement import droits_pour_compte
     from utils.automatisation_bilans_journal import automatique_actif as bilans_actifs
     utilisateur = utilisateur_connecte()
@@ -3052,6 +3053,7 @@ def contexte_auth_espace():
             "fonction_espace": lambda cle: fonction_espace(cle, presentation),
             "fonctions_espace": fonctions_espace(presentation),
             "droits_compte_espace": droits,
+            "horoscopes_lunaisons_publies": publications_disponibles,
             "bilans_journal_auto_actifs": bilans_actifs(),
             "choix_reponses_journal": choix_reponses, "nature_observation_journal": nature_observation,
             "auth_turnstile_actif": True, "outils_mails_admin": administratrice_connectee(), "utilisateur_espace": utilisateur}

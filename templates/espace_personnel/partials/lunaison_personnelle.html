@@ -14,10 +14,10 @@
     <p>Enregistre ta date, ton heure précise et ta ville de naissance pour découvrir la maison concernée, une courte lecture et une question pour ton journal.</p>
     {% if lecture.statut == 'a_actualiser' %}<p>Ton profil doit être complété ou réenregistré pour retrouver les maisons de ton thème.</p>{% endif %}
     <a class="lunaison-bouton" href="{{ url_for('espace_personnel.profil', parcours='lunaison', nature=lecture.nature, date_utc=lecture.date_utc, _anchor='donnees-naissance') }}">{{ 'Compléter mon profil' if lecture.statut == 'a_completer' else 'Vérifier mon profil de naissance' }} →</a>
-    <p class="lunaison-precision">Si tu ne connais pas ton heure, n’en invente pas. Les horoscopes par signe, les lectures collectives et ton journal restent accessibles. Tes coordonnées de naissance restent privées.</p>
+    <p class="lunaison-precision">Si tu ne connais pas ton heure, n’en invente pas. {% if horoscopes_lunaisons_publies() %}Les horoscopes par signe, les lectures collectives et ton journal{% else %}Les lectures collectives et ton journal{% endif %} restent accessibles. Tes coordonnées de naissance restent privées.</p>
   {% else %}
     <h2>Ton repère personnel est momentanément indisponible</h2>
-    <p>Tu peux continuer à lire les horoscopes collectifs et à utiliser ton journal.</p>
+    <p>Tu peux continuer à lire les lectures collectives de Cécile et à utiliser ton journal.</p>
     <a href="{{ url_for('espace_personnel.journal') }}">Ouvrir mon journal →</a>
   {% endif %}
 </section>

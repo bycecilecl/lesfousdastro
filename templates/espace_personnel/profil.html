@@ -68,7 +68,7 @@
   <section class="profil-carte" id="donnees-naissance">
     <h2>Mes données de naissance</h2>
     <p>Ces coordonnées servent à calculer ton thème natal et à situer les lunaisons dans tes maisons.</p>
-    <p class="profil-aide">Une heure de naissance précise est nécessaire pour les maisons. Si tu ne la connais pas, n’en invente pas : ton journal et les horoscopes par signe restent accessibles sans profil de naissance.</p>
+    <p class="profil-aide">Une heure de naissance précise est nécessaire pour les maisons. Si tu ne la connais pas, n’en invente pas : {% if horoscopes_lunaisons_publies() %}ton journal et les horoscopes par signe restent accessibles{% else %}ton journal reste accessible{% endif %} sans profil de naissance.</p>
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% for categorie, message in messages if categorie not in ['pseudo_success', 'pseudo_error'] %}<p class="profil-message {{ categorie }}" role="status">{{ message }}</p>{% endfor %}
     {% endwith %}

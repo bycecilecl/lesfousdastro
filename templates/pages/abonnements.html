@@ -65,7 +65,7 @@ body { min-height:100vh; background:linear-gradient(145deg,#164f78 0%,#00a8a8 48
             <div>
                 <p class="section-kicker">Toujours gratuit</p>
                 <h2 id="espace-gratuit">Ton espace astral personnel</h2>
-                <p>Crée ton compte sans invitation ni carte bancaire. Lis les horoscopes des lunaisons par signe et échange dans les commentaires. Avec ton profil de naissance, découvre aussi la maison concernée dans ton thème et une question pour ton journal. Tu peux noter comment tu te sens, consulter le ciel collectif et retrouver tes PDF déjà achetés ou importés. Les nouveaux rapports restent des achats séparés.</p>
+                <p>Crée ton compte sans invitation ni carte bancaire. {% if horoscopes_lunaisons_publies() %}Lis les horoscopes des lunaisons par signe et échange dans les commentaires. {% endif %}Avec ton profil de naissance, découvre aussi la maison concernée dans ton thème et une question pour ton journal. Tu peux noter comment tu te sens, consulter le ciel collectif et retrouver tes PDF déjà achetés ou importés. Les nouveaux rapports restent des achats séparés.</p>
             </div>
             <a class="free-link" href="{{ url_for('espace_personnel.inscription') }}">Créer mon compte gratuit</a>
         </section>
@@ -149,7 +149,7 @@ body { min-height:100vh; background:linear-gradient(145deg,#164f78 0%,#00a8a8 48
                     <tr><th scope="row">Profil et thème natal</th><td>Oui</td><td>Oui</td><td>Oui</td></tr>
                     <tr><th scope="row">Journal et état du jour</th><td>Oui</td><td>Oui</td><td>Oui</td></tr>
                     <tr><th scope="row">Calendrier du ciel collectif</th><td>Oui</td><td>Oui</td><td>Oui</td></tr>
-                    <tr><th scope="row">Horoscopes des lunaisons par signe et commentaires</th><td>Oui</td><td>Oui</td><td>Oui</td></tr>
+                    {% if horoscopes_lunaisons_publies() %}<tr><th scope="row">Horoscopes des lunaisons par signe et commentaires</th><td>Oui</td><td>Oui</td><td>Oui</td></tr>{% endif %}
                     <tr><th scope="row">Maison de la lunaison dans ton thème et question pour ton journal</th><td>Avec ton profil de naissance</td><td>Avec ton profil de naissance</td><td>Avec ton profil de naissance</td></tr>
                     <tr><th scope="row">Conserver et relire tes PDF</th><td>Oui</td><td>Oui</td><td>Oui</td></tr>
                     <tr><th scope="row">Météo du jour personnalisée</th><td>Non</td><td>Non</td><td>Oui</td></tr>

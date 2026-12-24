@@ -14,5 +14,5 @@
       <a class="home-text-link" href="{{ url_for('espace_personnel.profil', parcours='lunaison', nature=lecture.nature, date_utc=lecture.date_utc, _anchor='donnees-naissance') }}">Compléter mon profil pour découvrir ma lunaison →</a>
     {% endif %}
   {% else %}<p class="home-muted">Ton repère personnel est momentanément indisponible.</p>{% endif %}
-  <p><a class="home-text-link" href="{{ url_for('lunaisons.index', _anchor='horoscopes-signes') }}">Lire les horoscopes par signe et échanger →</a></p>
+  {% if horoscopes_lunaisons_publies() %}<p><a class="home-text-link" href="{{ url_for('lunaisons.index', _anchor='horoscopes-signes') }}">Lire les horoscopes par signe et échanger →</a></p>{% endif %}
 </section>

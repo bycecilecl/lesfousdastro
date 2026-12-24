@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='lunaisons-espace.css', v='20261221-horoscopes-signes') }}">
 {% include 'espace_personnel/_navigation.html' %}
 <main class="lunaisons-shell"><article class="lunaison-lecture">
-  <a class="lunaison-retour" href="{{ url_for('lunaisons.index') }}">← Les lunaisons et leurs horoscopes</a>
+  <a class="lunaison-retour" href="{{ url_for('lunaisons.index') }}">← Les lunaisons</a>
   <p class="lunaison-date">{{ lunaison_personnelle.libelle }} · {{ lunaison_personnelle.date_locale.strftime('%d.%m.%Y à %H h %M') }} (Paris)</p>
   <h1>Cette lunaison dans ton thème</h1>
   {% include 'espace_personnel/partials/lunaison_personnelle.html' %}

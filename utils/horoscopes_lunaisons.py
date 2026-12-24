@@ -4,9 +4,9 @@ import json
 import re
 from uuid import uuid4
 
-from flask import g
+from flask import current_app, g
 from sqlalchemy import inspect
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from extensions import db
 from models.espace_personnel import HoroscopeLunaison, ReponseHoroscopeLunaison, utcnow
@@ -56,6 +56,21 @@ def publications(limite=13, page=1):
     return HoroscopeLunaison.query.filter(HoroscopeLunaison.publie_le.isnot(None),
         HoroscopeLunaison.textes_publies.isnot(None)).order_by(
         HoroscopeLunaison.date_utc.desc(), HoroscopeLunaison.id.desc()).offset((page - 1) * 12).limit(limite).all()
+
+
+def publications_disponibles():
+    """Annonce seulement du contenu effectivement publié, jamais un brouillon."""
+    if not hasattr(g, "horoscopes_lunaisons_publications_disponibles"):
+        try:
+            g.horoscopes_lunaisons_publications_disponibles = bool(stockage_pret() and
+                db.session.query(HoroscopeLunaison.id).filter(
+                    HoroscopeLunaison.publie_le.isnot(None),
+                    HoroscopeLunaison.textes_publies.isnot(None)).first() is not None)
+        except SQLAlchemyError:
+            db.session.rollback()
+            current_app.logger.warning("[HOROSCOPES] Vérification des publications indisponible ; annonces masquées.")
+            g.horoscopes_lunaisons_publications_disponibles = False
+    return g.horoscopes_lunaisons_publications_disponibles
 
 
 def sources_publiees():
