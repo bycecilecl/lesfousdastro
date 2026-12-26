@@ -146,12 +146,18 @@ def prestations():
 
 @pages_bp.route("/prestations/demande", methods=["POST"])
 def demande_prestation():
+    guidances = {
+        "Guidance sur une question ou un domaine": (28, 2),
+        "Guidance complète sur trois domaines": (63, 3),
+    }
     prestations_autorisees = {
         "Lecture du Thème Natal",
         "Révolution Solaire",
         "Accompagnement en connaissance de soi",
         APPROFONDISSEMENT_RAPPORT["visio_libelle"],
     }
+
+    prestations_autorisees.update(guidances)
 
     prestation = request.form.get(
         "prestation",
@@ -182,6 +188,13 @@ def demande_prestation():
         APPROFONDISSEMENT_RAPPORT["visio_libelle"]: APPROFONDISSEMENT_RAPPORT["visio_prix"],
     }
 
+    tarifs.update({libelle: prix for libelle, (prix, _) in guidances.items()})
+    domaines = [request.form.get(f"guidance_domaine_{numero}", "").strip() for numero in range(1, 4)]
+    guidance_incomplete = (
+        (prestation == "Guidance sur une question ou un domaine" and not message)
+        or (prestation == "Guidance complète sur trois domaines" and any(not domaine or len(domaine) > 255 for domaine in domaines))
+    )
+
     accord_contact = (
         request.form.get("accord_contact") == "1"
     )
@@ -192,6 +205,8 @@ def demande_prestation():
         or not nom
         or not email
         or not accord_contact
+        or guidance_incomplete
+        or len(message) > 8000
     ):
         return render_template(
             "pages/prestations.html",
@@ -199,12 +214,19 @@ def demande_prestation():
             approfondissement=APPROFONDISSEMENT_RAPPORT,
             demande_erreur=(
                 "Merci de remplir les champs obligatoires "
-                "et d’accepter d’être recontacté(e)."
+                "et d’accepter d’être recontacté(e). Pour une guidance, précise ta question ou les trois domaines choisis."
             ),
         ), 400
 
-    remise = 4 if moyen_paiement == "virement" else 0
+    remise_virement = guidances[prestation][1] if prestation in guidances else 4
+    remise = remise_virement if moyen_paiement == "virement" else 0
     montant = tarifs[prestation] - remise
+
+    details_guidance = ""
+    if prestation == "Guidance complète sur trois domaines":
+        details_guidance = "Domaines demandés :\n" + "\n".join(f"{numero}. {domaine}" for numero, domaine in enumerate(domaines, 1))
+    if prestation in guidances:
+        details_guidance += "\nPDF par email sous 7 jours maximum après réception du paiement et des informations nécessaires."
 
     contenu = f"""
 Nouvelle demande de prestation.
@@ -217,6 +239,8 @@ Tarif : {tarifs[prestation]} EUR
 Remise virement : {remise} EUR
 Montant à régler : {montant} EUR
 Paiement en attente. Envoie les instructions correspondantes au client.
+
+{details_guidance}
 
 Message :
 {message or "Aucune précision renseignée."}

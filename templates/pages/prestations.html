@@ -232,6 +232,8 @@ body {
     flex-wrap: wrap;
 }
 
+#guidanceDomaines[hidden] { display: none; }
+
 .prestation-card__payment-note {
     margin: 12px 0 0;
     font-size: 0.75rem;
@@ -706,6 +708,44 @@ body {
             </div>
         </div>
 
+        <!-- Guidance ciblée par les cartes -->
+        <div class="prestation-card" id="guidance-ciblee">
+            <div class="prestation-card__head">
+                <div class="prestation-card__eyebrow">Cartomancie avec Cécile</div>
+                <h2 class="prestation-card__title">Guidance sur une question ou un domaine</h2>
+            </div>
+            <div class="prestation-card__body">
+                <p class="prestation-card__desc">
+                    Une question te préoccupe ou tu souhaites éclairer un domaine de ta vie ? À partir de ta demande et de ton contexte, j’interprète personnellement les cartes pour t’aider à prendre du recul et explorer des pistes de réflexion.
+                </p>
+                <p class="prestation-card__format">PDF envoyé par email sous 7 jours maximum après réception du paiement et des informations nécessaires à ta guidance.</p>
+                <div class="prestation-card__footer">
+                    <span class="prestation-card__price">28 €</span>
+                    <button type="button" class="prestation-card__request" data-prestation="Guidance sur une question ou un domaine">Demander ma guidance</button>
+                </div>
+                <p class="prestation-card__payment-note">Remise de 2 € par virement, soit 26 €.</p>
+            </div>
+        </div>
+
+        <!-- Guidance complète par les cartes -->
+        <div class="prestation-card" id="guidance-complete">
+            <div class="prestation-card__head">
+                <div class="prestation-card__eyebrow">Cartomancie avec Cécile</div>
+                <h2 class="prestation-card__title">Guidance complète sur trois domaines</h2>
+            </div>
+            <div class="prestation-card__body">
+                <p class="prestation-card__desc">
+                    Tu souhaites faire le point sur plusieurs aspects de ta vie ? Choisis trois domaines que tu aimerais explorer. J’interprète personnellement les cartes pour éclairer tes questions et te proposer des pistes de réflexion adaptées à ta situation.
+                </p>
+                <p class="prestation-card__format">PDF envoyé par email sous 7 jours maximum après réception du paiement et des informations nécessaires à ta guidance.</p>
+                <div class="prestation-card__footer">
+                    <span class="prestation-card__price">63 €</span>
+                    <button type="button" class="prestation-card__request" data-prestation="Guidance complète sur trois domaines">Demander ma guidance</button>
+                </div>
+                <p class="prestation-card__payment-note">Remise de 3 € par virement, soit 60 €.</p>
+            </div>
+        </div>
+
         <div class="prestation-card" id="accompagnement">
             <div class="prestation-card__head">
                 <div class="prestation-card__eyebrow">Consultation individuelle</div>
@@ -797,7 +837,7 @@ body {
 
         <p>
             Remplis ce court formulaire. Je te répondrai avec mes
-            disponibilités et les modalités de paiement.
+            disponibilités ou les informations nécessaires à ta guidance, ainsi que les modalités de paiement.
         </p>
 
         <form method="POST" action="{{ url_for('pages_bp.demande_prestation') }}">
@@ -806,12 +846,12 @@ body {
         type="hidden"
         name="prestation"
         id="prestationChoisie"
-        value=""
+        value="{{ request.form.get('prestation', '') }}"
     >
 
     <p class="prestation-request-form__selected">
         Prestation choisie :
-        <strong id="prestationChoisieAffichage"></strong>
+        <strong id="prestationChoisieAffichage">{{ request.form.get('prestation', '') }}</strong>
     </p>
 
     <div class="prestation-form-group">
@@ -823,6 +863,7 @@ body {
             type="text"
             id="demande_nom"
             name="nom"
+            value="{{ request.form.get('nom', '') }}"
             required
         >
     </div>
@@ -836,6 +877,7 @@ body {
             type="email"
             id="demande_email"
             name="email"
+            value="{{ request.form.get('email', '') }}"
             required
         >
     </div>
@@ -848,6 +890,7 @@ body {
                 type="radio"
                 name="moyen_paiement"
                 value="stripe"
+                {% if request.form.get('moyen_paiement') == 'stripe' %}checked{% endif %}
                 required
             >
             Stripe
@@ -858,6 +901,7 @@ body {
                 type="radio"
                 name="moyen_paiement"
                 value="paypal"
+                {% if request.form.get('moyen_paiement') == 'paypal' %}checked{% endif %}
                 required
             >
             PayPal
@@ -868,23 +912,34 @@ body {
                 type="radio"
                 name="moyen_paiement"
                 value="virement"
+                {% if request.form.get('moyen_paiement') == 'virement' %}checked{% endif %}
                 required
             >
             Virement bancaire
         </label>
     </fieldset>
 
+    <fieldset class="prestation-form-group" id="guidanceDomaines" {% if request.form.get('prestation') != 'Guidance complète sur trois domaines' %}hidden{% endif %}>
+        <legend>Les trois domaines que tu souhaites explorer</legend>
+        {% for numero in range(1, 4) %}
+        <label for="guidance_domaine_{{ numero }}">Domaine {{ numero }}</label>
+        <input type="text" id="guidance_domaine_{{ numero }}" name="guidance_domaine_{{ numero }}" maxlength="255" value="{{ request.form.get('guidance_domaine_' ~ numero, '') }}" {% if request.form.get('prestation') == 'Guidance complète sur trois domaines' %}required{% endif %}>
+        {% endfor %}
+    </fieldset>
+
     <div class="prestation-form-group">
-        <label for="demande_message">
-            Ton message ou tes précisions
+        <label for="demande_message" id="demandeMessageLabel">
+            {% if request.form.get('prestation') == 'Guidance sur une question ou un domaine' %}Ta question ou le domaine que tu souhaites explorer{% else %}Ton message ou tes précisions{% endif %}
         </label>
 
         <textarea
             id="demande_message"
             name="message"
             rows="5"
-            placeholder="Tu peux préciser ta demande ou tes disponibilités."
-        ></textarea>
+            maxlength="8000"
+            {% if request.form.get('prestation') == 'Guidance sur une question ou un domaine' %}required{% endif %}
+            placeholder="Précise ta demande, le contexte utile ou tes disponibilités."
+        >{{ request.form.get('message', '') }}</textarea>
     </div>
 
     <label class="prestation-consent">
@@ -914,7 +969,7 @@ body {
         Je te répondrai sous 48 h avec mes disponibilités et les modalités de paiement.<br><br>
 
         Pour le Point Astral, renseigne tes informations de naissance dans son formulaire dédié. Je t’enverrai ensuite les instructions correspondant au moyen de paiement choisi.<br>
-        Le Point Astral est livré en PDF par email. Les consultations se font en visio via Google Meet ou WhatsApp.
+        Le Point Astral et les guidances sont livrés en PDF par email sous 7 jours maximum après réception du paiement et des informations nécessaires. Les consultations se font en visio via Google Meet ou WhatsApp.
     </p>
 </div>
 {% endblock %}
@@ -1001,12 +1056,29 @@ body {
         return;
     }
 
+    const domainesGuidance = document.getElementById('guidanceDomaines');
+    const message = document.getElementById('demande_message');
+    const messageLabel = document.getElementById('demandeMessageLabel');
+
+    function adapterGuidance(prestation) {
+        const complete = prestation === 'Guidance complète sur trois domaines';
+        const ciblee = prestation === 'Guidance sur une question ou un domaine';
+        domainesGuidance.hidden = !complete;
+        domainesGuidance.querySelectorAll('input').forEach((champ) => { champ.required = complete; });
+        message.required = ciblee;
+        messageLabel.textContent = ciblee ? 'Ta question ou le domaine que tu souhaites explorer' : 'Ton message ou tes précisions';
+        message.placeholder = ciblee ? 'Indique ta question ou le domaine choisi, avec le contexte utile.' : 'Précise ta demande, le contexte utile ou tes disponibilités.';
+    }
+
+    adapterGuidance(prestationInput.value);
+
     boutons.forEach((bouton) => {
         bouton.addEventListener('click', () => {
             const prestation = bouton.dataset.prestation;
 
             prestationInput.value = prestation;
             prestationAffichage.textContent = prestation;
+            adapterGuidance(prestation);
 
             formulaireSection.hidden = false;
 
