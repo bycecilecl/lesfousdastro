@@ -13,8 +13,8 @@ from utils.attente_espace_astral import email_valide
 
 point_astral_manuel_bp = Blueprint("point_astral_manuel", __name__)
 PAIEMENTS = {"virement": ("Virement bancaire", Decimal("49.00")),
-             "stripe": ("Stripe (carte bancaire)", Decimal("53.00")),
-             "paypal": ("PayPal", Decimal("53.00"))}
+             "stripe": ("Stripe (carte bancaire)", Decimal("51.00")),
+             "paypal": ("PayPal", Decimal("51.00"))}
 
 
 def valider(formulaire):
@@ -41,7 +41,7 @@ def valider(formulaire):
 
 def enregistrer(infos):
     montant = PAIEMENTS[infos["paiement"]][1]
-    remise = Decimal("53.00") - montant
+    remise = Decimal("51.00") - montant
     client = Client.query.filter_by(email=infos["email"]).first()
     if client is None:
         client = Client(prenom=infos["prenom"], nom=infos["nom"], email=infos["email"])
@@ -53,14 +53,14 @@ def enregistrer(infos):
     )
     commande = Commande(
         prestation="Point Astral manuel", client=client, beneficiaire=beneficiaire,
-        prix_normal=Decimal("53.00"), montant_remise=remise, prix_convenu=montant,
+        prix_normal=Decimal("51.00"), montant_remise=remise, prix_convenu=montant,
         statut=StatutCommande.EN_ATTENTE_PAIEMENT,
         delai_annonce="PDF sous 7 jours maximum après réception du paiement et des informations complètes",
     )
     commande.definir_token()
     commande.lignes.append(LigneCommande(
         code_produit="point_astral_manuel", libelle="Point Astral interprété par Cécile",
-        quantite=1, prix_unitaire=Decimal("53.00"), montant_remise=remise, montant_total=montant,
+        quantite=1, prix_unitaire=Decimal("51.00"), montant_remise=remise, montant_total=montant,
     ))
     commande.paiements.append(Paiement(
         devise="EUR", montant=montant, prestataire=infos["paiement"],

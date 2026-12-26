@@ -173,12 +173,22 @@ def demande_prestation():
         "",
     ).strip()
 
+    moyens_paiement = {"stripe": "Carte bancaire via Stripe", "paypal": "PayPal", "virement": "Virement bancaire"}
+    moyen_paiement = request.form.get("moyen_paiement", "").strip()
+    tarifs = {
+        "Lecture du Thème Natal": 134,
+        "Révolution Solaire": 114,
+        "Accompagnement en connaissance de soi": 129,
+        APPROFONDISSEMENT_RAPPORT["visio_libelle"]: APPROFONDISSEMENT_RAPPORT["visio_prix"],
+    }
+
     accord_contact = (
         request.form.get("accord_contact") == "1"
     )
 
     if (
         prestation not in prestations_autorisees
+        or moyen_paiement not in moyens_paiement
         or not nom
         or not email
         or not accord_contact
@@ -193,12 +203,20 @@ def demande_prestation():
             ),
         ), 400
 
+    remise = 4 if moyen_paiement == "virement" else 0
+    montant = tarifs[prestation] - remise
+
     contenu = f"""
 Nouvelle demande de prestation.
 
 Prestation : {prestation}
 Nom : {nom}
 Email : {email}
+Moyen de paiement souhaité : {moyens_paiement[moyen_paiement]}
+Tarif : {tarifs[prestation]} EUR
+Remise virement : {remise} EUR
+Montant à régler : {montant} EUR
+Paiement en attente. Envoie les instructions correspondantes au client.
 
 Message :
 {message or "Aucune précision renseignée."}
@@ -209,7 +227,7 @@ La personne a accepté d’être recontactée au sujet de cette demande.
     email_envoye = envoyer_email_contact(
         nom=nom,
         email=email,
-        sujet=f"Demande de prestation — {prestation}",
+        sujet=f"Demande de prestation : {prestation}",
         message=contenu,
     )
 

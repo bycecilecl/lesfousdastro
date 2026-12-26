@@ -232,6 +232,14 @@ body {
     flex-wrap: wrap;
 }
 
+.prestation-card__payment-note {
+    margin: 12px 0 0;
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.45;
+    color: #707070;
+}
+
 .prestation-card__request {
     display: inline-block;
     font-family: inherit;
@@ -690,11 +698,11 @@ body {
             <div class="prestation-card__body">
                 <p class="prestation-card__desc">Je lis personnellement ton thème natal pour en dégager les grands axes et ce qui ressort le plus. Une lecture synthétique pour découvrir les éléments marquants de ton thème et mieux comprendre les grandes tendances de ton fonctionnement.</p>
                 <p class="prestation-card__format">PDF envoyé par email sous 7 jours maximum après réception du paiement et des informations complètes.</p>
-                <p class="prestation-card__prerequisite">Remise de 4 € pour un règlement par virement, soit <strong>49 €</strong>.</p>
                 <div class="prestation-card__footer">
-                    <span class="prestation-card__price">53 €</span>
+                    <span class="prestation-card__price">51 €</span>
                     <a href="{{ url_for('point_astral_manuel.formulaire') }}" class="prestation-card__request">Demander mon Point Astral</a>
                 </div>
+                <p class="prestation-card__payment-note">Remise de 2 € par virement, soit 49 €.</p>
             </div>
         </div>
 
@@ -712,7 +720,7 @@ body {
                 </p>
                 <p class="prestation-card__format">90 min via Google Meet / WhatsApp + notes personnalisées</p>
                 <div class="prestation-card__footer">
-                    <span class="prestation-card__price">125 €</span>
+                    <span class="prestation-card__price">129 €</span>
                     <button
                         type="button"
                         class="prestation-card__request"
@@ -721,6 +729,7 @@ body {
                         Demander cette prestation
                     </button>
                 </div>
+                <p class="prestation-card__payment-note">Remise de 4 € par virement, soit 125 €.</p>
             </div>
         </div>
 
@@ -735,7 +744,7 @@ body {
                 </p>
                 <p class="prestation-card__format">90 min via Google Meet/WhatsApp + notes personnalisées</p>
                 <div class="prestation-card__footer">
-                    <span class="prestation-card__price">130 €</span>
+                    <span class="prestation-card__price">134 €</span>
 
                     <button
                         type="button"
@@ -745,6 +754,7 @@ body {
                         Demander cette prestation
                     </button>
                 </div>
+                <p class="prestation-card__payment-note">Remise de 4 € par virement, soit 130 €.</p>
             </div>
         </div>
 
@@ -762,7 +772,7 @@ body {
                 </p>
                 <p class="prestation-card__format">60 min via Google Meet / WhatsApp + notes personnalisées</p>
                 <div class="prestation-card__footer">
-                    <span class="prestation-card__price">110 €</span>
+                    <span class="prestation-card__price">114 €</span>
 
                     <button
                         type="button"
@@ -772,6 +782,7 @@ body {
                         Demander cette prestation
                     </button>
                 </div>
+                <p class="prestation-card__payment-note">Remise de 4 € par virement, soit 110 €.</p>
             </div>
         </div>
 
@@ -902,7 +913,7 @@ body {
         choisis la prestation qui t’intéresse et remplis le court formulaire.
         Je te répondrai sous 48 h avec mes disponibilités et les modalités de paiement.<br><br>
 
-        Pour le Point Astral, renseigne tes informations de naissance dans son formulaire dédié. Je t’enverrai ensuite les instructions de paiement : 53 € par Stripe ou PayPal, ou 49 € par virement avec la remise de 4 €.<br>
+        Pour le Point Astral, renseigne tes informations de naissance dans son formulaire dédié. Je t’enverrai ensuite les instructions correspondant au moyen de paiement choisi.<br>
         Le Point Astral est livré en PDF par email. Les consultations se font en visio via Google Meet ou WhatsApp.
     </p>
 </div>

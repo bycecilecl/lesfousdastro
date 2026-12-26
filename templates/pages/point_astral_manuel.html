@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Ton Point Astral avec Cécile | Les Fous d'Astro{% endblock %}
-{% block meta_description %}Demande une lecture personnelle des grands axes de ton thème natal par Cécile. PDF à 53 €, ou 49 € par virement.{% endblock %}
+{% block meta_description %}Demande une lecture personnelle des grands axes de ton thème natal par Cécile. PDF à 51 €, ou 49 € par virement.{% endblock %}
 {% block extra_css %}
 .point-manuel { max-width: 720px; margin: 40px auto; padding: 28px; background: white; border-radius: 18px; box-shadow: 0 8px 30px #1f628e20; color: #263d4b; }
 .point-manuel h1 { color: #1f628e; margin-bottom: 20px; }
@@ -24,7 +24,7 @@
     <p>Pour toute question, écris à <a href="mailto:contact@lesfousdastro.fr">contact@lesfousdastro.fr</a> en indiquant ta référence.</p>
     {% else %}
     <p>Je lis personnellement ton thème natal pour en dégager les grands axes et ce qui ressort le plus.</p>
-    <p><strong>53 €</strong>. Avec la remise de 4 € pour un règlement par virement : <strong>49 €</strong>.</p>
+    <p><strong>51 €</strong>. Avec la remise de 2 € pour un règlement par virement : <strong>49 €</strong>.</p>
     <p>Remplis ce formulaire et choisis ton moyen de paiement. Je t’enverrai ensuite mon RIB ou les instructions de paiement Stripe ou PayPal par email.</p>
     <p>Ton analyse sera livrée en PDF par email sous 7 jours maximum après réception du paiement et de tes informations complètes.</p>
     {% if erreur %}<p class="erreur" role="alert">{{ erreur }}</p>{% endif %}
@@ -47,9 +47,9 @@
         <label for="paiement">Moyen de paiement souhaité</label>
         <select id="paiement" name="paiement" required>
             <option value="">Choisis ton moyen de paiement</option>
-            <option value="virement" {% if valeurs.get('paiement') == 'virement' %}selected{% endif %}>Virement bancaire : 49 € (remise de 4 €)</option>
-            <option value="stripe" {% if valeurs.get('paiement') == 'stripe' %}selected{% endif %}>Carte bancaire via Stripe : 53 €</option>
-            <option value="paypal" {% if valeurs.get('paiement') == 'paypal' %}selected{% endif %}>PayPal : 53 €</option>
+            <option value="virement" {% if valeurs.get('paiement') == 'virement' %}selected{% endif %}>Virement bancaire : 49 € (remise de 2 €)</option>
+            <option value="stripe" {% if valeurs.get('paiement') == 'stripe' %}selected{% endif %}>Carte bancaire via Stripe : 51 €</option>
+            <option value="paypal" {% if valeurs.get('paiement') == 'paypal' %}selected{% endif %}>PayPal : 51 €</option>
         </select>
         <label><input type="checkbox" name="confidentialite" value="oui" required {% if valeurs.get('confidentialite') == 'oui' %}checked{% endif %}> J’ai pris connaissance de la <a href="/politique-confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>. Mes informations seront utilisées pour traiter ma demande et réaliser mon Point Astral.</label>
         <button type="submit">Envoyer ma demande</button>
