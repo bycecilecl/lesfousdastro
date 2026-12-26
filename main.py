@@ -329,6 +329,8 @@ app.register_blueprint(cadeaux_bp)
 app.register_blueprint(analyse_karmique_bp)
 app.register_blueprint(versions_beta_bp)
 app.register_blueprint(commande_formulaire_bp)
+from routes.point_astral_manuel import point_astral_manuel_bp
+app.register_blueprint(point_astral_manuel_bp)
 
 
 # ========== ANALYSE KARMIQUE ==========

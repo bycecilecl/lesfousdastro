@@ -233,6 +233,9 @@ body {
 }
 
 .prestation-card__request {
+    display: inline-block;
+    font-family: inherit;
+    text-decoration: none;
     background: var(--navy);
     color: white;
     border: none;
@@ -679,6 +682,22 @@ body {
 
         {% include 'pages/_approfondissement_rapport.html' %}
 
+        <div class="prestation-card" id="point-astral-manuel">
+            <div class="prestation-card__head">
+                <div class="prestation-card__eyebrow">Interprétation personnalisée par Cécile</div>
+                <h2 class="prestation-card__title">Point Astral</h2>
+            </div>
+            <div class="prestation-card__body">
+                <p class="prestation-card__desc">Je lis personnellement ton thème natal pour en dégager les grands axes et ce qui ressort le plus. Une lecture synthétique pour découvrir les éléments marquants de ton thème et mieux comprendre les grandes tendances de ton fonctionnement.</p>
+                <p class="prestation-card__format">PDF envoyé par email sous 7 jours maximum après réception du paiement et des informations complètes.</p>
+                <p class="prestation-card__prerequisite">Remise de 4 € pour un règlement par virement, soit <strong>49 €</strong>.</p>
+                <div class="prestation-card__footer">
+                    <span class="prestation-card__price">53 €</span>
+                    <a href="{{ url_for('point_astral_manuel.formulaire') }}" class="prestation-card__request">Demander mon Point Astral</a>
+                </div>
+            </div>
+        </div>
+
         <div class="prestation-card" id="accompagnement">
             <div class="prestation-card__head">
                 <div class="prestation-card__eyebrow">Consultation individuelle</div>
@@ -883,8 +902,8 @@ body {
         choisis la prestation qui t’intéresse et remplis le court formulaire.
         Je te répondrai sous 48 h avec mes disponibilités et les modalités de paiement.<br><br>
 
-        Paiement par Stripe, PayPal (frais additionnels appliqués) ou virement bancaire.<br>
-        La consultation se fait en visio via Google Meet ou WhatsApp.
+        Pour le Point Astral, renseigne tes informations de naissance dans son formulaire dédié. Je t’enverrai ensuite les instructions de paiement : 53 € par Stripe ou PayPal, ou 49 € par virement avec la remise de 4 €.<br>
+        Le Point Astral est livré en PDF par email. Les consultations se font en visio via Google Meet ou WhatsApp.
     </p>
 </div>
 {% endblock %}
@@ -947,7 +966,7 @@ body {
 
 (function() {
     const boutons = document.querySelectorAll(
-        '.prestation-card__request'
+        '.prestation-card__request[data-prestation]'
     );
 
     const formulaireSection = document.getElementById(

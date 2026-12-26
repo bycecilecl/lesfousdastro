@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Ton Point Astral avec Cécile | Les Fous d'Astro{% endblock %}
+{% block meta_description %}Demande une lecture personnelle des grands axes de ton thème natal par Cécile. PDF à 53 €, ou 49 € par virement.{% endblock %}
+{% block extra_css %}
+.point-manuel { max-width: 720px; margin: 40px auto; padding: 28px; background: white; border-radius: 18px; box-shadow: 0 8px 30px #1f628e20; color: #263d4b; }
+.point-manuel h1 { color: #1f628e; margin-bottom: 20px; }
+.point-manuel p { line-height: 1.65; margin-bottom: 18px; }
+.point-manuel label { display: block; margin: 18px 0 6px; font-weight: 600; }
+.point-manuel input:not([type=checkbox]), .point-manuel select { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #8099a8; border-radius: 8px; font: inherit; background: white; color: #263d4b; }
+.point-manuel button { margin: 24px 0; padding: 14px 22px; background: #007f80; color: white; border: 0; border-radius: 24px; font: inherit; font-weight: 600; cursor: pointer; }
+.point-manuel :focus-visible { outline: 3px solid #1f628e; outline-offset: 3px; }
+.point-manuel .erreur { padding: 15px; background: #fff0ef; border: 1px solid #aa3028; }
+.point-manuel .piege { display: none; }
+@media(max-width: 600px) { .point-manuel { margin: 20px 12px; padding: 22px; } }
+{% endblock %}
+{% block content %}
+<section class="point-manuel">
+    <h1>Ton Point Astral avec Cécile</h1>
+    {% if confirmation %}
+    <h2>Ta demande est enregistrée</h2>
+    <p>Ta référence : <strong>{{ confirmation.reference }}</strong>.</p>
+    <p>Je t’enverrai par email les instructions correspondant au moyen de paiement choisi. Aucun paiement n’a été effectué sur cette page.</p>
+    <p>Tu recevras ton PDF par email sous 7 jours maximum après réception du paiement et de tes informations complètes.</p>
+    <p>Pour toute question, écris à <a href="mailto:contact@lesfousdastro.fr">contact@lesfousdastro.fr</a> en indiquant ta référence.</p>
+    {% else %}
+    <p>Je lis personnellement ton thème natal pour en dégager les grands axes et ce qui ressort le plus.</p>
+    <p><strong>53 €</strong>. Avec la remise de 4 € pour un règlement par virement : <strong>49 €</strong>.</p>
+    <p>Remplis ce formulaire et choisis ton moyen de paiement. Je t’enverrai ensuite mon RIB ou les instructions de paiement Stripe ou PayPal par email.</p>
+    <p>Ton analyse sera livrée en PDF par email sous 7 jours maximum après réception du paiement et de tes informations complètes.</p>
+    {% if erreur %}<p class="erreur" role="alert">{{ erreur }}</p>{% endif %}
+    <form method="post" action="{{ url_for('point_astral_manuel.formulaire') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="demande_token" value="{{ demande_token }}">
+        <div class="piege" aria-hidden="true"><label for="site_web">Site web</label><input id="site_web" name="site_web" tabindex="-1" autocomplete="off"></div>
+        <label for="prenom">Prénom</label>
+        <input id="prenom" name="prenom" autocomplete="given-name" maxlength="120" required value="{{ valeurs.get('prenom', '') }}">
+        <label for="nom">Nom</label>
+        <input id="nom" name="nom" autocomplete="family-name" maxlength="120" required value="{{ valeurs.get('nom', '') }}">
+        <label for="email">Adresse email</label>
+        <input id="email" name="email" type="email" autocomplete="email" maxlength="255" required value="{{ valeurs.get('email', '') }}">
+        <label for="date_naissance">Date de naissance</label>
+        <input id="date_naissance" name="date_naissance" type="date" required value="{{ valeurs.get('date_naissance', '') }}">
+        <label for="heure_naissance">Heure de naissance</label>
+        <input id="heure_naissance" name="heure_naissance" type="time" required value="{{ valeurs.get('heure_naissance', '') }}">
+        <label for="lieu_naissance">Lieu de naissance (ville et pays)</label>
+        <input id="lieu_naissance" name="lieu_naissance" maxlength="255" required value="{{ valeurs.get('lieu_naissance', '') }}">
+        <label for="paiement">Moyen de paiement souhaité</label>
+        <select id="paiement" name="paiement" required>
+            <option value="">Choisis ton moyen de paiement</option>
+            <option value="virement" {% if valeurs.get('paiement') == 'virement' %}selected{% endif %}>Virement bancaire : 49 € (remise de 4 €)</option>
+            <option value="stripe" {% if valeurs.get('paiement') == 'stripe' %}selected{% endif %}>Carte bancaire via Stripe : 53 €</option>
+            <option value="paypal" {% if valeurs.get('paiement') == 'paypal' %}selected{% endif %}>PayPal : 53 €</option>
+        </select>
+        <label><input type="checkbox" name="confidentialite" value="oui" required {% if valeurs.get('confidentialite') == 'oui' %}checked{% endif %}> J’ai pris connaissance de la <a href="/politique-confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>. Mes informations seront utilisées pour traiter ma demande et réaliser mon Point Astral.</label>
+        <button type="submit">Envoyer ma demande</button>
+    </form>
+    {% endif %}
+    <p><a href="{{ url_for('pages_bp.prestations') }}">Retour aux prestations</a></p>
+</section>
+{% endblock %}

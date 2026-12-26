@@ -120,15 +120,47 @@ body {
     margin-bottom: 1.5rem;
 }
 
+.header-primary-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: stretch;
+    gap: 1rem;
+    width: 100%;
+}
+
+.header-primary-actions .header-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    text-decoration: none;
+    flex: 0 1 330px;
+}
+
+@media (max-width: 600px) {
+    .header-primary-actions {
+        flex-direction: column;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    .header-primary-actions .header-cta {
+        flex: none;
+        width: 100%;
+        max-width: 330px;
+    }
+}
+
 .header-cta {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     background: white;
     color: #1f628e;
     border: none;
-    padding: 1rem clamp(1.25rem, 4vw, 2.5rem);
+    padding: 0.85rem clamp(1.1rem, 3vw, 2rem);
     max-width: 100%;
     border-radius: 50px;
     box-shadow: 0 4px 20px rgba(212,175,55,0.4);
-    font-size: clamp(1.05rem, 2.5vw, 1.3rem);
+    font-size: clamp(1rem, 2.2vw, 1.15rem);
     line-height: 1.35;
     font-weight: 700;
     cursor: pointer;
@@ -884,9 +916,12 @@ a.option-card { display: block; color: inherit; text-decoration: none; }
         <p class="header-hook">Explore ta personnalité, tes besoins, tes contradictions et les schémas qui se répètent dans ta vie.</p>
         <p class="header-hook header-offer">Des analyses astrologiques personnalisées et un espace de conscience pour approfondir ta connaissance de toi, à ton rythme.</p>
         <div class="header-btns">
-            <button type="button" class="header-cta" onclick="document.getElementById('form-analyse').scrollIntoView({behavior:'smooth'})">
-                Découvrir les analyses
-            </button>
+            <div class="header-primary-actions">
+                <button type="button" class="header-cta" onclick="document.getElementById('form-analyse').scrollIntoView({behavior:'smooth'})">
+                    Découvrir les analyses
+                </button>
+                <a href="{{ url_for('pages_bp.prestations') }}" class="header-cta">Découvrir les consultations</a>
+            </div>
             <a href="{{ url_for('pages_bp.abonnements') }}" class="header-link header-link--espace">Découvrir l’espace de conscience</a>
             <div class="header-links-row">
                 <a href="/blog" class="header-link">Le blog</a>
