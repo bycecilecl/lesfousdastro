@@ -116,6 +116,48 @@ body {
     .prestations-about p { font-size: 1rem; }
 }
 
+    .prestations-categories {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+        margin: 0 0 30px;
+    }
+    .prestations-categories a {
+        padding: 11px 22px;
+        border: 1px solid #b9d8df;
+        border-radius: 999px;
+        background: white;
+        color: var(--navy-dark);
+        font-weight: 700;
+        text-align: center;
+        text-decoration: none;
+    }
+    .prestations-categories a:hover { background: #e7f6f7; }
+    .prestations-categories a:focus-visible { outline: 3px solid var(--navy); outline-offset: 4px; }
+    .prestations-category {
+        margin: 0 0 34px;
+        padding: 26px;
+        border: 1px solid #c5dfe5;
+        border-radius: 22px;
+        background: #edf7f9;
+        scroll-margin-top: 90px;
+    }
+    .prestations-category__header { margin-bottom: 24px; }
+    .prestations-category__header h2 {
+        margin: 0 0 10px;
+        color: var(--navy-dark);
+        font-size: clamp(1.6rem, 3vw, 2rem);
+        line-height: 1.25;
+    }
+    .prestations-category__header p { margin: 0; color: #465b66; line-height: 1.6; }
+    .prestations-category > .rapport-echange { margin-bottom: 0; }
+    @media (max-width: 640px) {
+        .prestations-category { padding: 18px 14px; }
+        .prestations-categories { gap: 8px; }
+        .prestations-categories a { padding: 10px 15px; font-size: .9rem; }
+    }
+
 .prestations-grid {
     display: flex;
     flex-direction: column;
@@ -688,14 +730,22 @@ body {
         </div>
     {% endif %}
 
-    <div class="prestations-grid">
+    <nav class="prestations-categories" aria-label="Catégories de prestations">
+        <a href="#prestations-astrologie">Astrologie</a>
+        <a href="#prestations-guidance">Guidance</a>
+        <a href="#accompagnement">Accompagnement</a>
+    </nav>
 
-        {% include 'pages/_approfondissement_rapport.html' %}
-
+    <section class="prestations-category" id="prestations-astrologie" aria-labelledby="prestations-astrologie-titre">
+        <header class="prestations-category__header">
+            <h2 id="prestations-astrologie-titre">Astrologie</h2>
+            <p>Les lectures de ton thème natal et de ton année avec Cécile.</p>
+        </header>
+        <div class="prestations-grid">
         <div class="prestation-card" id="point-astral-manuel">
             <div class="prestation-card__head">
                 <div class="prestation-card__eyebrow">Interprétation personnalisée par Cécile</div>
-                <h2 class="prestation-card__title">Point Astral</h2>
+                <h3 class="prestation-card__title">Point Astral</h3>
             </div>
             <div class="prestation-card__body">
                 <p class="prestation-card__desc">Je lis personnellement ton thème natal pour en dégager les grands axes et ce qui ressort le plus. Une lecture synthétique pour découvrir les éléments marquants de ton thème et mieux comprendre les grandes tendances de ton fonctionnement.</p>
@@ -708,75 +758,10 @@ body {
             </div>
         </div>
 
-        <!-- Guidance ciblée par les cartes -->
-        <div class="prestation-card" id="guidance-ciblee">
-            <div class="prestation-card__head">
-                <div class="prestation-card__eyebrow">Cartomancie avec Cécile</div>
-                <h2 class="prestation-card__title">Guidance sur une question ou un domaine</h2>
-            </div>
-            <div class="prestation-card__body">
-                <p class="prestation-card__desc">
-                    Une question te préoccupe ou tu souhaites éclairer un domaine de ta vie ? À partir de ta demande et de ton contexte, j’interprète personnellement les cartes pour t’aider à prendre du recul et explorer des pistes de réflexion.
-                </p>
-                <p class="prestation-card__format">PDF envoyé par email sous 7 jours maximum après réception du paiement et des informations nécessaires à ta guidance.</p>
-                <div class="prestation-card__footer">
-                    <span class="prestation-card__price">28 €</span>
-                    <button type="button" class="prestation-card__request" data-prestation="Guidance sur une question ou un domaine">Demander ma guidance</button>
-                </div>
-                <p class="prestation-card__payment-note">Remise de 2 € par virement, soit 26 €.</p>
-            </div>
-        </div>
-
-        <!-- Guidance complète par les cartes -->
-        <div class="prestation-card" id="guidance-complete">
-            <div class="prestation-card__head">
-                <div class="prestation-card__eyebrow">Cartomancie avec Cécile</div>
-                <h2 class="prestation-card__title">Guidance complète sur trois domaines</h2>
-            </div>
-            <div class="prestation-card__body">
-                <p class="prestation-card__desc">
-                    Tu souhaites faire le point sur plusieurs aspects de ta vie ? Choisis trois domaines que tu aimerais explorer. J’interprète personnellement les cartes pour éclairer tes questions et te proposer des pistes de réflexion adaptées à ta situation.
-                </p>
-                <p class="prestation-card__format">PDF envoyé par email sous 7 jours maximum après réception du paiement et des informations nécessaires à ta guidance.</p>
-                <div class="prestation-card__footer">
-                    <span class="prestation-card__price">63 €</span>
-                    <button type="button" class="prestation-card__request" data-prestation="Guidance complète sur trois domaines">Demander ma guidance</button>
-                </div>
-                <p class="prestation-card__payment-note">Remise de 3 € par virement, soit 60 €.</p>
-            </div>
-        </div>
-
-        <div class="prestation-card" id="accompagnement">
-            <div class="prestation-card__head">
-                <div class="prestation-card__eyebrow">Consultation individuelle</div>
-                <h2 class="prestation-card__title">Accompagnement en connaissance de soi</h2>
-            </div>
-            <div class="prestation-card__body">
-                <p class="prestation-card__desc">
-                    <strong>Tu remarques que tu réagis toujours de la même façon, sans comprendre pourquoi ?</strong> Dans nos échanges, je t'aide à explorer ce qui pourrait nourrir ces réactions : tes besoins, ton histoire, les schémas qui reviennent. Ton thème astral nous sert de support pour poser des questions et ouvrir d'autres façons de voir la situation.
-                </p>
-                <p class="prestation-card__prerequisite">
-                    <strong>Conseillé :</strong> avoir déjà réalisé une Lecture du Thème Natal avec moi, ou reçu le Point Astral et l'Analyse Karmique, nous permet d'aller plus loin dès la séance. Tu peux aussi réserver sans lecture préalable.
-                </p>
-                <p class="prestation-card__format">90 min via Google Meet / WhatsApp + notes personnalisées</p>
-                <div class="prestation-card__footer">
-                    <span class="prestation-card__price">129 €</span>
-                    <button
-                        type="button"
-                        class="prestation-card__request"
-                        data-prestation="Accompagnement en connaissance de soi"
-                    >
-                        Demander cette prestation
-                    </button>
-                </div>
-                <p class="prestation-card__payment-note">Remise de 4 € par virement, soit 125 €.</p>
-            </div>
-        </div>
-
         <div class="prestation-card">
             <div class="prestation-card__head">
                 <div class="prestation-card__eyebrow">Consultation individuelle</div>
-                <h2 class="prestation-card__title">Lecture du Thème Natal</h2>
+                <h3 class="prestation-card__title">Lecture du Thème Natal</h3>
             </div>
             <div class="prestation-card__body">
                 <p class="prestation-card__desc">
@@ -801,7 +786,7 @@ body {
         <div class="prestation-card">
             <div class="prestation-card__head">
                 <div class="prestation-card__eyebrow">Consultation individuelle</div>
-                <h2 class="prestation-card__title">Révolution Solaire</h2>
+                <h3 class="prestation-card__title">Révolution Solaire</h3>
             </div>
             <div class="prestation-card__body">
                 <p class="prestation-card__desc">
@@ -825,8 +810,89 @@ body {
                 <p class="prestation-card__payment-note">Remise de 4 € par virement, soit 110 €.</p>
             </div>
         </div>
+        </div>
+    </section>
 
-    </div>
+    <section class="prestations-category" id="prestations-guidance" aria-labelledby="prestations-guidance-titre">
+        <header class="prestations-category__header">
+            <h2 id="prestations-guidance-titre">Guidance</h2>
+            <p>Les cartes pour explorer une question ou les domaines de ta vie qui te préoccupent.</p>
+        </header>
+        <div class="prestations-grid">
+        <div class="prestation-card" id="guidance-ciblee">
+            <div class="prestation-card__head">
+                <div class="prestation-card__eyebrow">Cartomancie avec Cécile</div>
+                <h3 class="prestation-card__title">Guidance sur une question ou un domaine</h3>
+            </div>
+            <div class="prestation-card__body">
+                <p class="prestation-card__desc">
+                    Une question te préoccupe ou tu souhaites éclairer un domaine de ta vie ? À partir de ta demande et de ton contexte, j’interprète personnellement les cartes pour t’aider à prendre du recul et explorer des pistes de réflexion.
+                </p>
+                <p class="prestation-card__format">PDF envoyé par email sous 7 jours maximum après réception du paiement et des informations nécessaires à ta guidance.</p>
+                <div class="prestation-card__footer">
+                    <span class="prestation-card__price">28 €</span>
+                    <button type="button" class="prestation-card__request" data-prestation="Guidance sur une question ou un domaine">Demander ma guidance</button>
+                </div>
+                <p class="prestation-card__payment-note">Remise de 2 € par virement, soit 26 €.</p>
+            </div>
+        </div>
+
+        <div class="prestation-card" id="guidance-complete">
+            <div class="prestation-card__head">
+                <div class="prestation-card__eyebrow">Cartomancie avec Cécile</div>
+                <h3 class="prestation-card__title">Guidance complète sur trois domaines</h3>
+            </div>
+            <div class="prestation-card__body">
+                <p class="prestation-card__desc">
+                    Tu souhaites faire le point sur plusieurs aspects de ta vie ? Choisis trois domaines que tu aimerais explorer. J’interprète personnellement les cartes pour éclairer tes questions et te proposer des pistes de réflexion adaptées à ta situation.
+                </p>
+                <p class="prestation-card__format">PDF envoyé par email sous 7 jours maximum après réception du paiement et des informations nécessaires à ta guidance.</p>
+                <div class="prestation-card__footer">
+                    <span class="prestation-card__price">63 €</span>
+                    <button type="button" class="prestation-card__request" data-prestation="Guidance complète sur trois domaines">Demander ma guidance</button>
+                </div>
+                <p class="prestation-card__payment-note">Remise de 3 € par virement, soit 60 €.</p>
+            </div>
+        </div>
+        </div>
+    </section>
+
+    <section class="prestations-category" id="accompagnement" aria-labelledby="accompagnement-titre">
+        <header class="prestations-category__header">
+            <h2 id="accompagnement-titre">Accompagnement</h2>
+            <p>Des échanges avec Cécile pour approfondir ta connaissance de toi et relier les lectures à ton vécu.</p>
+        </header>
+        <div class="prestations-grid">
+        <div class="prestation-card">
+            <div class="prestation-card__head">
+                <div class="prestation-card__eyebrow">Consultation individuelle</div>
+                <h3 class="prestation-card__title">Accompagnement en connaissance de soi</h3>
+            </div>
+            <div class="prestation-card__body">
+                <p class="prestation-card__desc">
+                    <strong>Tu remarques que tu réagis toujours de la même façon, sans comprendre pourquoi ?</strong> Dans nos échanges, je t'aide à explorer ce qui pourrait nourrir ces réactions : tes besoins, ton histoire, les schémas qui reviennent. Ton thème astral nous sert de support pour poser des questions et ouvrir d'autres façons de voir la situation.
+                </p>
+                <p class="prestation-card__prerequisite">
+                    <strong>Conseillé :</strong> avoir déjà réalisé une Lecture du Thème Natal avec moi, ou reçu le Point Astral et l'Analyse Karmique, nous permet d'aller plus loin dès la séance. Tu peux aussi réserver sans lecture préalable.
+                </p>
+                <p class="prestation-card__format">90 min via Google Meet / WhatsApp + notes personnalisées</p>
+                <div class="prestation-card__footer">
+                    <span class="prestation-card__price">129 €</span>
+                    <button
+                        type="button"
+                        class="prestation-card__request"
+                        data-prestation="Accompagnement en connaissance de soi"
+                    >
+                        Demander cette prestation
+                    </button>
+                </div>
+                <p class="prestation-card__payment-note">Remise de 4 € par virement, soit 125 €.</p>
+            </div>
+        </div>
+
+        {% include 'pages/_approfondissement_rapport.html' %}
+        </div>
+    </section>
 
     <section
         class="prestation-request-form"
