@@ -25,7 +25,10 @@
     let modifie = formulaire.dataset.saisieConservee === 'oui';
     formulaire.addEventListener('input', () => { modifie = true; });
     formulaire.addEventListener('change', () => { modifie = true; });
-    formulaire.addEventListener('submit', () => { modifie = false; });
+    formulaire.addEventListener('submit', evenement => {
+        // Une sauvegarde de l'humeur peut retenir cet envoi : le texte reste alors à protéger.
+        if (!evenement.defaultPrevented) modifie = false;
+    });
     window.addEventListener('beforeunload', evenement => {
         if (!modifie) return;
         evenement.preventDefault();

@@ -39,6 +39,6 @@
 {% endblock %}
 {% block scripts %}
 {% if not entree_ouverte or mode_modification %}{% include "espace_personnel/partials/journal_periode_script.html" %}{% endif %}
-<script src="{{ url_for('static', filename='journal.js') }}" defer></script>
-<script src="{{ url_for('static', filename='journal-etat.js', v='20261210-humeur-simple') }}" defer></script>
+<script src="{{ url_for('static', filename='journal.js', v='20261227-sauvegarde') }}" defer></script>
+<script src="{{ url_for('static', filename='journal-etat.js', v='20261227-sauvegarde') }}" defer></script>
 {% endblock %}

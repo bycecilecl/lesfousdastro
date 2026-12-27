@@ -6,7 +6,7 @@
   const choisirDate = carte.querySelector('[data-etat-choisir-date]');
   const dateChoisie = choisirDate.querySelector('input[type="date"]');
   const statut = carte.querySelector('[data-etat-status]');
-  let enCours = false, modifie = false;
+  let enCours = false, modifie = false, demandeEnCours = null;
   const annoncer = (message, erreur = false) => {
     statut.textContent = message;
     statut.classList.toggle('etat-jour-status--error', erreur);
@@ -25,8 +25,8 @@
     carte.querySelector('[data-etat-save]').textContent = etat.existe ? 'Enregistrer les changements' : 'Enregistrer mon état';
     modifie = false;
   };
-  const demander = async (url, options, mode) => {
-    if (enCours) return;
+  const executerDemande = async (url, options, mode) => {
+    if (enCours) return false;
     enCours = true;
     carte.setAttribute('aria-busy', 'true');
     carte.querySelectorAll('input,textarea,button').forEach(champ => { champ.disabled = true; });
@@ -44,15 +44,23 @@
       annoncer(mode === 'effacer' ? 'Cet état a été effacé. Tes notes sont conservées.'
         : mode === 'lire' ? (data.etat.existe ? 'Voici ton état pour cette journée.' : 'Aucun état renseigné pour cette journée.')
         : `Ton état du ${data.etat.date_libelle} est enregistré.`);
+      return true;
     } catch (erreur) {
       if (mode === 'lire') dateChoisie.value = formulaire.querySelector('[data-etat-date]').value;
       annoncer(erreur.name === 'AbortError' ? 'La réponse prend trop de temps. L’enregistrement n’est pas confirmé ; tes choix restent affichés.' : erreur.message, true);
+      return false;
     } finally {
       clearTimeout(delai);
       carte.querySelectorAll('input,textarea,button').forEach(champ => { champ.disabled = false; });
       carte.setAttribute('aria-busy', 'false');
       enCours = false;
     }
+  };
+  const demander = (url, options, mode) => {
+    if (!demandeEnCours) {
+      demandeEnCours = executerDemande(url, options, mode).finally(() => { demandeEnCours = null; });
+    }
+    return demandeEnCours;
   };
   formulaire.addEventListener('input', () => { modifie = true; });
   formulaire.addEventListener('change', () => { modifie = true; });
@@ -72,6 +80,64 @@
     url.searchParams.set('date', dateChoisie.value);
     demander(url, {method:'GET'}, 'lire');
   });
+  const journal = document.getElementById('journal-ecriture');
+  if (journal) {
+    let sauvegardeJournal = false, transmettreJournal = false;
+    journal.addEventListener('submit', async event => {
+      if (transmettreJournal || (!modifie && !demandeEnCours)) return;
+      // Capture : journal.js voit que l'envoi est retenu et garde sa protection du texte.
+      event.preventDefault();
+      if (sauvegardeJournal) return;
+      sauvegardeJournal = true;
+      const bouton = event.submitter;
+      const boutons = Array.from(journal.querySelectorAll('button[type="submit"],input[type="submit"]'));
+      const desactives = boutons.map(champ => champ.disabled);
+      boutons.forEach(champ => { champ.disabled = true; });
+      journal.setAttribute('aria-busy', 'true');
+      let pret = false;
+      try {
+        // Réutiliser la sauvegarde déjà engagée ; aucun second POST en cas de double clic.
+        if (demandeEnCours) {
+          const confirmee = await demandeEnCours;
+          if (!confirmee) {
+            annoncer(`${statut.textContent} Ton journal n’a pas été envoyé ; ton texte reste sur cette page.`, true);
+            carte.scrollIntoView({block:'nearest', behavior:'smooth'});
+            return;
+          }
+        }
+        if (modifie) {
+          if (!formulaire.reportValidity()) return;
+          const corps = new URLSearchParams(new FormData(formulaire));
+          annoncer('Enregistrement de ton humeur avant le journal…');
+          const confirmee = await demander(formulaire.action, {method:'POST', body:corps}, 'enregistrer');
+          if (!confirmee) {
+            annoncer(`${statut.textContent} Ton journal n’a pas été envoyé ; ton texte reste sur cette page.`, true);
+            carte.scrollIntoView({block:'nearest', behavior:'smooth'});
+            return;
+          }
+        }
+        pret = !modifie;
+      } catch (_) {
+        annoncer('La sauvegarde n’a pas pu être confirmée. Ton journal n’a pas été envoyé ; ton texte reste sur cette page.', true);
+      } finally {
+        boutons.forEach((champ, position) => { champ.disabled = desactives[position]; });
+        journal.removeAttribute('aria-busy');
+        sauvegardeJournal = false;
+      }
+      if (pret) {
+        transmettreJournal = true;
+        try {
+          // Conserver le bouton choisi, y compris « Enregistrer et ouvrir le décodage ».
+          if (bouton && bouton.form === journal) journal.requestSubmit(bouton);
+          else journal.requestSubmit();
+        } catch (_) {
+          annoncer('Ton journal n’a pas pu être envoyé ; ton texte reste sur cette page. Tu peux réessayer.', true);
+        } finally {
+          transmettreJournal = false;
+        }
+      }
+    }, true);
+  }
   window.addEventListener('beforeunload', event => {
     if (!modifie) return;
     event.preventDefault();
