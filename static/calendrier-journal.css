@@ -1,0 +1,7 @@
+/* Une observation de période traverse ses journées ; seuls les jours isolés ont un compteur. */
+.cal a.cal-journal-period{background:#dcefe5;color:#205d43;border-left-color:#278b65;text-decoration:none;box-shadow:0 1px 2px #194a351a;display:block}
+.cal a.cal-journal-period:hover,.cal a.cal-journal-period:focus-visible{outline:2px solid #278b65;outline-offset:-1px;background:#cbe9db}
+.cal a.cal-journal-period.continues-before{border-left-color:#278b65}
+.cal a.cal-journal-period.continues-after{border-right-color:#278b65}
+.cal.cal-lunar-agenda .cal-lunar-week .day,.cal.cal-lunar-agenda .cal-lunar-week .cal-blank{min-height:calc(168px + var(--journal-lanes,0)*34px);padding-bottom:calc(11px + var(--journal-lanes,0)*34px)}
+@media(max-width:550px){.cal.cal-lunar-agenda .cal-lunar-week .day,.cal.cal-lunar-agenda .cal-lunar-week .cal-blank{min-height:calc(172px + var(--journal-lanes,0)*34px);padding-bottom:calc(6px + var(--journal-lanes,0)*34px)}}

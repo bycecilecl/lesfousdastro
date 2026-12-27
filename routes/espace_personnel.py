@@ -1565,12 +1565,12 @@ def calendrier():
         message = "Les calculs astrologiques sont indisponibles pour ce mois. Ton journal reste accessible."
     entrees = EntreeJournal.query.filter_by(utilisateur_id=utilisateur.id).all()
     notes = [
-        {"date": max(entree.date_observation.date(), debut.date()).isoformat(),
+        {"id": entree.id, "date": max(entree.date_observation.date(), debut.date()).isoformat(),
          "debut_periode": entree.date_observation.date().isoformat(),
          "fin_periode": entree.date_fin_periode.isoformat() if entree.date_fin_periode else None,
          "est_periode": bool(entree.est_periode),
          "texte": entree.situation or entree.notes_libres or entree.emotions or entree.reaction_automatique or entree.choix_conscient or "Niveau d’énergie renseigné",
-         "url": url_for("espace_personnel.fiche", entree_id=entree.id)}
+         "url": url_for("espace_personnel.journal", entree=entree.id, _anchor="page-journal")}
         for entree in entrees if (entree.niveau_energie is not None or any(
             (texte or "").strip() for texte in (entree.situation, entree.notes_libres, entree.emotions,
                                                entree.reaction_automatique, entree.choix_conscient)

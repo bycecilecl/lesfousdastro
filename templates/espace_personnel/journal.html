@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='choix-mecanismes.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='journal.css', v='20261207-question-mail') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='journal-etat.css', v='20261210-humeur-simple') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='journal-transits.css', v='20261227') }}">
 {% include "espace_personnel/_navigation.html" %}
 <div class="journal-shell" data-journal-mode="{{ 'modifier' if mode_modification else ('lecture' if entree_ouverte else 'nouveau') }}">
     <header class="journal-header">
@@ -15,6 +16,7 @@
     {% include 'espace_personnel/partials/journal_etat_jour.html' %}
     <div class="journal-layout">
         <section class="journal-page" id="page-journal" aria-label="{{ 'Entrée sélectionnée' if entree_ouverte else 'Écrire dans mon journal' }}" tabindex="-1">
+            {% include 'espace_personnel/partials/journal_transits.html' %}
             {% if entree_ouverte and not mode_modification %}{% include "espace_personnel/partials/journal_entree_ouverte.html" %}
             {% else %}{% include "espace_personnel/partials/journal_formulaire.html" %}{% endif %}
         </section>
@@ -41,4 +43,5 @@
 {% if not entree_ouverte or mode_modification %}{% include "espace_personnel/partials/journal_periode_script.html" %}{% endif %}
 <script src="{{ url_for('static', filename='journal.js', v='20261227-sauvegarde') }}" defer></script>
 <script src="{{ url_for('static', filename='journal-etat.js', v='20261227-sauvegarde') }}" defer></script>
+<script src="{{ url_for('static', filename='journal-transits.js', v='20261227') }}" defer></script>
 {% endblock %}

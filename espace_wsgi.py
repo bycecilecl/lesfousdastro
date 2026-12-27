@@ -24,6 +24,8 @@ try:
     app.register_blueprint(profils_membres_bp)
     from routes.etats_journal import etats_journal_bp
     app.register_blueprint(etats_journal_bp)
+    from routes.journal_transits import journal_transits_bp
+    app.register_blueprint(journal_transits_bp)
     from routes.reponses_mot import reponses_mot_bp
     app.register_blueprint(reponses_mot_bp)
     from routes.boussole import boussole_bp

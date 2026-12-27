@@ -1,0 +1,24 @@
+{% if droits_compte_espace.transits_personnalises or outils_mails_admin %}
+{% set date_transits = entree_ouverte.date_observation.date().isoformat() if entree_ouverte else date_du_jour %}
+<details class="journal-transits" data-journal-transits data-endpoint="{{ url_for('journal_transits.lire') }}"
+         data-date="{{ date_transits }}" data-periode="{{ 'oui' if entree_ouverte and entree_ouverte.est_periode else 'non' }}"
+         data-fin="{{ entree_ouverte.date_fin_periode.isoformat() if entree_ouverte and entree_ouverte.date_fin_periode else '' }}"
+         data-aujourdhui="{{ etat_journal.aujourd_hui if etat_journal is defined else date_du_jour }}"
+         data-carte="{{ url_for('espace_personnel.ciel_natal', vue='transits') }}">
+  <summary>Les transits de cette date <span data-journal-transits-date-label></span></summary>
+  <div class="journal-transits-contenu">
+    <p>Les dix planètes en transit dans tes maisons et leurs aspects à ton thème natal. Pour une note de période, tu peux consulter les différentes journées sans modifier ta note.</p>
+    <div class="journal-transits-choix">
+      <label>Date à consulter <input type="date" min="1900-01-01" max="2100-12-31" value="{{ date_transits }}" data-journal-transits-date required></label>
+      <label>Heure du repère <input type="time" value="12:00" data-journal-transits-heure required></label>
+      <button type="button" data-journal-transits-actualiser>Afficher</button>
+    </div>
+    <p class="journal-transits-aide">Le repère est calculé à l’heure choisie, par défaut 12 h, depuis ton thème actuel. La Lune peut changer de contacts dans la journée. Les calculs ne modifient pas les repères déjà conservés avec ta note.</p>
+    <p data-journal-transits-status role="status" aria-live="polite"></p>
+    <div data-journal-transits-resultat></div>
+    <p><a data-journal-transits-carte hidden>Voir cette date sur ma carte →</a></p>
+    <p><a href="{{ url_for('espace_personnel.profil') }}">Mon profil de naissance →</a></p>
+    <noscript><a href="{{ url_for('espace_personnel.ciel_natal', vue='transits', instant=date_transits ~ 'T12:00') }}">Voir les transits de cette date sur ma carte →</a></noscript>
+  </div>
+</details>
+{% endif %}

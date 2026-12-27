@@ -167,6 +167,25 @@ function journalDuJour(d){
  const notes=calData.notes.filter(n=>noteConcerneDate(n,d.date));
  return meteo+`<section class="cal-journal-first"><h3>Mon journal</h3>${notes.length?notes.map(n=>`<div class="event">${n.est_periode?`<p class="muted">${escapeCal(periodeNote(n))}</p>`:''}<p class="note">${escapeCal(n.texte)}</p><a href="${escapeCal(n.url)}">Lire mon observation</a></div>`).join(''):'<p class="muted">Aucune note pour cette date.</p>'}<p><a class="action" href="${escapeCal(calData.journal_url)}?date=${encodeURIComponent(d.date)}">Écrire pour cette date</a></p></section>`;
 }
+function rubansJournalSemaine(week, premiereLigne=0){
+ if(!checked('journal'))return {html:'',lignes:0};
+ const notes=(calData.notes||[]).filter(n=>n.est_periode).map(note=>{
+  const colonnes=week.map((d,i)=>d&&noteConcerneDate(note,d.date)?i:-1).filter(i=>i>=0);
+  return colonnes.length?{note,first:colonnes[0],last:colonnes.at(-1)}:null;
+ }).filter(Boolean).sort((a,b)=>a.first-b.first||b.last-a.last||String(a.note.id||a.note.url).localeCompare(String(b.note.id||b.note.url)));
+ const lignes=[];let html='';
+ for(const {note,first,last} of notes){
+  let ligne=lignes.findIndex(fin=>fin<first);
+  if(ligne<0)ligne=lignes.length;
+  lignes[ligne]=last;
+  const avant=(note.debut_periode||note.date)<week[first].date;
+  const apres=(note.fin_periode||localKey(new Date()))>week[last].date;
+  const titre=(note.texte||'Note de période').trim().split(/\r?\n/)[0].slice(0,80)||'Note de période';
+  const description=titre+' · '+periodeNote(note);
+  html+=`<a class="cal-band cal-journal-period ${avant?'continues-before':''} ${apres?'continues-after':''}" href="${escapeCal(note.url)}" style="grid-column:${first+1} / ${last+2};grid-row:1;--band-lane:${premiereLigne+ligne}" data-note-periode="${escapeCal(String(note.id||''))}" title="${escapeCal(description)}" aria-label="Ouvrir ma note de période : ${escapeCal(description)}"><span class="cal-band-label">${avant?'← ':''}${escapeCal(titre)}${apres?' →':''}</span></a>`;
+ }
+ return {html,lignes:lignes.length};
+}
 function conjonctionsLunairesDuJour(d,avecTitre=true){
  if(!checked('lunar-conjunctions'))return '';
  if(calData.conjonctions_lunaires_indisponibles)return '<p class="muted">Les conjonctions lunaires sont momentanément indisponibles.</p>';
@@ -199,17 +218,18 @@ function drawAgendaLunaire(){
  const aujourdHui=localKey(new Date());
  let h='<div class="cal-weekdays">'+['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map(x=>`<div class="weekday">${x}</div>`).join('')+'</div>';
  for(let w=0;w<cells.length;w+=7){
-  h+='<div class="cal-week cal-lunar-week">';
-  for(const d of cells.slice(w,w+7)){
-   if(!d){h+='<div class="cal-blank"></div>';continue;}
+  const week=cells.slice(w,w+7);const periodesJournal=rubansJournalSemaine(week);
+  h+=`<div class="cal-week cal-lunar-week" style="--journal-lanes:${periodesJournal.lignes}">`;
+  for(const [colonne,d] of week.entries()){
+   if(!d){h+=`<div class="cal-blank" style="grid-column:${colonne+1};grid-row:1"></div>`;continue;}
    const lune=calData.signes_lunaires?.[d.date];
    const contacts=contactsLunairesDuJour(d).reduce((n,g)=>n+g.contacts.length,0);
-   const notes=checked('journal')?calData.notes.filter(n=>noteConcerneDate(n,d.date)):[];
+   const notes=checked('journal')?calData.notes.filter(n=>!n.est_periode&&noteConcerneDate(n,d.date)):[];
    const passages=checked('lunar-conjunctions')?conjonctionsLunairesLe(d.date):[];
    const evenements=evenementsLunairesDuJour(d);
    const titreNotes=notes.map(n=>periodeNote(n)||('Note du '+n.date.split('-').reverse().join('.'))).join(' · ');
    const titreJour=new Intl.DateTimeFormat('fr-FR',{timeZone:calData.fuseau,day:'numeric',month:'long'}).format(new Date(d.debut));
-   h+=`<div class="day cal-lunar-day ${d.date===aujourdHui?'today':''} ${d.date===selected.date?'selected':''}" data-date="${d.date}"><button type="button" class="cal-day-select" aria-pressed="${d.date===selected.date}" aria-label="${escapeCal(titreJour)}${d.date===aujourdHui?', aujourd’hui':''}, ${contacts} contacts, ${notes.length} notes" ${d.date===aujourdHui?'aria-current="date"':''}><span class="num">${d.numero}${d.date===aujourdHui?'<small class="today-label" aria-hidden="true">Aujourd’hui</small>':''}</span></button>`;
+   h+=`<div style="grid-column:${colonne+1};grid-row:1" class="day cal-lunar-day ${d.date===aujourdHui?'today':''} ${d.date===selected.date?'selected':''}" data-date="${d.date}"><button type="button" class="cal-day-select" aria-pressed="${d.date===selected.date}" aria-label="${escapeCal(titreJour)}${d.date===aujourdHui?', aujourd’hui':''}, ${contacts} contacts, ${notes.length} notes" ${d.date===aujourdHui?'aria-current="date"':''}><span class="num">${d.numero}${d.date===aujourdHui?'<small class="today-label" aria-hidden="true">Aujourd’hui</small>':''}</span></button>`;
    if(lune){
     const changement=lune.entree?.signe;
     const label=changement?`Lune en ${lune.signe}, puis ${changement}`:`Lune en ${lune.signe}`;
@@ -225,7 +245,7 @@ function drawAgendaLunaire(){
    if(notes.length)h+=`<span class="cal-lunar-note-count" title="${escapeCal(titreNotes)}" aria-label="${notes.length} notes de journal">📖 ${notes.length}</span>`;
    h+='</span>'+repereMeteo(d)+'</div>';
   }
-  h+='</div>';
+  h+=periodesJournal.html+'</div>';
  }
  el('grid').innerHTML=h;
  el('grid').querySelectorAll('.day[data-date]').forEach(b=>b.onclick=ev=>{
@@ -308,7 +328,8 @@ function drawCal(){
  }
  bands.sort((a,b)=>a.first-b.first||b.last-a.last);const stationPlanets=[...new Set(bands.filter(b=>b.skyStation).map(b=>b.skyStation.planete))];const retroKinds=['personal','slow'].filter(kind=>bands.some(b=>b.retroKind===kind));const skyClimateLane=bands.some(b=>b.skyClimateGroup)?stationPlanets.length+retroKinds.length:-1;const lanes=bands.some(b=>b.climate)?[6]:Array(stationPlanets.length+retroKinds.length+(skyClimateLane<0?0:1)).fill(6);
  for(const b of bands){if(b.climate){b.lane=0;continue}if(b.skyStation){b.lane=stationPlanets.indexOf(b.skyStation.planete);continue}if(b.retroGroup){b.lane=stationPlanets.length+retroKinds.indexOf(b.retroKind);continue}if(b.skyClimateGroup){b.lane=skyClimateLane;continue}let lane=lanes.findIndex(end=>end<b.first);if(lane<0)lane=lanes.length;lanes[lane]=b.last;b.lane=lane;}
- h+=`<div class="cal-week" style="--band-lanes:${Math.max(1,lanes.length)}">`;week.forEach((d,i)=>{if(!d){h+=`<div class="cal-blank" style="grid-column:${i+1};grid-row:1"></div>`;return}h+=`<div class="day ${d.date===localKey(new Date())?'today':''} ${d.date===selected.date&&selectedGroup===null?'selected':''}" style="grid-column:${i+1};grid-row:1" data-date="${d.date}"><button type="button" class="cal-day-select" ${d.date===localKey(new Date())?'aria-current="date"':''} aria-label="${d.date}"><span class="num">${d.numero}${d.date===localKey(new Date())?'<small class="today-label">Aujourd’hui</small>':''}</span></button>`;h+=view==='sky'?skyEventsOn(d.date).filter(e=>!e.station).map(e=>`<span class="pill sky ${skyClass(e)}">${escapeCal(skyEventLabel(e))}</span>`).join(''):calData.events.filter(e=>eventVisible(e)&&localKey(e.date)===d.date).map(e=>eventCalendarLabel(e,'pill '+(e.kind==='station'?'station':e.kind==='solar'?'solar':'moon'))).join('');if(checked('lunar-conjunctions'))h+=conjonctionsLunairesLe(d.date).map(p=>`<span class="pill lunar-highlight" title="${escapeCal(p.titre)} · ${heureConjonction(p.date)}">☾ Lune–${escapeCal(p.planete)} · ${heureConjonction(p.date)}</span>`).join('');const notesDuJour=calData.notes.filter(n=>noteConcerneDate(n,d.date));const n=notesDuJour.length;const titreNotes=notesDuJour.map(note=>periodeNote(note)||('Note du '+note.date.split('-').reverse().join('.'))).join(' · ');if(checked('journal')&&n)h+=`<span class="cal-journal-marker" title="${escapeCal(titreNotes)}" aria-label="${n} entrée${n>1?'s':''} dans le journal"><span aria-hidden="true">📖</span><small aria-hidden="true">${n}</small></span>`;h+=repereMeteo(d)+'</div>'});
+ const periodesJournal=rubansJournalSemaine(week,Math.max(1,lanes.length));
+ h+=`<div class="cal-week" style="--band-lanes:${Math.max(1,lanes.length)+periodesJournal.lignes}">`;week.forEach((d,i)=>{if(!d){h+=`<div class="cal-blank" style="grid-column:${i+1};grid-row:1"></div>`;return}h+=`<div class="day ${d.date===localKey(new Date())?'today':''} ${d.date===selected.date&&selectedGroup===null?'selected':''}" style="grid-column:${i+1};grid-row:1" data-date="${d.date}"><button type="button" class="cal-day-select" ${d.date===localKey(new Date())?'aria-current="date"':''} aria-label="${d.date}"><span class="num">${d.numero}${d.date===localKey(new Date())?'<small class="today-label">Aujourd’hui</small>':''}</span></button>`;h+=view==='sky'?skyEventsOn(d.date).filter(e=>!e.station).map(e=>`<span class="pill sky ${skyClass(e)}">${escapeCal(skyEventLabel(e))}</span>`).join(''):calData.events.filter(e=>eventVisible(e)&&localKey(e.date)===d.date).map(e=>eventCalendarLabel(e,'pill '+(e.kind==='station'?'station':e.kind==='solar'?'solar':'moon'))).join('');if(checked('lunar-conjunctions'))h+=conjonctionsLunairesLe(d.date).map(p=>`<span class="pill lunar-highlight" title="${escapeCal(p.titre)} · ${heureConjonction(p.date)}">☾ Lune–${escapeCal(p.planete)} · ${heureConjonction(p.date)}</span>`).join('');const notesDuJour=calData.notes.filter(n=>!n.est_periode&&noteConcerneDate(n,d.date));const n=notesDuJour.length;const titreNotes=notesDuJour.map(note=>periodeNote(note)||('Note du '+note.date.split('-').reverse().join('.'))).join(' · ');if(checked('journal')&&n)h+=`<span class="cal-journal-marker" title="${escapeCal(titreNotes)}" aria-label="${n} entrée${n>1?'s':''} dans le journal"><span aria-hidden="true">📖</span><small aria-hidden="true">${n}</small></span>`;h+=repereMeteo(d)+'</div>'});
  for(const b of bands){const {g,index,first,last,lane}=b;
  if(b.skyStation){const p=b.skyStation;const position=week.findIndex(d=>d?.date===p.changement);const marker=position>=first&&position<=last?`<span class="cal-star" style="left:${(position-first+.5)/(last-first+1)*100}%" title="${escapeCal(p.planete)} devient ${escapeCal(p.direction)} le ${skyDate(p.changement)}">${p.direction==='direct'?'D':'R'}</span>`:'';h+=`<button class="cal-band cal-sky-station ${skyMoverKind(p)}" style="grid-column:${first+1} / ${last+2};grid-row:1;--band-lane:${lane}" data-date="${position>=first&&position<=last?p.changement:week[first].date}" title="${escapeCal(p.planete)} stationnaire du ${skyDate(p.debut)} au ${skyDate(p.fin)}" aria-label="${escapeCal(p.planete)} stationnaire du ${skyDate(p.debut)} au ${skyDate(p.fin)}, devient ${escapeCal(p.direction)} le ${skyDate(p.changement)}"><span class="cal-band-label">${p.debut<week[first].date?'← ':''}${escapeCal(p.planete)} stationnaire${p.fin>week[last].date?' →':''}</span>${marker}</button>`;continue;}
  if(b.retroGroup){const planets=[...new Set(b.retroGroup.map(p=>p.planete))];h+=`<button type="button" class="cal-band cal-sky-retro ${b.retroKind}" style="grid-column:${first+1} / ${last+2};grid-row:1;--band-lane:${lane}" data-retro-date="${week[first].date}" title="${escapeCal(planets.join(', '))} rétrograde${planets.length>1?'s':''} · ouvrir le détail"><span class="cal-band-label">${b.retroKind==='personal'?'Mercure · Vénus · Mars':'Jupiter à Pluton'} : ${escapeCal(planets.join(', '))} rétrograde${planets.length>1?'s':''}</span></button>`;continue;}
@@ -317,7 +338,7 @@ function drawCal(){
  if(b.climate){h+=`<button class="cal-band cal-climate" style="grid-column:${first+1} / ${last+2};grid-row:1;--band-lane:${lane}" data-climate="${b.climate.join(',')}" title="${escapeCal(g.label)} : accéder aux transits de fond du mois en cours" aria-label="${escapeCal(g.label)} : accéder aux transits de fond du mois en cours"><span class="cal-band-label">${escapeCal(g.label)}</span><span class="cal-band-expand" aria-hidden="true">＋</span></button>`;continue;}
 const before=bounds(g)[0]<+new Date(week[first].debut),after=bounds(g)[1]>+new Date(week[last].fin);const exact=exactDays(g);let stars='';let firstStar=null;for(let i=first;i<=last;i++)if(exact.includes(week[i].date)){const pos=((i-first+.5)/(last-first+1))*100;if(firstStar===null)firstStar=pos;stars+=`<span class="cal-star" style="left:${pos}%" title="Passage exact le ${week[i].date}">★</span>`;}
  h+=`<button data-planet="${escapeCal(g.planete)}" class="cal-band ${g.maitre?'cal-ruler':''} ${g.lente?'cal-slow':''} ${before?'continues-before':''} ${after?'continues-after':''}" style="grid-column:${first+1} / ${last+2};grid-row:1;--band-lane:${lane}" data-group="${index}" data-date="${week[first].date}" title="${escapeCal(g.label)} · ${fmt(g.start)} → ${fmt(g.end)}" aria-label="${escapeCal(g.label)} du ${fmt(g.start)} au ${fmt(g.end)}${exact.length?', passage exact : '+exact.join(', '):''}"><span class="cal-band-label" style="${firstStar===null?'':`max-width:calc(${firstStar}% - 13px)`}">${before?'← ':''}${escapeCal(g.label)}${g.maitre?' · Maître d’Asc.':''}${after?' →':''}</span>${stars}</button>`}
- h+='</div>'}
+ h+=periodesJournal.html+'</div>'}
  el('grid').innerHTML=h;el('grid').querySelectorAll('.day[data-date],.cal-sky-station[data-date]').forEach(b=>b.onclick=ev=>{if(ev.target.closest('a'))return;selected=calData.jours.find(d=>d.date===b.dataset.date);selectedGroup=null;selectedClimate=null;selectedSkyPeriod=null;drawCal()});el('grid').querySelectorAll('[data-sky-period]').forEach(b=>b.onclick=()=>{selected=calData.jours.find(d=>d.date===b.dataset.date);selectedSkyPeriod=+b.dataset.skyPeriod;drawCal()});el('grid').querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>{selectedGroup=+b.dataset.group;selected=calData.jours.find(d=>d.date===b.dataset.date)||selected;selectedClimate=null;drawCal()});el('grid').querySelectorAll('[data-climate],[data-sky-climate]').forEach(b=>b.onclick=()=>{const panel=el('background');panel?.scrollIntoView?.({behavior:'smooth',block:'start'});panel?.focus?.({preventScroll:true})});if(el('periods'))el('periods').parentElement.hidden=view==='sky'||!checked('mars');drawPeriods();drawBackground();detailCal();}
 function drawBackground(){
  const panel=el('background');if(!panel)return;
