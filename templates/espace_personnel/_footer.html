@@ -1,11 +1,11 @@
-<link rel="stylesheet" href="{{ url_for('static', filename='espace-footer.css', v='20261209-reperes') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='espace-footer.css', v='20261228-etoiles') }}">
 <footer class="espace-footer">
-    {% if not outils_mails_admin and droits_compte_espace and droits_compte_espace.code in ['espace_gratuit', 'boussole_lunaire'] %}
+    {% if droits_compte_espace %}
     <div class="espace-formules-legende" aria-label="Signification des repères d’abonnement">
-        <p>Les repères signalent les fonctions non incluses dans ta formule.</p>
+        <p>Les repères indiquent la formule qui inclut chaque fonction.</p>
         <ul>
             <li><a href="{{ url_for('boussole.index') }}"><span class="espace-legende-symbole espace-legende-symbole--boussole" aria-hidden="true">✦</span> Dès Boussole lunaire</a></li>
-            <li><a href="/abonnements#accompagnement-astral"><span class="espace-legende-symbole espace-legende-symbole--accompagnement" aria-hidden="true">◆</span> Accompagnement Astral</a></li>
+            <li><a href="/abonnements#accompagnement-astral"><span class="espace-legende-symbole espace-legende-symbole--accompagnement" aria-hidden="true">✦</span> Accompagnement Astral</a></li>
         </ul>
     </div>
     {% endif %}

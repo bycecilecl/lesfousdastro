@@ -1,7 +1,8 @@
-{% macro repere_formule(fonction) -%}
-  {%- if fonction and not fonction.incluse and not outils_mails_admin -%}
-    {%- set boussole = fonction.formule == 'Boussole lunaire' -%}
-    {%- set description = ('Contenus en préparation, prévus dès ' if fonction.en_preparation else 'Inclus dès ') ~ fonction.formule -%}
-    <span class="espace-plan-repere espace-plan-repere--{{ 'boussole' if boussole else 'accompagnement' }}" title="{{ description }}"><span aria-hidden="true">{{ '✦' if boussole else '◆' }}</span><span class="espace-plan-visually-hidden"> — {{ description }}</span></span>
+{% macro repere_formule(fonction=none, formule=none) -%}
+  {%- set formule = formule or (fonction.formule if fonction else none) -%}
+  {%- if formule -%}
+    {%- set boussole = formule == 'Boussole lunaire' -%}
+    {%- set description = ('Contenus en préparation, prévus dès ' if fonction and fonction.en_preparation else 'Inclus dès ') ~ formule -%}
+    <span class="espace-plan-repere espace-plan-repere--{{ 'boussole' if boussole else 'accompagnement' }}" title="{{ description }}"><span aria-hidden="true">✦</span><span class="espace-plan-visually-hidden"> — {{ description }}</span></span>
   {%- endif -%}
 {%- endmacro %}

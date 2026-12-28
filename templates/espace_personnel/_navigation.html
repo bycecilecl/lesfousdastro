@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="{{ url_for('static', filename='fonctions-espace.css', v='20261209-reperes') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='fonctions-espace.css', v='20261228-etoiles') }}">
 {% from 'espace_personnel/partials/reperes_formules.html' import repere_formule with context %}
 <link rel="stylesheet" href="{{ url_for('static', filename='espace-navigation.css', v='20261214-menu-fixe-retours') }}">
 {% set rubrique = request.endpoint %}
@@ -46,7 +46,7 @@
   <nav class="espace-navigation-panel" aria-label="Navigation de mon espace">
     <a class="espace-navigation-brand" href="{{ url_for('espace_personnel.accueil') }}"><span aria-hidden="true">☾</span> Mon espace astral</a>
     <link rel="stylesheet" href="{{ url_for('static', filename='parcours-abonnement.css', v='20261210') }}">
-    <a class="espace-navigation-link formule-navigation" href="{{ url_for('abonnement_client.mon_abonnement') }}"><span>{{ 'Abonnement gratuit' if droits_compte_espace.code == 'espace_gratuit' else droits_compte_espace.libelle }}</span><small>{{ 'Choisir ou mettre à jour ma formule →' if droits_compte_espace.code == 'espace_gratuit' else 'Gérer mon abonnement →' }}</small></a>
+    <a class="espace-navigation-link formule-navigation" href="{{ url_for('abonnement_client.mon_abonnement') }}"><span>{{ 'Abonnement gratuit' if droits_compte_espace.code == 'espace_gratuit' else droits_compte_espace.libelle }}{% if droits_compte_espace.code != 'espace_gratuit' %}{{ repere_formule(formule='Boussole lunaire' if droits_compte_espace.code == 'boussole_lunaire' else 'Accompagnement Astral') }}{% endif %}</span><small>{{ 'Choisir ou mettre à jour ma formule →' if droits_compte_espace.code == 'espace_gratuit' else 'Gérer mon abonnement →' }}</small></a>
     {% if outils_mails_admin %}
       <a class="espace-navigation-link{% if rubrique == 'admin_beta.notifications' %} is-current{% endif %}" href="{{ url_for('admin_beta.notifications') }}" data-notifications-url="{{ url_for('admin_beta.compteur_notifications') }}"{% if rubrique == 'admin_beta.notifications' %} aria-current="page"{% endif %}>Notifications <span class="espace-notifications-badge" data-notifications-count {% if not nombre_notifications_admin %}hidden{% endif %} aria-label="{{ nombre_notifications_admin }} notifications non lues">{{ nombre_notifications_admin }}</span></a>
     {% endif %}
@@ -70,11 +70,12 @@
     {% set cle_fonction = {'espace_personnel.energies_du_moment':'transits', 'espace_personnel.mon_suivi':'bilan', 'espace_personnel.laboratoire':'mecanismes', 'espace_personnel.cycles_lunaires':'boussole'}.get(endpoint) %}
     {% set fonction = fonction_espace(cle_fonction) if cle_fonction else none %}
     {% set lien_rubrique = (fonction.decouvrir_url if fonction and not fonction.incluse and not outils_mails_admin else url_for('espace_personnel.ciel_natal', vue='transits')) if cle_fonction == 'transits' else url_for(endpoint) %}
-    <a class="espace-navigation-link{% if rubrique == endpoint %} is-current{% endif %}" href="{{ lien_rubrique }}"{% if rubrique == endpoint %} aria-current="page"{% endif %}><span>{{ libelle }}{% if endpoint == 'lunaisons.index' %}<span class="espace-nouveautes-badge" data-nouveautes="lunaisons" aria-live="polite" aria-atomic="true" hidden></span>{% endif %}</span>{{ repere_formule(fonction) }}</a>
+    {% set formule_repere = {'espace_personnel.accompagnement': 'Accompagnement Astral', 'abonnement_client.mes_mails': 'Boussole lunaire'}.get(endpoint) %}
+    <a class="espace-navigation-link{% if rubrique == endpoint %} is-current{% endif %}" href="{{ lien_rubrique }}"{% if rubrique == endpoint %} aria-current="page"{% endif %}><span>{{ libelle }}{% if endpoint == 'lunaisons.index' %}<span class="espace-nouveautes-badge" data-nouveautes="lunaisons" aria-live="polite" aria-atomic="true" hidden></span>{% endif %}</span>{{ repere_formule(fonction, formule=formule_repere) }}</a>
     {% endfor %}
     <div class="espace-navigation-group">
       <p class="espace-navigation-label">Communauté</p>
-      {% if acces_profils_membres is defined and acces_profils_membres() %}<a class="espace-navigation-link{% if rubrique == 'profils_membres.index' %} is-current{% endif %}" href="{{ url_for('profils_membres.index') }}"{% if rubrique == 'profils_membres.index' %} aria-current="page"{% endif %}>Les membres</a>{% endif %}
+      {% if acces_profils_membres is defined and acces_profils_membres() %}<a class="espace-navigation-link{% if rubrique == 'profils_membres.index' %} is-current{% endif %}" href="{{ url_for('profils_membres.index') }}"{% if rubrique == 'profils_membres.index' %} aria-current="page"{% endif %}><span>Les membres</span>{{ repere_formule(formule='Boussole lunaire') }}</a>{% endif %}
       <a class="espace-navigation-link{% if rubrique == 'espace_personnel.on_decortique' %} is-current{% endif %}" href="{{ url_for('espace_personnel.on_decortique') }}"{% if rubrique == 'espace_personnel.on_decortique' %} aria-current="page"{% endif %}><span>On décortique<span class="espace-nouveautes-badge" data-nouveautes="on_decortique" aria-live="polite" aria-atomic="true" hidden></span></span>{{ repere_formule(fonction_espace('on-decortique')) }}</a>
       {% for endpoint, libelle in [
         ('communaute.index', 'Nos partages'),
@@ -82,7 +83,7 @@
         ('communaute.ressources', 'Les ressources'),
         ('communaute.mots_accueil', 'Les mots de Cécile')
       ] %}
-      <a class="espace-navigation-link{% if rubrique == endpoint %} is-current{% endif %}" href="{{ url_for(endpoint) }}"{% if rubrique == endpoint %} aria-current="page"{% endif %}>{{ libelle }}</a>
+      <a class="espace-navigation-link{% if rubrique == endpoint %} is-current{% endif %}" href="{{ url_for(endpoint) }}"{% if rubrique == endpoint %} aria-current="page"{% endif %}><span>{{ libelle }}</span>{% if endpoint in ['communaute.index', 'communaute.salon', 'communaute.ressources'] %}{{ repere_formule(formule='Accompagnement Astral') }}{% endif %}</a>
       {% endfor %}
     </div>
     {% if retours_beta_accessibles is defined and retours_beta_accessibles() %}

@@ -32,6 +32,7 @@ GLYPHES_SIGNES = ("♈", "♉", "♊", "♋", "♌", "♍", "♎", "♏", "♐",
 ROMAINS = ("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII")
 PAR_NOM = {p[0]: p for p in PLANETES}
 ANGLES = {"Ascendant": ("as", "AS"), "Descendant": ("dc", "DC"), "MC": ("mc", "MC"), "FC": ("fc", "FC")}
+AXES_OPPOSES = {frozenset(("Ascendant", "Descendant")), frozenset(("MC", "FC"))}
 ASPECTS = {
     "conjonction": ("Conjonction", "conjonction"),
     "sextile": ("Sextile", "harmonieux"),
@@ -161,6 +162,9 @@ def _aspects_natals(theme, points):
         a, b = _nom_point(aspect.get("planete1")), _nom_point(aspect.get("planete2"))
         genre = _normaliser(aspect.get("aspect"))
         if a not in points or b not in points or a == b or genre not in ASPECTS:
+            continue
+        # Deux extrémités d'un même axe : ne pas les présenter comme un aspect natal.
+        if genre == "opposition" and frozenset((a, b)) in AXES_OPPOSES:
             continue
         cle = (tuple(sorted((a, b))), genre)
         if cle in vus:

@@ -980,6 +980,23 @@ def modifier_observation_mecanisme(observation_id):
     return redirect(url_for("espace_personnel.fiche_mecanisme", mecanisme_id=mecanisme.id) + f"#observation-{observation.id}")
 
 
+def _retour_vers_mon_profil(ancre=None):
+    """Garde le contexte utile, sans quitter le profil après un enregistrement."""
+    parcours = request.args.get("parcours")
+    parametres = {}
+    if parcours in {"abonnement", "abonnement-beta"}:
+        parametres["parcours"] = parcours
+    elif parcours == "lunaison":
+        from utils.lunaison_gratuite import verifier_reference
+        try:
+            nature, jour = verifier_reference(request.args.get("nature"), request.args.get("date_utc"))
+        except (ValueError, TypeError):
+            pass
+        else:
+            parametres.update(parcours=parcours, nature=nature, date_utc=jour)
+    return url_for("espace_personnel.profil", _anchor=ancre, **parametres)
+
+
 @espace_personnel_bp.route("/profil", methods=["GET", "POST"])
 def profil():
     utilisateur_id = session.get("utilisateur_espace_id")
@@ -993,15 +1010,12 @@ def profil():
         csrf = secrets.token_urlsafe(32)
         session["espace_profil_csrf"] = csrf
     profil_astral = ProfilAstral.query.filter_by(utilisateur_id=utilisateur.id).first()
-    nouveau_profil = profil_astral is None
-    destination_lunaison = None
     if request.args.get("parcours") == "lunaison":
         from utils.lunaison_gratuite import verifier_reference
         try:
-            nature, jour = verifier_reference(request.args.get("nature"), request.args.get("date_utc"))
+            verifier_reference(request.args.get("nature"), request.args.get("date_utc"))
         except (ValueError, TypeError):
             abort(400, description="Reviens aux lunaisons pour compléter ton profil.")
-        destination_lunaison = url_for("lunaisons.personnelle", nature=nature, date_utc=jour)
     if request.method == "POST":
         if not hmac.compare_digest(request.form.get("profil_csrf", ""), csrf):
             return render_template(
@@ -1079,14 +1093,7 @@ def profil():
                 erreur="Le profil n’a pas pu être enregistré. Réessaie plus tard.",
             ), 503
         flash("Ton profil astral est enregistré.", "success")
-        if destination_lunaison:
-            return redirect(destination_lunaison)
-        if request.args.get("parcours") == "abonnement":
-            return redirect(url_for("abonnement_client.mon_abonnement"))
-        if nouveau_profil:
-            flash("Ton profil est prêt. Tu peux continuer gratuitement ou choisir Boussole.", "success")
-            return redirect(url_for("abonnement_client.mon_abonnement"))
-        return redirect(url_for("espace_personnel.profil"))
+        return redirect(_retour_vers_mon_profil("donnees-naissance"), code=303)
 
     return render_template(
         "espace_personnel/profil.html", profil=profil_astral,
@@ -1134,9 +1141,7 @@ def modifier_ville_cycles():
         flash("La ville des cycles n’a pas pu être enregistrée.", "error")
     else:
         flash("La ville de tes cycles est enregistrée.", "success")
-    if request.args.get("parcours") == "abonnement":
-        return redirect(url_for("abonnement_client.mon_abonnement"))
-    return redirect(url_for("espace_personnel.profil") + "#ville-cycles")
+    return redirect(_retour_vers_mon_profil("ville-cycles"), code=303)
 
 
 @espace_personnel_bp.route("/profil/situation", methods=["POST"])
@@ -1205,7 +1210,7 @@ def ciel_natal():
                 statut = 400
         except Exception:
             current_app.logger.exception("Roue du ciel natal momentanément indisponible")
-            erreur_carte = "La roue n’a pas pu être préparée. Tes données et ta carte importée restent disponibles."
+            erreur_carte = "La roue n’a pas pu être préparée. Tes données de naissance restent enregistrées. Réessaie plus tard."
 
     transits_visibles = None
     if roue and vue == "transits":
@@ -1610,7 +1615,7 @@ def calendrier():
         donnees["conjonctions_lunaires_indisponibles"] = True
     try:
         from utils.ciel_collectif import ciel_collectif_mois
-        ciel = ciel_collectif_mois(annee, mois, inclure_periodes=True)
+        ciel = ciel_collectif_mois(annee, mois, inclure_periodes=True, fuseau=tzid)
         donnees["ciel_collectif"] = {
             "evenements": [{**evenement, "date": evenement["date"].isoformat()}
                            for evenement in ciel["evenements"]],

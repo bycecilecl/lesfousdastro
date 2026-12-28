@@ -4,7 +4,6 @@
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='roue-natale.css', v='20261223-glyphe-pluton') }}">
 {% if vue_carte == 'transits' %}<link rel="stylesheet" href="{{ url_for('static', filename='lectures-transits-carte.css', v='20261223-glyphe-pluton') }}">{% endif %}
-{% set carte_natale = carte_natale_du_membre() if carte_natale_du_membre is defined else none %}
 {% set parcours = request.args.get('parcours') if request.args.get('parcours') in ['abonnement', 'abonnement-beta'] else none %}
 {% set retour_profil = url_for('espace_personnel.profil', parcours=parcours) if parcours else url_for('espace_personnel.profil') %}
 {% include 'espace_personnel/_navigation.html' %}
@@ -17,7 +16,6 @@
   {% for categorie,message in get_flashed_messages(with_categories=true) %}<p class="ciel-card" role="status">{{ message }}</p>{% endfor %}
   {% if not theme %}
     <section class="ciel-card ciel-empty"><h2>Mon thème de naissance</h2><p>Enregistre ta date, ton heure précise et ta ville de naissance pour afficher ta carte.</p><a class="ciel-button" href="{{ retour_profil }}">Compléter mon profil</a></section>
-    {% if carte_natale %}<section class="ciel-card">{% include 'espace_personnel/partials/carte_natale.html' %}</section>{% endif %}
   {% else %}
     <nav class="ciel-tabs" aria-label="Vue de la carte">
       <a href="{{ url_for('espace_personnel.ciel_natal', parcours=parcours, _anchor='ma-roue-natale') }}" {% if vue_carte == 'natal' %}aria-current="page"{% endif %}>Mon thème</a>
@@ -25,7 +23,6 @@
     </nav>
     {% if erreur_carte %}<section class="ciel-card ciel-erreur" role="alert"><h2>La carte n’est pas disponible</h2><p>{{ erreur_carte }}</p><p><a href="{{ retour_profil }}">Vérifier mon profil</a>{% if transits_autorises %} · <a href="{{ url_for('espace_personnel.ciel_natal', vue='transits', parcours=parcours) }}">Afficher les transits de maintenant</a>{% endif %}</p></section>{% endif %}
     {% if roue %}{% include 'espace_personnel/partials/roue_natale.html' %}{% endif %}
-    <details class="ciel-card ciel-details"><summary>Ma carte importée ou préparée par Cécile</summary>{% include 'espace_personnel/partials/carte_natale.html' %}</details>
     <details class="ciel-card ciel-details"><summary>Tous les placements de mon profil</summary><div class="ciel-grid">{% for nom,placement in theme.get('planetes',{}).items() %}<article class="placement"><strong>{{ nom }}{% if placement.get('retrograde') %} ℞{% endif %}</strong><span>{{ placement.get('degre_dans_signe',placement.get('degre','—')) }}° {{ placement.get('signe','') }}</span>{% if placement.get('maison') %}<span>Maison {{ placement.get('maison') }}</span>{% endif %}</article>{% endfor %}</div></details>
     <details class="ciel-card ciel-details"><summary>Configurations astrologiques</summary>{% for configuration in theme.get('configurations_majeures',[]) %}<article class="configuration"><strong>{{ configuration.get('type','Configuration')|replace('_',' ') }}</strong>{% if configuration.get('planetes') %} · {{ configuration.get('planetes')|join(', ') }}{% endif %}</article>{% else %}<p class="ciel-intro">Aucune configuration majeure enregistrée dans ce thème.</p>{% endfor %}</details>
   {% endif %}

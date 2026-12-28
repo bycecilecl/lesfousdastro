@@ -4,7 +4,7 @@
 .espace-acces-note ul{margin:8px 0 0;padding:0;list-style:none}
 .espace-acces-note li{margin:6px 0;padding:0;font-size:inherit;line-height:inherit}
 .espace-acces-note .espace-acces-boussole{color:#237a53}
-.espace-acces-note .espace-acces-accompagnement{color:#754996}
+.espace-acces-note .espace-acces-accompagnement{color:#946324}
 .espace-acces-note .espace-acces-liens{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:12px;padding:0;background:none;border:0}
 .espace-acces-note .espace-acces-liens a{color:#1f628e;font-size:.85rem;font-weight:650;line-height:1.6;text-decoration:underline;text-underline-offset:3px}
 .espace-acces-note a:focus-visible{outline:3px solid #16838c;outline-offset:4px}

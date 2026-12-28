@@ -15,8 +15,8 @@ body{background:linear-gradient(135deg,#1f628e 0%,#00a8a8 55%,#c0f0f7 100%);font
 .espace-discovery--soignee .discovery-use p{margin:0;font-size:1rem;line-height:1.8}
 .discovery-access{padding:4px 0;min-width:0}
 .espace-discovery--soignee .discovery-access p{margin:14px 0;color:#536c76;font-size:.98rem;line-height:1.75}
-.espace-discovery--soignee .discovery-plan{display:inline-flex;align-items:center;gap:9px;color:#65437e;font-size:.82rem;font-weight:650;line-height:1.5}
-.discovery-plan-symbol{font-size:.75rem;color:#8456a3}
+.espace-discovery--soignee .discovery-plan{display:inline-flex;align-items:center;gap:9px;color:#946324;font-size:.82rem;font-weight:650;line-height:1.5}
+.discovery-plan-symbol{font-size:1rem;color:#946324}
 .discovery-plan--boussole .discovery-plan-symbol{font-size:1rem;color:#237a53}
 .espace-discovery--soignee a.discovery-button{display:inline-block;max-width:100%;padding:12px 20px;border-radius:999px;background:linear-gradient(110deg,#009e9e,#1f628e);box-shadow:0 6px 16px #164f781a;color:#fff;font-size:.95rem;font-weight:700;line-height:1.5;text-decoration:none;transition:box-shadow .15s,background .15s}
 .espace-discovery--soignee a.discovery-button:hover{background:#1f628e;box-shadow:0 8px 20px #164f7830}
@@ -47,7 +47,7 @@ body{background:linear-gradient(135deg,#1f628e 0%,#00a8a8 55%,#c0f0f7 100%);font
           <p>Cette fonction est incluse dans ta formule actuelle.</p>
           <a class="discovery-button" href="{{ fonction.ouvrir_url }}">Ouvrir cette fonction →</a>
         {% else %}
-          <span class="discovery-plan{% if fonction.formule == 'Boussole lunaire' %} discovery-plan--boussole{% endif %}"><span class="discovery-plan-symbol" aria-hidden="true">{{ '✦' if fonction.formule == 'Boussole lunaire' else '◆' }}</span>{% if droits_compte_espace.code == 'espace_gratuit' %}Non inclus dans ton compte gratuit · {% else %}Inclus avec {% endif %}{{ fonction.formule }}</span>
+          <span class="discovery-plan{% if fonction.formule == 'Boussole lunaire' %} discovery-plan--boussole{% endif %}"><span class="discovery-plan-symbol" aria-hidden="true">✦</span>{% if droits_compte_espace.code == 'espace_gratuit' %}Non inclus dans ton compte gratuit · {% else %}Inclus avec {% endif %}{{ fonction.formule }}</span>
           <p>{% if droits_compte_espace.code == 'espace_gratuit' and fonction.formule == 'Accompagnement Astral' %}Cette fonction sera accessible avec Accompagnement Astral à son ouverture, prévue en janvier 2027. Tu peux t’inscrire pour être prévenu.{% else %}Pour utiliser cette fonction, retrouve le détail de la formule {{ fonction.formule }}.{% endif %}</p>
           <a class="discovery-button" href="{{ fonction.offre_url }}">{{ 'Souscrire à Boussole · 4,99 €/mois' if fonction.formule == 'Boussole lunaire' else 'Découvrir ' ~ fonction.formule }} →</a>
         {% endif %}

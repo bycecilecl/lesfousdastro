@@ -12,7 +12,7 @@
         <a class="home-text-link" href="{{ url_for('espace_personnel.profil') }}">Compléter mon profil →</a>
     {% elif not droits_abonnement.transits_personnalises %}
         <h3>Tes transits personnels</h3><p class="home-reading">Les contacts à ton thème natal sont inclus dans Espace Astral.</p>
-        <span class="espace-plan-badge">🔒 Espace Astral</span><br><a class="home-text-link" href="{{ url_for('espace_personnel.decouvrir_fonction', fonction='transits') }}">Découvrir mes transits avec l’accompagnement →</a>
+        <span class="espace-plan-badge"><span aria-hidden="true">✦</span> Accompagnement Astral</span><br><a class="home-text-link" href="{{ url_for('espace_personnel.decouvrir_fonction', fonction='transits') }}">Découvrir mes transits avec l’accompagnement →</a>
     {% elif resume_indisponible %}
         <h3>Tes repères du jour</h3><p class="home-reading">Le résumé est momentanément indisponible. Tu peux toujours ouvrir ton calendrier.</p>
     {% else %}

@@ -11,6 +11,9 @@ from statistics import median
 import swisseph as swe
 
 from utils.transits.calcul_transits import PLANETES_SWISSEPH
+from utils.boucles_retrogrades import (
+    bornes_mois, boucles_du_mois, retrogradations_du_mois, stations_du_mois, stations_entre,
+)
 
 
 LENTES = ("Jupiter", "Saturne", "Uranus", "Neptune", "Pluton")
@@ -64,52 +67,41 @@ def _vitesse_reference(annee: int, mois: int, planete: str) -> float:
 
 
 @lru_cache(maxsize=36)
-def _periodes_stationnaires_mois(annee: int, mois: int) -> list[dict]:
+def _periodes_stationnaires_mois(annee: int, mois: int, fuseau="Europe/Paris") -> list[dict]:
     """Jours proches de la vitesse nulle autour d'un changement de direction."""
-    debut = date(annee, mois, 1)
-    fin = (debut.replace(day=28) + timedelta(days=4)).replace(day=1)
+    debut_local, fin_local = bornes_mois(annee, mois, fuseau)
+    debut, fin = debut_local.date(), fin_local.date()
     plage = [debut - timedelta(days=30) + timedelta(days=n)
              for n in range((fin - debut).days + 61)]
     periodes = []
+    stations = stations_entre(debut_local - timedelta(days=30), fin_local + timedelta(days=31))
     for planete in PLANETES_MOUVEMENT:
         # 20 % de la vitesse directe habituelle : seuil relatif, non universel.
         seuil = _vitesse_reference(annee, mois, planete) * .20
-        vitesses = {}
         stationnaires = {}
         for jour in plage:
-            minuit = datetime(jour.year, jour.month, jour.day, tzinfo=timezone.utc)
+            minuit = datetime(jour.year, jour.month, jour.day, tzinfo=debut_local.tzinfo)
             mesures = [_vitesse_instant(planete, minuit + timedelta(hours=heure))
                        for heure in (0, 12, 18)]
-            vitesses[jour] = mesures[1]
             stationnaires[jour] = min(abs(vitesse) for vitesse in mesures) <= seuil
-        deja_vus = set()
-        dernier_signe = None
-        dernier_jour = None
-        for jour in plage:
-            vitesse = vitesses[jour]
-            if vitesse == 0:
-                continue
-            signe = 1 if vitesse > 0 else -1
-            if dernier_signe is None or signe == dernier_signe:
-                dernier_signe, dernier_jour = signe, jour
-                continue
-            gauche = dernier_jour if stationnaires[dernier_jour] else jour
-            droite = jour
+        for station in (s for s in stations if s["planete"] == planete):
+            instant = station["instant"].astimezone(debut_local.tzinfo)
+            jour = instant.date()
+            gauche = droite = jour
             while stationnaires.get(gauche - timedelta(days=1), False):
                 gauche -= timedelta(days=1)
             while stationnaires.get(droite + timedelta(days=1), False):
                 droite += timedelta(days=1)
-            cle = (gauche, droite)
-            dernier_signe, dernier_jour = signe, jour
-            if cle in deja_vus or droite < debut or gauche >= fin:
+            if droite < debut or gauche >= fin:
                 continue
-            deja_vus.add(cle)
             periodes.append({
                 "planete": planete, "debut": max(gauche, debut),
                 "fin": min(droite, fin - timedelta(days=1)),
                 "avant_mois": gauche < debut, "apres_mois": droite >= fin,
                 "changement": jour,
-                "direction": "rétrograde" if vitesses[jour] < 0 else "direct",
+                "instant_changement": station["instant"].isoformat(),
+                "heure_locale": instant.strftime("%H h %M"),
+                "direction": station["direction"],
             })
     periodes.sort(key=lambda periode: (periode["debut"], periode["planete"]))
     return periodes
@@ -234,11 +226,8 @@ def _mois_calcule(annee: int, mois: int):
     jours = monthrange(annee, mois)[1]
     positions_par_jour = {}
     meilleurs = {}
-    stations = []
     entrees_signes = []
     precedentes = _positions(debut - timedelta(days=1))
-    directions = {planete: (1 if precedentes[planete][1] > 0 else -1)
-                  for planete in PLANETES_MOUVEMENT}
     for numero in range(jours):
         jour = debut + timedelta(days=numero)
         positions = _positions(jour)
@@ -248,17 +237,6 @@ def _mois_calcule(annee: int, mois: int):
             if cle not in meilleurs or orbe < meilleurs[cle][1]:
                 meilleurs[cle] = (jour, orbe)
         for planete in PLANETES_MOUVEMENT:
-            apres = positions[planete][1]
-            direction = 1 if apres > 0 else -1 if apres < 0 else 0
-            if direction and direction != directions[planete]:
-                stations.append({
-                    "date": jour,
-                    "titre": f"{planete} stationnaire, puis {'direct' if apres > 0 else 'rétrograde'}",
-                    "planete": planete,
-                    "direction": "direct" if apres > 0 else "rétrograde",
-                })
-            if direction:
-                directions[planete] = direction
             signe_avant = int(precedentes[planete][0] // 30)
             signe_apres = int(positions[planete][0] // 30)
             if signe_avant != signe_apres:
@@ -283,14 +261,16 @@ def _mois_calcule(annee: int, mois: int):
                 "lentes": premiere in LENTES and seconde in LENTES,
             })
     temps_forts.sort(key=lambda item: (item["date"], not item["lentes"], item["orbe"]))
-    return positions_par_jour, temps_forts, stations, entrees_signes
+    return positions_par_jour, temps_forts, entrees_signes
 
 
 def ciel_collectif_mois(annee: int, mois: int, *, jour_reference: date | None = None,
                        inclure_periodes: bool = False,
-                       inclure_stations: bool = False) -> dict:
+                       inclure_stations: bool = False, inclure_boucles: bool = False,
+                       fuseau: str = "Europe/Paris") -> dict:
     """Climat lent du jour et principaux rapprochements du mois, sans natal."""
-    positions_par_jour, temps_forts, stations, entrees_signes = _mois_calcule(annee, mois)
+    positions_par_jour, temps_forts, entrees_signes = _mois_calcule(annee, mois)
+    stations = stations_du_mois(annee, mois, fuseau)
     jour_reference = jour_reference or datetime.now(timezone.utc).date()
     if jour_reference not in positions_par_jour:
         jour_reference = date(annee, mois, 1)
@@ -313,30 +293,13 @@ def ciel_collectif_mois(annee: int, mois: int, *, jour_reference: date | None = 
         {"date": jour, "evenements": list(groupe)}
         for jour, groupe in groupby(evenements, key=lambda item: item["date"])
     ]
-    retrogradations = []
-    jours_du_mois = sorted(positions_par_jour)
-    for planete in PLANETES_MOUVEMENT:
-        debut_retro = None
-        for jour in jours_du_mois:
-            retrograde = positions_par_jour[jour][planete][1] < 0
-            if retrograde and debut_retro is None:
-                debut_retro = jour
-            elif not retrograde and debut_retro is not None:
-                retrogradations.append({"planete": planete, "debut": debut_retro,
-                                        "fin": jour - timedelta(days=1),
-                                        "avant_mois": debut_retro == jours_du_mois[0],
-                                        "apres_mois": False})
-                debut_retro = None
-        if debut_retro is not None:
-            retrogradations.append({"planete": planete, "debut": debut_retro,
-                                    "fin": jours_du_mois[-1],
-                                    "avant_mois": debut_retro == jours_du_mois[0],
-                                    "apres_mois": True})
-    retrogradations.sort(key=lambda item: (item["debut"], item["planete"]))
+    retrogradations = retrogradations_du_mois(annee, mois, fuseau)
     return {"jour_reference": jour_reference, "climat": climat,
             "temps_forts": temps_forts, "stations": stations,
             "entrees_signes": entrees_signes, "evenements": evenements,
             "groupes_dates": groupes_dates, "retrogradations": retrogradations,
             "periodes_aspects": _periodes_aspects_mois(annee, mois) if inclure_periodes else [],
-            "periodes_stationnaires": _periodes_stationnaires_mois(annee, mois)
-            if inclure_periodes or inclure_stations else []}
+            "periodes_stationnaires": _periodes_stationnaires_mois(annee, mois, fuseau)
+            if inclure_periodes or inclure_stations else [],
+            "boucles_retrogrades": boucles_du_mois(annee, mois, fuseau) if inclure_boucles else [],
+            "fuseau": fuseau}

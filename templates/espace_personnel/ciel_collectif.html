@@ -100,8 +100,8 @@ body { min-height: 100vh; background: linear-gradient(135deg, #1f628e, #00a8a8 5
     </section>
     <section class="ciel-section">
       <h2>Phases stationnaires de {{ titre_mois }}</h2>
-      <p>Les jours où chaque planète ralentit près de son changement de direction (vitesse au plus égale à 20 % de sa vitesse directe habituelle).</p>
-      {% if ciel.periodes_stationnaires %}<ul class="ciel-retro-list">{% for periode in ciel.periodes_stationnaires %}<li><strong>{{ periode.planete }}</strong> · du {{ periode.debut.strftime('%d/%m') }} au {{ periode.fin.strftime('%d/%m') }}{% if periode.avant_mois %} · commencée avant le mois{% endif %}{% if periode.apres_mois %} · continue après le mois{% endif %} · passage {{ periode.direction }} le {{ periode.changement.strftime('%d/%m') }}</li>{% endfor %}</ul>{% else %}<p class="ciel-empty">Aucune phase stationnaire retenue ce mois-ci.</p>{% endif %}
+      <p>Les jours où chaque planète ralentit près de son changement de direction (vitesse au plus égale à 20 % de sa vitesse directe habituelle). Le changement de direction exact est un instant, indiqué ci-dessous. Heures : {{ ciel.fuseau }}.</p>
+      {% if ciel.periodes_stationnaires %}<ul class="ciel-retro-list">{% for periode in ciel.periodes_stationnaires %}<li><strong>{{ periode.planete }}</strong> · du {{ periode.debut.strftime('%d/%m') }} au {{ periode.fin.strftime('%d/%m') }}{% if periode.avant_mois %} · commencée avant le mois{% endif %}{% if periode.apres_mois %} · continue après le mois{% endif %} · passage {{ periode.direction }} le {{ periode.changement.strftime('%d/%m') }}{% if periode.heure_locale %} à {{ periode.heure_locale }}{% endif %}</li>{% endfor %}</ul>{% else %}<p class="ciel-empty">Aucune phase stationnaire retenue ce mois-ci.</p>{% endif %}
     </section>
     <section class="ciel-section">
       <h2>Climat lent au {{ ciel.jour_reference.strftime('%d/%m/%Y') }}</h2>
