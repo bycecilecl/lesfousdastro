@@ -48,7 +48,7 @@
   </div>
 
   <footer class="accueil-bienvenue-pied">
-    <p>Si tu as besoin de plus amples informations, tu peux <a href="{{ url_for('pages_bp.contact') }}">m’écrire directement ici</a>.</p>
+    <p>Si tu as besoin de plus amples informations, tu peux <a href="{{ url_for('messagerie.contacter_cecile') }}">m’écrire directement dans ton espace</a>.</p>
     <p>À bientôt !<br>Cécile</p>
     {% if accueil_personnalisation.pret %}
     <form method="post" action="{{ url_for('espace_personnel.personnaliser_accueil') }}">

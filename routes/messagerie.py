@@ -1,4 +1,4 @@
-"""Messagerie privée ouverte par l'administratrice, réponses du membre uniquement."""
+"""Échanges privés entre Cécile et un membre, ouverts par l'un ou l'autre."""
 import re
 from datetime import timezone
 from uuid import uuid4
@@ -11,7 +11,7 @@ from models.espace_personnel import ConversationPrivee, UtilisateurEspace
 from utils.auth_espace import administratrice_connectee, utilisateur_connecte, verifier_csrf_espace
 from utils.messages_prives import (
     conversation_autorisee, envoyer, lire_messages, lister_conversations,
-    marquer_lus, nombre_non_lus, stockage_pret,
+    marquer_lus, nombre_non_lus, stockage_pret, administratrice_contact,
 )
 
 messagerie_bp = Blueprint("messagerie", __name__)
@@ -73,7 +73,21 @@ def index():
             lignes, page, pages = lister_conversations(utilisateur, request.args.get("page", 1, type=int) or 1)
     return render_template("messagerie/index.html", pret=pret, conversations=lignes,
         page=page, pages=pages, date_message=_date, conversation_cecile=conversation_cecile,
+        cecile_disponible=bool(pret and not utilisateur.est_administratrice and administratrice_contact()),
         contacts_prets=contacts_prets, contacts=contacts, contacts_page=contacts_page, contacts_pages=contacts_pages)
+
+
+@messagerie_bp.route("/mon-espace/messages/cecile", methods=["GET", "POST"])
+def contacter_cecile():
+    """Aucun fil vide à la visite ; le premier envoi crée l'échange privé."""
+    utilisateur = utilisateur_connecte()
+    if utilisateur.est_administratrice:
+        return redirect(url_for("messagerie.index"))
+    conversation = (ConversationPrivee.query.filter_by(membre_id=utilisateur.id).first()
+                    if stockage_pret() else None)
+    if conversation and request.method == "GET":
+        return redirect(url_for("messagerie.fil", conversation_id=conversation.id, _anchor="message-prive"))
+    return _afficher_fil(utilisateur, utilisateur, conversation)
 
 
 @messagerie_bp.route("/mon-espace/messages/compteur")
@@ -88,10 +102,12 @@ def _afficher_fil(utilisateur, membre, conversation):
     recu = request.form.get("nonce", "")
     nonce = recu if re.fullmatch(r"[a-f0-9]{32}", recu) else uuid4().hex
     destinataire_actif = bool(membre and membre.actif == 1)
-    if not utilisateur.est_administratrice and conversation:
-        destinataire_actif = UtilisateurEspace.query.filter_by(id=conversation.administratrice_id,
-            actif=1, est_administratrice=True).first() is not None
-    peut_envoyer = pret and destinataire_actif and (utilisateur.est_administratrice or conversation is not None)
+    if not utilisateur.est_administratrice:
+        administratrice = administratrice_contact() if pret else None
+        destinataire_actif = bool(destinataire_actif and administratrice
+            and membre.id == utilisateur.id
+            and (conversation is None or conversation.administratrice_id == administratrice.id))
+    peut_envoyer = pret and destinataire_actif
     if request.method == "POST":
         if not pret:
             abort(503, "La messagerie est en cours de préparation.")

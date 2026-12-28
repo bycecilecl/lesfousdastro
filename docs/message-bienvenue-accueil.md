@@ -9,7 +9,7 @@ Préparé dans `/Users/cecilecl/Documents/WEBSITE_FDA_LAST`, puis reporté dans 
 - « Ne plus afficher ce message » enregistre un choix privé dans la configuration existante de `preferences_accueil`. Aucun nouveau champ SQL ni migration.
 - « Personnaliser mon accueil » permet de réafficher le message. L’ordre et la visibilité des autres blocs restent conservés. Une réinitialisation de la disposition conserve le choix concernant le message.
 - Les écritures utilisent le compte connecté, la protection CSRF et la révision des préférences. Une modification concurrente demande de reprendre les derniers réglages.
-- Le lien pour écrire à Cécile ouvre la page Contact. La messagerie privée actuelle nécessite qu’un premier échange ait été ouvert par l’administratrice.
+- Le lien pour écrire à Cécile ouvre directement la messagerie de l’espace. Un membre peut envoyer le premier message, même avec un compte gratuit ; le fil est créé à l’envoi et reste privé.
 - Le cadeau d’anniversaire est une mention de l’offre ; aucun automatisme d’envoi de cadeau n’est ajouté.
 
 ## Droits des transits

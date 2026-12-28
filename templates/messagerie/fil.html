@@ -20,18 +20,24 @@
           <p class="mp-message-meta"><strong>{{ 'Toi' if message.auteur_id == utilisateur_espace.id else ('Cécile' if not outils_mails_admin else (membre.prenom if membre else 'Ancien membre')) }}</strong><span>{{ date_message(message.date_creation) }}</span></p>
           <p class="mp-message-text">{{ message.texte }}</p>
         </li>
-      {% else %}<li class="mp-empty">{% if outils_mails_admin %}Ton premier message ouvrira cet échange privé avec {{ membre.prenom }}.{% else %}Aucun message pour le moment.{% endif %}</li>{% endfor %}
+      {% else %}<li class="mp-empty">{% if outils_mails_admin %}Ton premier message ouvrira cet échange privé avec {{ membre.prenom }}.{% else %}Tu peux écrire ton premier message à Cécile ci-dessous.{% endif %}</li>{% endfor %}
       </ol>
       {% if peut_envoyer %}
       <form class="mp-form" method="post" data-message-form>
         <input type="hidden" name="csrf_token" value="{{ csrf_espace() }}">
         <input type="hidden" name="nonce" value="{{ nonce }}">
-        <label for="message-prive">{% if outils_mails_admin %}Ton message{% else %}Ta réponse à Cécile{% endif %}</label>
+        <label for="message-prive">{% if outils_mails_admin %}Ton message{% else %}Ton message à Cécile{% endif %}</label>
         <textarea id="message-prive" name="texte" rows="5" maxlength="5000" required placeholder="Écris ici…" aria-describedby="message-prive-aide">{{ texte }}</textarea>
         <p id="message-prive-aide" class="mp-muted">5 000 caractères maximum. Les messages sont conservés dans cet échange.</p>
         <button class="mp-button" type="submit">Envoyer le message</button>
       </form>
-      {% else %}<p class="mp-muted">Cet échange est conservé en lecture seule pour le moment.</p>{% endif %}
+      {% elif texte %}
+      <div class="mp-form">
+        <label for="message-conserve">Ton message conservé</label>
+        <textarea id="message-conserve" rows="5" readonly>{{ texte }}</textarea>
+        <p class="mp-muted">L’envoi est momentanément indisponible. Tu peux copier ton texte et réessayer plus tard.</p>
+      </div>
+      {% else %}<p class="mp-muted">{% if conversation %}Cet échange est conservé en lecture seule pour le moment.{% else %}Cécile ne peut pas recevoir de message pour le moment. Réessaie un peu plus tard.{% endif %}</p>{% endif %}
     {% endif %}
   </section>
 </main>

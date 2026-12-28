@@ -19,6 +19,11 @@ def stockage_pret():
     return g.messages_prives_prets
 
 
+def administratrice_contact():
+    """Le destinataire des premiers messages est choisi uniquement côté serveur."""
+    return UtilisateurEspace.query.filter_by(actif=1, est_administratrice=True).one_or_none()
+
+
 def _perimetre(utilisateur):
     return (ConversationPrivee.administratrice_id == utilisateur.id if utilisateur.est_administratrice
             else ConversationPrivee.membre_id == utilisateur.id)
@@ -112,11 +117,23 @@ def envoyer(utilisateur, membre, texte, nonce, *, conversation=None):
         raise ValueError("Recharge la page avant d’envoyer ton message.")
     if membre is None or membre.actif != 1 or membre.est_administratrice:
         raise ValueError("Ce membre ne peut pas recevoir de message pour le moment.")
+    if utilisateur is None or utilisateur.actif != 1:
+        raise ValueError("Reconnecte-toi à ton espace avant d’envoyer un message.")
     if utilisateur.est_administratrice:
-        if conversation is not None and conversation.administratrice_id != utilisateur.id:
+        administratrice_id = utilisateur.id
+        if conversation is not None and (conversation.administratrice_id != utilisateur.id
+                                         or conversation.membre_id != membre.id):
             raise ValueError("Cet échange n’est pas accessible.")
-    elif (conversation is None or conversation.membre_id != utilisateur.id or membre.id != utilisateur.id):
-        raise ValueError("Tu peux uniquement répondre à ton échange avec Cécile.")
+    else:
+        if membre.id != utilisateur.id or (conversation is not None
+                                            and conversation.membre_id != utilisateur.id):
+            raise ValueError("Tu peux uniquement écrire dans ton échange avec Cécile.")
+        administratrice = administratrice_contact()
+        if administratrice is None:
+            raise ValueError("Cécile ne peut pas recevoir de message pour le moment. Ton texte est conservé.")
+        administratrice_id = administratrice.id
+        if conversation is not None and conversation.administratrice_id != administratrice_id:
+            raise ValueError("Cet échange ne peut pas recevoir de message pour le moment.")
     existant = _envoi_existant(utilisateur, nonce, membre.id)
     if existant:
         return _verifier_doublon(existant, texte)
@@ -134,11 +151,11 @@ def envoyer(utilisateur, membre, texte, nonce, *, conversation=None):
             else:
                 raise ValueError("La messagerie est momentanément indisponible.")
             db.session.execute(insert(ConversationPrivee).values(
-                id=str(uuid4()), membre_id=membre.id, administratrice_id=utilisateur.id,
+                id=str(uuid4()), membre_id=membre.id, administratrice_id=administratrice_id,
                 dernier_lu_membre_id=0, dernier_lu_admin_id=0,
                 date_creation=maintenant, date_dernier_message=maintenant,
             ).on_conflict_do_nothing(index_elements=("membre_id",)))
-            conversation = ConversationPrivee.query.filter_by(membre_id=membre.id, administratrice_id=utilisateur.id).first()
+            conversation = ConversationPrivee.query.filter_by(membre_id=membre.id, administratrice_id=administratrice_id).first()
             if conversation is None:
                 raise ValueError("Cet échange n’est pas accessible.")
         # Sérialise les envois du fil AVANT l'allocation de l'identifiant du message.

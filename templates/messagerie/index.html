@@ -19,11 +19,14 @@
           <p class="mp-preview">{% if dernier.auteur_id == utilisateur_espace.id %}Toi : {% endif %}{{ dernier.texte|truncate(160) }}</p>
           <p class="mp-muted">{{ date_message(dernier.date_creation) }} · heure de Paris</p>
         </a>
-      {% else %}<p class="mp-empty">Aucun échange pour le moment. Le premier message que tu enverras depuis un compte ouvrira la conversation.</p>{% endfor %}
+      {% else %}<p class="mp-empty">Aucun échange pour le moment. Tu peux écrire à un membre depuis son compte ; les membres peuvent aussi te contacter directement.</p>{% endfor %}
       </div>
       {% if pages > 1 %}<nav class="mp-pagination" aria-label="Pages des conversations">{% if page > 1 %}<a href="{{ url_for('messagerie.index', page=page-1) }}">← Précédents</a>{% endif %}<span>Page {{ page }} sur {{ pages }}</span>{% if page < pages %}<a href="{{ url_for('messagerie.index', page=page+1) }}">Suivants →</a>{% endif %}</nav>{% endif %}
     {% elif conversation_cecile %}<h2>Mon échange avec Cécile</h2><a class="mp-button" href="{{ url_for('messagerie.fil', conversation_id=conversation_cecile.id) }}">Ouvrir mon échange avec Cécile →</a>
-    {% else %}<p>Cécile ne t’a pas encore envoyé de message privé. Lorsqu’elle t’écrira, tu retrouveras son message ici et tu pourras lui répondre.</p>{% endif %}
+    {% else %}<h2>Un message pour Cécile</h2><p>Une question sur ton espace ou ton abonnement ? Tu peux écrire directement à Cécile ici. L’échange reste privé entre vous deux.</p>
+      {% if cecile_disponible %}<a class="mp-button" href="{{ url_for('messagerie.contacter_cecile') }}">Écrire à Cécile →</a>
+      {% else %}<p class="mp-muted">Cécile ne peut pas recevoir de message pour le moment. Réessaie un peu plus tard.</p>{% endif %}
+    {% endif %}
   </section>
   {% if contacts_prets %}{% include 'membres/_conversations.html' %}{% endif %}
 </main>
