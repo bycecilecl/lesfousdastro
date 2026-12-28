@@ -41,7 +41,9 @@ body{background:linear-gradient(135deg,#1f628e 0%,#00a8a8 55%,#c0f0f7 100%);font
       <section class="espace-plan-panel discovery-use" aria-labelledby="discovery-use-title"><h2 id="discovery-use-title">Concrètement</h2><p>{{ fonction.exemple }}</p></section>
       <div class="discovery-access">
         {% if fonction.en_preparation %}
+          {% if reperes_formules.get(fonction.formule) and not fonction.incluse %}
           <span class="discovery-plan discovery-plan--boussole"><span class="discovery-plan-symbol" aria-hidden="true">✦</span>À venir dès Boussole lunaire</span>
+          {% endif %}
           <p>Cette rubrique est en préparation. Tu y retrouveras les prochains articles, vidéos et exemples commentés de Cécile.</p>
         {% elif fonction.incluse %}
           <p>Cette fonction est incluse dans ta formule actuelle.</p>

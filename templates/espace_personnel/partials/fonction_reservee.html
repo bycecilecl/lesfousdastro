@@ -1,7 +1,11 @@
 {% set fonction = fonction_espace(cle_fonction) %}
 {% if fonction and not fonction.ouverte %}
 <aside class="espace-plan-panel" aria-label="{{ fonction.titre }}">
+  {% if reperes_formules.get(fonction.formule) and not fonction.incluse %}
   <span class="espace-plan-badge{% if fonction.formule == 'Boussole lunaire' %} espace-plan-badge--boussole{% endif %}{% if fonction.en_preparation %} espace-plan-badge--soon{% endif %}"><span aria-hidden="true">✦</span> {% if fonction.en_preparation %}À venir · {% else %}Inclus avec {% endif %}{{ fonction.formule }}</span>
+  {% elif fonction.en_preparation %}
+  <span class="espace-plan-badge espace-plan-badge--soon">À venir</span>
+  {% endif %}
   <h3>{{ fonction.titre }}</h3>
   <p>{{ fonction.description }}</p>
   <a href="{{ fonction.decouvrir_url }}">{% if fonction.en_preparation %}Découvrir cette rubrique{% else %}Découvrir la fonction et la formule{% endif %} →</a>

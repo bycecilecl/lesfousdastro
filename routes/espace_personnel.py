@@ -3061,10 +3061,14 @@ def contexte_auth_espace():
     presentation = dict(droits,
         mecanismes=droits.get("mecanismes", droits.get("extraction_ia", False)),
         articles_abonnes=administratrice_connectee() or droits.get("articles_abonnes", droits.get("actif", False)))
+    reperes_formules = {
+        "Boussole lunaire": not droits["cycle_lunaire"],
+        "Accompagnement Astral": not presentation["mecanismes"],
+    }
     return {"csrf_espace": jeton_csrf_espace, "avatars_espace": AVATARS_ESPACE,
             "fonction_espace": lambda cle: fonction_espace(cle, presentation),
             "fonctions_espace": fonctions_espace(presentation),
-            "droits_compte_espace": droits,
+            "droits_compte_espace": droits, "reperes_formules": reperes_formules,
             "horoscopes_lunaisons_publies": publications_disponibles,
             "bilans_journal_auto_actifs": bilans_actifs(),
             "choix_reponses_journal": choix_reponses, "nature_observation_journal": nature_observation,

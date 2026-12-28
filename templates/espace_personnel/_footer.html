@@ -1,11 +1,15 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='espace-footer.css', v='20261228-etoiles-jaunes') }}">
 <footer class="espace-footer">
-    {% if droits_compte_espace %}
+    {% if reperes_formules['Boussole lunaire'] or reperes_formules['Accompagnement Astral'] %}
     <div class="espace-formules-legende" aria-label="Signification des repères d’abonnement">
-        <p>Les repères indiquent la formule qui inclut chaque fonction.</p>
+        <p>Les repères indiquent quelle formule donne accès aux fonctions réservées.</p>
         <ul>
+            {% if reperes_formules['Boussole lunaire'] %}
             <li><a href="{{ url_for('boussole.index') }}"><span class="espace-legende-symbole espace-legende-symbole--boussole" aria-hidden="true">✦</span> Dès Boussole lunaire</a></li>
+            {% endif %}
+            {% if reperes_formules['Accompagnement Astral'] %}
             <li><a href="/abonnements#accompagnement-astral"><span class="espace-legende-symbole espace-legende-symbole--accompagnement" aria-hidden="true">✦</span> Accompagnement Astral</a></li>
+            {% endif %}
         </ul>
     </div>
     {% endif %}
