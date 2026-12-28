@@ -1,4 +1,4 @@
-"""Cartes natales privées et retours bêta. Aucun appel IA, aucun envoi de mail."""
+"""Cartes natales privées et retours des membres. Aucun appel IA, aucun envoi de mail."""
 from io import BytesIO
 from pathlib import Path
 import base64
@@ -16,10 +16,9 @@ from werkzeug.utils import secure_filename
 
 from extensions import db
 from models.espace_personnel import (
-    AbonnementEspace, CarteNataleMembre, RetourBetaMembre,
+    CarteNataleMembre, RetourBetaMembre,
     UtilisateurEspace, utcnow,
 )
-from utils.acces_abonnement import acces_beta_actif
 from utils.auth_espace import administratrice_connectee, utilisateur_connecte, verifier_csrf_espace
 
 outils_membres_bp = Blueprint("outils_membres", __name__)
@@ -41,13 +40,9 @@ def carte_natale_du_membre():
 
 @outils_membres_bp.app_template_global()
 def retours_beta_accessibles():
+    """Tous les comptes connectés actifs peuvent donner leur avis, même gratuits."""
     utilisateur = utilisateur_connecte()
-    if utilisateur is None:
-        return False
-    if administratrice_connectee():
-        return True
-    abonnement = AbonnementEspace.query.filter_by(utilisateur_id=utilisateur.id).first()
-    return acces_beta_actif(abonnement)
+    return bool(utilisateur and utilisateur.actif == 1)
 
 
 @outils_membres_bp.before_request
@@ -230,11 +225,13 @@ def voir_carte_admin(utilisateur_id):
 def retours_beta():
     if not retours_beta_accessibles():
         abort(404)
+    if request.content_length is not None and request.content_length > 65536:
+        abort(413, "Ton retour est trop volumineux.")
     pret = _table_prete(RetourBetaMembre)
     erreur = None
     if request.method == "POST":
         if not pret:
-            abort(503, "Le stockage des retours bêta n’est pas encore préparé.")
+            abort(503, "Le stockage des retours n’est pas encore préparé.")
         try:
             objet = request.form.get("objet", "").strip()
             texte = request.form.get("texte", "").strip()
@@ -251,6 +248,9 @@ def retours_beta():
             utilisateur_id = utilisateur_connecte().id
             deja = RetourBetaMembre.query.filter_by(nonce=nonce, utilisateur_id=utilisateur_id).first()
             if deja is None:
+                from utils.auth_espace import autoriser_tentative
+                if not autoriser_tentative("feedback_membre", str(utilisateur_id), maximum=10, secondes=3600):
+                    raise ValueError("Tu as envoyé plusieurs retours récemment. Garde ton texte et réessaie un peu plus tard.")
                 db.session.add(RetourBetaMembre(utilisateur_id=utilisateur_id, objet=objet,
                     texte=texte, page_concernee=page or None, nonce=nonce))
                 db.session.commit()

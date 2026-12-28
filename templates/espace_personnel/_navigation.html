@@ -88,7 +88,7 @@
     </div>
     {% if retours_beta_accessibles is defined and retours_beta_accessibles() %}
     <div class="espace-navigation-group">
-      <p class="espace-navigation-label">Bêta-test</p>
+      <p class="espace-navigation-label">Ton avis</p>
       <a class="espace-navigation-link{% if rubrique == 'outils_membres.retours_beta' %} is-current{% endif %}" href="{{ url_for('outils_membres.retours_beta') }}"{% if rubrique == 'outils_membres.retours_beta' %} aria-current="page"{% endif %}>Ton feedback</a>
     </div>
     {% endif %}
@@ -104,7 +104,7 @@
       <a class="espace-navigation-link{% if rubrique == 'espace_personnel.emails_cycle' %} is-current{% endif %}" href="{{ url_for('espace_personnel.emails_cycle') }}"{% if rubrique == 'espace_personnel.emails_cycle' %} aria-current="page"{% endif %}>Administration des mails</a>
       <a class="espace-navigation-link" href="{{ url_for('admin_lunaisons.index') }}">Mes lectures de lunaisons</a>
       <a class="espace-navigation-link{% if rubrique == 'outils_membres.cartes_natales' %} is-current{% endif %}" href="{{ url_for('outils_membres.cartes_natales') }}">Cartes natales des membres</a>
-      <a class="espace-navigation-link{% if rubrique == 'outils_membres.lire_retours_beta' %} is-current{% endif %}" href="{{ url_for('outils_membres.lire_retours_beta') }}">Retours bêta <span class="espace-notifications-badge" data-retours-beta-count {% if not nombre_retours_beta_non_lus|default(0) %}hidden{% endif %} aria-label="{{ nombre_retours_beta_non_lus|default(0) }} retours bêta non lus" aria-live="polite" aria-atomic="true">{{ nombre_retours_beta_non_lus|default(0) }}</span></a>
+      <a class="espace-navigation-link{% if rubrique == 'outils_membres.lire_retours_beta' %} is-current{% endif %}" href="{{ url_for('outils_membres.lire_retours_beta') }}">Feedbacks reçus <span class="espace-notifications-badge" data-retours-beta-count {% if not nombre_retours_beta_non_lus|default(0) %}hidden{% endif %} aria-label="{{ nombre_retours_beta_non_lus|default(0) }} feedbacks non lus" aria-live="polite" aria-atomic="true">{{ nombre_retours_beta_non_lus|default(0) }}</span></a>
       <a class="espace-navigation-link{% if rubrique in ['communaute.signalements', 'communaute.traiter_signalement'] %} is-current{% endif %}" href="{{ url_for('communaute.signalements') }}">Signalements du groupe</a>
     </div>
     {% endif %}

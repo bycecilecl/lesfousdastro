@@ -1,11 +1,11 @@
 {% extends 'base.html' %}
-{% block title %}Retours bêta | Les Fous d’Astro{% endblock %}
+{% block title %}Feedbacks des membres | Les Fous d’Astro{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='outils-membres.css') }}">
 {% include 'espace_personnel/_navigation.html' %}
 <main class="membres-shell"><section class="membres-carte">
-  <h1>Retours bêta</h1>
-  <p>Les remarques des testeurs, visibles uniquement par toi. Les plus récentes sont en premier.</p>
+  <h1>Feedbacks des membres</h1>
+  <p>Les remarques des membres, visibles uniquement par toi. Les plus récentes sont en premier.</p>
   {% if retour_selectionne %}<p><a class="membres-lien" href="{{ url_for('outils_membres.lire_retours_beta') }}">Voir tous les feedbacks →</a></p>{% endif %}
   {% if not pret %}<p>Le stockage des retours doit être préparé avant leur consultation.</p>{% else %}
     {% for retour, prenom, email in retours %}
