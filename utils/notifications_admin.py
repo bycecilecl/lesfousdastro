@@ -1,15 +1,72 @@
-"""Notifications privées des comptes, paiements et feedbacks. Aucun envoi de mail."""
-from datetime import datetime, timezone
+"""Notifications privées de l’espace membre. Aucun envoi de mail."""
+from calendar import isleap
+from datetime import datetime, time, timezone
 
-from sqlalchemy import Integer, String, and_, cast, func, inspect, literal, select, union_all
+from sqlalchemy import DateTime, Integer, String, and_, cast, extract, func, inspect, literal, or_, select, union_all
 
 from extensions import db
-from models.espace_personnel import FactureBoussole, CommandeAbonnementEspace, NotificationAdminLue, RetourBetaMembre, UtilisateurEspace, MailEvenementAbonne
+from models.espace_personnel import (
+    AbonnementEspace, CommandeAbonnementEspace, FactureBoussole, MailEvenementAbonne,
+    NotificationAdminLue, ProfilAstral, RetourBetaMembre, UtilisateurEspace, utcnow,
+)
+from utils.mails_evenements import PARIS
+from utils.souscription_espace import FORMULES_BETA, OFFRE
+
+ANNIVERSAIRE = "anniversaire_membre"
 
 
 def stockage_pret():
     moteur = db.session.get_bind(mapper=NotificationAdminLue)
     return inspect(moteur).has_table(NotificationAdminLue.__tablename__)
+
+
+def _anniversaires(maintenant):
+    jour = maintenant.astimezone(PARIS).date()
+    minuit = datetime.combine(jour, time.min, tzinfo=PARIS).astimezone(timezone.utc)
+    # En année non bissextile, le 29 février est fêté le dernier jour de février.
+    jours_naissance = (jour.day,)
+    if (jour.month, jour.day) == (2, 28) and not isleap(jour.year):
+        jours_naissance = (28, 29)
+    commande = CommandeAbonnementEspace
+    abonnement = AbonnementEspace
+    pack_paye = select(commande.id).where(
+        commande.utilisateur_id == UtilisateurEspace.id,
+        commande.offre == OFFRE,
+        commande.montant_centimes.in_(tuple(formule["prix_centimes"] for formule in FORMULES_BETA.values())),
+        commande.devise == "EUR",
+        commande.statut == "active",
+        commande.sandbox.is_(False),
+        commande.fournisseur_paiement_id.isnot(None),
+        commande.fournisseur_paiement_id != "",
+        commande.date_paiement <= maintenant,
+        # Une réinscription par l’admin peut changer la source et conserver la période payée.
+        or_(abonnement.source == commande.fournisseur + literal(":") + commande.id,
+            abonnement.date_debut == commande.date_activation),
+    ).correlate(UtilisateurEspace, abonnement).exists()
+    return select(
+        literal(ANNIVERSAIRE).label("nature"),
+        (cast(UtilisateurEspace.id, String(20)) + literal(f":{jour.year}")).label("source_id"),
+        UtilisateurEspace.prenom, UtilisateurEspace.email,
+        literal(minuit, type_=DateTime(timezone=True)).label("date_evenement"),
+        cast(literal(None), Integer).label("montant_centimes"),
+        cast(literal(None), String(3)).label("devise"),
+        cast(literal(None), String(40)).label("statut_paiement"),
+        cast(literal(None), String(140)).label("objet"),
+    ).select_from(UtilisateurEspace).join(
+        ProfilAstral, ProfilAstral.utilisateur_id == UtilisateurEspace.id,
+    ).join(
+        abonnement, abonnement.utilisateur_id == UtilisateurEspace.id,
+    ).where(
+        UtilisateurEspace.actif == 1,
+        UtilisateurEspace.est_administratrice.is_(False),
+        abonnement.formule.in_(("accompagnement_astral", "beta_accompagnement")),
+        abonnement.statut == "actif",
+        abonnement.date_debut <= maintenant,
+        abonnement.date_fin > maintenant,
+        extract("month", ProfilAstral.date_naissance) == jour.month,
+        extract("day", ProfilAstral.date_naissance).in_(jours_naissance),
+        pack_paye,
+    )
 
 
 def _requete(administratrice_id):
@@ -56,12 +113,12 @@ def _requete(administratrice_id):
     ).select_from(RetourBetaMembre).outerjoin(
         UtilisateurEspace, UtilisateurEspace.id == RetourBetaMembre.utilisateur_id,
     )
-    moteur = db.session.get_bind(mapper=RetourBetaMembre)
+    schema = inspect(db.session.get_bind(mapper=NotificationAdminLue))
     # Les anciennes installations sans table de feedback restent consultables.
     evenements = [comptes, paiements]
-    if inspect(moteur).has_table(RetourBetaMembre.__tablename__):
+    if schema.has_table(RetourBetaMembre.__tablename__):
         evenements.append(retours)
-    if inspect(moteur).has_table(FactureBoussole.__tablename__):
+    if schema.has_table(FactureBoussole.__tablename__):
         evenements.append(select(
             literal("paiement_confirme").label("nature"),
             (literal("boussole:") + cast(FactureBoussole.id, String(90))).label("source_id"),
@@ -72,7 +129,7 @@ def _requete(administratrice_id):
             literal("Boussole lunaire · mensualité").label("objet"),
         ).select_from(FactureBoussole).join(
             UtilisateurEspace, UtilisateurEspace.id == FactureBoussole.utilisateur_id))
-    if inspect(moteur).has_table(MailEvenementAbonne.__tablename__):
+    if schema.has_table(MailEvenementAbonne.__tablename__):
         evenements.append(select(
             literal("mail_bloque").label("nature"),
             (MailEvenementAbonne.id + literal(":") + cast(MailEvenementAbonne.date_modification, String(40))).label("source_id"),
@@ -84,6 +141,10 @@ def _requete(administratrice_id):
         ).select_from(MailEvenementAbonne).join(UtilisateurEspace, UtilisateurEspace.id == MailEvenementAbonne.utilisateur_id).where(
             MailEvenementAbonne.statut.in_(("bloque", "suspendu", "generation_echouee", "envoi_incertain", "expire")),
             ~MailEvenementAbonne.cle_evenement.startswith("essai-")))
+    if (schema.has_table(ProfilAstral.__tablename__) and schema.has_table(AbonnementEspace.__tablename__)
+            and any(c["name"] == "ck_notification_admin_nature" and f"'{ANNIVERSAIRE}'" in c["sqltext"]
+                    for c in schema.get_check_constraints(NotificationAdminLue.__tablename__))):
+        evenements.append(_anniversaires(utcnow()))
     sources = union_all(*evenements).subquery("notifications_sources")
     jointure = sources.outerjoin(NotificationAdminLue, and_(
         NotificationAdminLue.administratrice_id == administratrice_id,
@@ -152,7 +213,7 @@ def marquer_lues(administratrice_id, *, nature=None, source_id=None):
     """Marque seulement les événements présents à la demande, sans toucher aux sources."""
     requete = _requete(administratrice_id).where(NotificationAdminLue.lue_le.is_(None))
     if nature is not None:
-        if nature not in {"compte_cree", "paiement_confirme", "feedback_recu", "mail_bloque"} or not source_id or len(source_id) > 100:
+        if nature not in {"compte_cree", "paiement_confirme", "feedback_recu", "mail_bloque", ANNIVERSAIRE} or not source_id or len(source_id) > 100:
             return
         requete = requete.where(
             requete.selected_columns.nature == nature,
@@ -170,8 +231,9 @@ def marquer_lues(administratrice_id, *, nature=None, source_id=None):
         raise ValueError("Stockage des notifications non pris en charge.")
     maintenant = datetime.now(timezone.utc)
     for evenement in evenements:
-        db.session.execute(insert(NotificationAdminLue).values(
+        insertion = insert(NotificationAdminLue).values(
             administratrice_id=administratrice_id, nature=evenement["nature"],
             source_id=evenement["source_id"], lue_le=maintenant,
-        ).on_conflict_do_nothing(index_elements=("administratrice_id", "nature", "source_id")))
+        ).on_conflict_do_nothing(index_elements=("administratrice_id", "nature", "source_id"))
+        db.session.execute(insertion, bind_arguments={"mapper": NotificationAdminLue})
     db.session.commit()

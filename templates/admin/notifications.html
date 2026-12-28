@@ -6,7 +6,6 @@
 {% include 'espace_personnel/_navigation.html' %}
 <main class="essai-shell">
   <header class="essai-entete"><p>ADMINISTRATION</p><h1>Mes notifications</h1>
-    <p>Les créations de comptes, les paiements confirmés et les feedbacks reçus et les incidents de mails, visibles uniquement dans ton espace administratrice.</p>
   </header>
   {% for categorie, message in get_flashed_messages(with_categories=true) %}<p class="essai-message" role="status">{{ message }}</p>{% endfor %}
   <section class="essai-carte">
@@ -19,23 +18,39 @@
         <button class="essai-bouton" type="submit">Tout marquer comme lu</button>
       </form>{% endif %}
     </div>
-    <p class="essai-aide">Le compteur s’actualise chaque minute quand ton espace est ouvert. Les anciens événements restent consultables avec leur date. Les paiements fictifs PayPal sont exclus. Aucun e-mail n’est envoyé par ces notifications.</p>
+    <p class="essai-aide">Le compteur s’actualise chaque minute quand ton espace est ouvert. Les anniversaires s’affichent le jour même, à l’heure de Paris.</p>
+    {% set titres = {
+      'compte_cree': 'Compte créé', 'paiement_confirme': 'Paiement confirmé',
+      'feedback_recu': 'Feedback reçu', 'mail_bloque': 'Mail automatique à vérifier',
+      'anniversaire_membre': 'Anniversaire aujourd’hui'
+    } %}
     <div class="notifications-liste">
       {% for notification in notifications %}
       <article class="notification{% if not notification.lue_le %} notification--nouvelle{% endif %}">
-        <div class="notification-entete"><h2>{{ 'Mail automatique à vérifier' if notification.nature == 'mail_bloque' else ('Feedback reçu' if notification.nature == 'feedback_recu' else ('Compte créé' if notification.nature == 'compte_cree' else 'Paiement confirmé')) }}</h2>
+        <div class="notification-entete"><h2>{{ titres[notification.nature] }}</h2>
           {% if not notification.lue_le %}<span class="notification-etat">Non lue</span>{% endif %}
         </div>
         <p><strong>{{ notification.prenom or 'Sans prénom' }}</strong><br>{{ notification.email or 'Sans adresse e-mail' }}</p>
+        {% if notification.nature == 'anniversaire_membre' %}
+        <p class="essai-aide">{{ utc(notification.date_evenement).astimezone(paris).strftime('%d/%m/%Y') }} · Accompagnement Astral · 3 mois réglés</p>
+        {% else %}
         <p class="essai-aide">{{ utc(notification.date_evenement).astimezone(paris).strftime('%d/%m/%Y à %H h %M') }} · heure de Paris</p>
+        {% endif %}
         {% if notification.nature == 'paiement_confirme' %}
         <p><strong>{{ '%.2f'|format(notification.montant_centimes/100) }} {{ notification.devise }}</strong> · {{ 'Boussole lunaire · mensualité' if notification.montant_centimes == 499 else ('Trois mois + Révolution Solaire' if notification.montant_centimes == 7400 else ('Trois mois d’espace abonné' if notification.montant_centimes == 3500 else 'Offre enregistrée')) }}<br>État actuel : {{ statuts_paiement.get(notification.statut_paiement, notification.statut_paiement) }}</p>
         {% elif notification.nature == 'mail_bloque' %}<p><strong>{{ notification.objet or 'Un envoi automatique nécessite une vérification.' }}</strong></p><p>État : {{ notification.statut_paiement }}. Aucun renvoi ni nouvel appel IA n’est déclenché par cette alerte.</p>
         {% elif notification.nature == 'feedback_recu' %}<p>{{ notification.objet }}</p>
-        {% else %}<p class="essai-aide">Un compte créé ne signifie pas qu’un abonnement a été payé.</p>{% endif %}
+        {% elif notification.nature == 'compte_cree' %}<p class="essai-aide">Un compte créé ne signifie pas qu’un abonnement a été payé.</p>{% endif %}
         <div class="notifications-actions">
           {% if notification.nature == 'mail_bloque' %}<a href="{{ url_for('admin_envois_automatiques.index') }}">Vérifier les envois →</a>{% endif %}
+          {% if notification.nature == 'anniversaire_membre' %}
+          {% set membre_id = notification.source_id.split(':', 1)[0]|int %}
+          <a href="{{ url_for('communaute.administrer_accueil') }}">Écrire dans le mot de Cécile →</a>
+          <a href="{{ url_for('messagerie.ecrire', membre_id=membre_id) }}">Écrire en privé →</a>
+          <a href="{{ url_for('admin_beta.fiche_client', utilisateur_id=membre_id) }}">Voir le compte →</a>
+          {% else %}
           <a href="{{ url_for('admin_beta.comptes', q=notification.email or notification.prenom) }}">Voir le compte →</a>
+          {% endif %}
           {% if notification.nature == 'paiement_confirme' and notification.montant_centimes != 499 %}<a href="{{ url_for('admin_beta.index', _anchor='paiements') }}">Voir les paiements →</a>{% endif %}
           {% if notification.nature == 'feedback_recu' %}<a href="{{ url_for('outils_membres.lire_retours_beta', retour=notification.source_id) }}">Lire le feedback →</a>{% endif %}
           {% if not notification.lue_le %}<form method="post" action="{{ url_for('admin_beta.lire_notification') }}">
