@@ -1,4 +1,4 @@
-"""Souscription Stripe mensuelle : pas de paiement, import ou génération implicite."""
+"""Souscriptions mensuelles et vérification des paiements Stripe."""
 from datetime import datetime, timedelta, timezone
 import os
 from uuid import uuid4
@@ -9,34 +9,38 @@ from sqlalchemy import inspect, select
 from extensions import db
 from models.espace_personnel import AbonnementEspace, FactureBoussole, ProfilAstral, SouscriptionBoussole, TentativePayPalQuittee, UtilisateurEspace
 from utils.acces_abonnement import acces_abonnement
-from utils.mails_evenements import _donnees_profil, signature_profil, utc
+from utils.mails_evenements import NATURES, _donnees_profil, signature_profil, utc
+from utils.offres_mensuelles_espace import BOUSSOLE, TARIF_BOUSSOLE_HISTORIQUE, ajouter_mois, offre_mensuelle, prix_affiche
 from utils.stripe_abonnement import _requete, url_session
 
-PRIX = 499
 PORTEE = "boussole_mensuelle_v1"
-CGV_VERSION = "boussole_499_mensuelle_20261210"
 BASE = "https://lesfousdastro.fr"
 
 
 def stockage_pret():
     schema = inspect(db.session.get_bind(mapper=SouscriptionBoussole))
-    return all(schema.has_table(m.__tablename__) for m in (SouscriptionBoussole, FactureBoussole, TentativePayPalQuittee))
+    return (all(schema.has_table(m.__tablename__) for m in (SouscriptionBoussole, FactureBoussole, TentativePayPalQuittee))
+            and {"formule", "montant_centimes", "reference_tarif", "tarif_lancement", "prix_garanti_jusquau"}
+            <= {colonne["name"] for colonne in schema.get_columns(SouscriptionBoussole.__tablename__)}
+            and {"formule", "confirmation_texte", "confirmation_email", "confirmation_statut"}
+            <= {colonne["name"] for colonne in schema.get_columns(FactureBoussole.__tablename__)})
 
 
-def configuration():
+def configuration(formule=BOUSSOLE):
     production = bool(os.getenv("RAILWAY_ENVIRONMENT_ID")) or os.getenv("APP_ENV") == "production"
     cle = (os.getenv("STRIPE_SECRET_KEY") or os.getenv("STRIPE_LIVE_SECRET_KEY") or "").strip()
-    return {"ouvert": bool(production and os.getenv("BOUSSOLE_OUVERTE", "0") == "1"
+    offre = offre_mensuelle(formule)
+    return {"ouvert": bool(production and offre["disponible"] and os.getenv(offre["cle_ouverture"], "0") == "1"
              and cle.startswith(("sk_live_", "rk_live_"))
-             and os.getenv("STRIPE_PRICE_BOUSSOLE", "").startswith("price_")
-             and os.getenv("STRIPE_PORTAL_CONFIGURATION_BOUSSOLE", "").startswith("bpc_")
+             and os.getenv("STRIPE_PRICE_" + offre["suffixe_tarif"], "").startswith("price_")
+             and os.getenv("STRIPE_PORTAL_CONFIGURATION_" + offre["suffixe"], "").startswith("bpc_")
              and os.getenv("STRIPE_WEBHOOK_SECRET_BOUSSOLE", "").startswith("whsec_")),
             "local": not production}
 
 
 def _api(methode, chemin, **options):
     if configuration()["local"]:
-        raise ValueError("Les paiements Boussole sont gérés uniquement sur le site en ligne.")
+        raise ValueError("Les paiements sont gérés uniquement sur le site en ligne.")
     return _requete(methode, chemin, sandbox=False, **options)
 
 
@@ -70,9 +74,11 @@ def profil_pret(utilisateur):
     return profil
 
 
-def contexte(utilisateur):
+def contexte(utilisateur, formule=None):
     from utils.boussole_paypal import configuration as configuration_paypal
-    ligne = trouver(utilisateur.id)
+    contrat_existant = trouver(utilisateur.id)
+    offre = offre_mensuelle(formule or (contrat_existant.formule if contrat_existant else BOUSSOLE))
+    ligne = contrat_existant if contrat_existant and contrat_existant.formule == offre["formule"] else None
     try:
         profil_pret(utilisateur)
         pret = True
@@ -90,21 +96,26 @@ def contexte(utilisateur):
                   and utc(ligne.fin_payee) > maintenant)
     prochains = []
     if ligne and active:
+        from utils.mails_boussole import PREFIXES
         from models.espace_personnel import MailEvenementAbonne
         prochains = MailEvenementAbonne.query.filter(
             MailEvenementAbonne.utilisateur_id == utilisateur.id,
-            MailEvenementAbonne.cle_evenement.like("boussole-v1:%"),
+            MailEvenementAbonne.cle_evenement.startswith(PREFIXES[ligne.formule]),
             MailEvenementAbonne.date_prevue >= maintenant,
             MailEvenementAbonne.date_prevue < ligne.fin_payee,
-            MailEvenementAbonne.statut.in_(("planifie", "pret")),
-        ).order_by(MailEvenementAbonne.date_prevue).limit(2).all()
+            MailEvenementAbonne.statut.in_(("planifie", "attente_analyse", "pret")),
+        ).order_by(MailEvenementAbonne.date_prevue).limit(4).all()
     abonnement = AbonnementEspace.query.filter_by(utilisateur_id=utilisateur.id).first()
     autre = bool(acces_abonnement(abonnement)["actif"] and (not ligne or abonnement.source != "boussole:" + ligne.id))
+    changement_bloque = bool(contrat_existant and ligne is None and not contrat_termine(contrat_existant))
     return {"abonnement_autre": autre, "ligne": ligne, "active": active, "profil_pret": pret,
-            "configuration": configuration(), "stockage_pret": stockage_pret(), "prochains": prochains,
+            "offre": offre, "prix_contrat": prix_affiche(ligne.montant_centimes) if ligne else offre["prix"],
+            "changement_bloque": changement_bloque,
+            "configuration": configuration(offre["formule"]), "stockage_pret": stockage_pret(),
+            "prochains": prochains, "natures": NATURES,
             "utc": utc, "fuseau": fuseau, "profil_modifie": profil_modifie,
             "retractation": retractation_enregistree(ligne),
-            "paypal_ouvert": configuration_paypal(),
+            "paypal_ouvert": configuration_paypal(offre["formule"]),
             "paypal": bool(ligne and ligne.fournisseur == "paypal"),
             "abandon_paypal_possible": bool(ligne and ligne.fournisseur == "paypal"
                 and ligne.abonnement_paypal and ligne.etat_paypal == "APPROVAL_PENDING"
@@ -114,8 +125,7 @@ def contexte(utilisateur):
                 and ligne.session_stripe and not ligne.abonnement_stripe
                 and ligne.statut in {"preparation", "incomplete"}
                 and ligne.debut_paye is None and ligne.fin_payee is None),
-            "changer_moyen": bool(ligne and (ligne.statut in {"canceled", "incomplete_expired", "abandonne"} or
-                (ligne.annulation_fin_periode and (not ligne.fin_payee or utc(ligne.fin_payee) <= maintenant)))),
+            "changer_moyen": bool(ligne and contrat_termine(ligne, maintenant)),
             "contrat": contrat(ligne), "paiement_prepare": bool(ligne and (ligne.session_stripe or ligne.abonnement_paypal))}
 
 
@@ -123,14 +133,25 @@ def contrat(ligne):
     return (ligne.abonnement_paypal or ligne.abonnement_stripe) if ligne else None
 
 
-def preparer_fournisseur(ligne, fournisseur):
+def contrat_termine(ligne, maintenant=None):
+    maintenant = maintenant or datetime.now(timezone.utc)
+    return ((not ligne.fin_payee or utc(ligne.fin_payee) <= maintenant)
+            and (ligne.statut in {"canceled", "incomplete_expired", "abandonne"}
+                 or (ligne.fournisseur == "paypal" and ligne.etat_paypal in {"CANCELLED", "EXPIRED"})))
+
+
+def definir_tarif(ligne, offre, reference):
+    ligne.formule, ligne.montant_centimes = offre["formule"], offre["centimes"]
+    ligne.reference_tarif, ligne.tarif_lancement = reference, offre["lancement"]
+    ligne.prix_garanti_jusquau = None
+    ligne.cgv_version = offre["cgv_version"]
+
+
+def preparer_fournisseur(ligne, fournisseur, offre, reference, email):
     if ligne is None:
         return
     maintenant = datetime.now(timezone.utc)
-    terminee = (ligne.statut in {"canceled", "incomplete_expired", "abandonne"} or
-        (ligne.fournisseur == "paypal" and ligne.etat_paypal in {"CANCELLED", "EXPIRED"}
-         and (ligne.fin_payee is None or utc(ligne.fin_payee) <= maintenant)))
-    if terminee:
+    if contrat_termine(ligne, maintenant):
         ligne.tentative = str(uuid4())
         ligne.session_stripe = ligne.abonnement_stripe = ligne.client_stripe = None
         ligne.abonnement_paypal = ligne.approbation_paypal = ligne.etat_paypal = None
@@ -138,23 +159,23 @@ def preparer_fournisseur(ligne, fournisseur):
         ligne.profil_id = ligne.signature_profil = None
         ligne.annulation_fin_periode = False
         ligne.conditions_acceptees_le = maintenant
-        ligne.cgv_version, ligne.fournisseur, ligne.statut = CGV_VERSION, fournisseur, "preparation"
+        ligne.email_destinataire = email.strip().lower()
+        ligne.fournisseur, ligne.statut = fournisseur, "preparation"
+        definir_tarif(ligne, offre, reference)
+    if ligne.formule != offre["formule"]:
+        raise ValueError("Un abonnement ou une tentative est déjà en cours. Retrouve-le dans Mon abonnement avant de changer de formule.")
     if (ligne.fournisseur or "stripe") != fournisseur:
         raise ValueError("Un parcours de paiement existe déjà avec l’autre moyen. Reprends-le ou contacte Cécile avant de changer, pour éviter deux abonnements.")
 
 
-def creer_checkout(utilisateur, conditions):
-    if not configuration()["ouvert"] or not stockage_pret():
-        raise ValueError("La souscription Boussole n’est pas encore ouverte.")
+def creer_checkout(utilisateur, conditions, formule=BOUSSOLE, prix_accepte=None):
+    offre = offre_mensuelle(formule)
+    if not configuration(formule)["ouvert"] or not stockage_pret():
+        raise ValueError("La souscription n’est pas disponible actuellement.")
     if not conditions:
-        raise ValueError("Confirme les conditions et le renouvellement à 4,99 € par mois.")
+        raise ValueError("Confirme les conditions et le prix du renouvellement mensuel.")
     profil_pret(utilisateur)
-    tarif = _api("GET", "/v1/prices/" + _id(os.getenv("STRIPE_PRICE_BOUSSOLE"), "price_"))
-    recurrence = tarif.get("recurring") or {}
-    if (tarif.get("livemode") is not True or tarif.get("active") is not True
-            or tarif.get("currency") != "eur" or tarif.get("unit_amount") != PRIX
-            or recurrence.get("interval") != "month" or recurrence.get("interval_count") != 1):
-        raise ValueError("Le tarif Boussole doit être vérifié avant de proposer un paiement.")
+    reference = _id(os.getenv("STRIPE_PRICE_" + offre["suffixe_tarif"]), "price_")
     # Le verrou du compte protège aussi la toute première insertion de souscription.
     db.session.execute(select(UtilisateurEspace.id).where(UtilisateurEspace.id == utilisateur.id).with_for_update()).scalar_one()
     from models.espace_personnel import CommandeAbonnementEspace
@@ -166,55 +187,62 @@ def creer_checkout(utilisateur, conditions):
         CommandeAbonnementEspace.statut.notin_(("rembourse", "revoque", "active")),
     ).first()
     if commande_beta:
-        raise ValueError("Une ancienne commande bêta reste à vérifier dans Mon abonnement avant de souscrire à Boussole.")
+        raise ValueError("Une ancienne commande bêta reste à vérifier dans Mon abonnement.")
     abonnement = AbonnementEspace.query.filter_by(utilisateur_id=utilisateur.id).first()
     ligne = trouver(utilisateur.id, verrou=True)
-    preparer_fournisseur(ligne, "stripe")
+    preparer_fournisseur(ligne, "stripe", offre, reference, utilisateur.email)
     if acces_abonnement(abonnement)["actif"] and (not ligne or abonnement.source != "boussole:" + ligne.id):
         raise ValueError("Tu disposes déjà d’un abonnement actif. Contacte Cécile avant de changer de formule.")
-    if ligne and ligne.abonnement_stripe and ligne.statut not in {"canceled", "incomplete_expired"}:
+    if ligne and ligne.abonnement_stripe:
         raise ValueError("Un abonnement est déjà enregistré. Utilise « Actualiser mon abonnement » pour le vérifier.")
-    if ligne and ligne.abonnement_stripe and ligne.statut in {"canceled", "incomplete_expired"}:
-        ligne.tentative = str(uuid4())
-        ligne.session_stripe = ligne.abonnement_stripe = ligne.client_stripe = None
-        ligne.debut_paye = ligne.fin_payee = None
-        ligne.annulation_fin_periode = False
-        ligne.conditions_acceptees_le = datetime.now(timezone.utc)
-        ligne.email_destinataire = utilisateur.email.strip().lower()
-        ligne.cgv_version = CGV_VERSION
     if ligne and ligne.session_stripe:
         session = _api("GET", "/v1/checkout/sessions/" + _id(ligne.session_stripe, "cs_"))
+        _verifier_meta(ligne, session)
         if session.get("status") == "open":
+            verifier_prix_accepte(prix_accepte, ligne.montant_centimes)
             db.session.commit()
             return url_session(session)
         if session.get("status") == "complete":
             raise ValueError("Une session a été terminée. Actualise ton abonnement avant de payer à nouveau.")
-        if session.get("status") != "expired":
+        if session.get("status") != "expired" or session.get("subscription") or session.get("payment_status") != "unpaid":
             raise ValueError("La précédente session reste à vérifier.")
+        if prix_accepte != str(offre["centimes"]):
+            ligne.statut = "incomplete_expired"
+            db.session.commit()
+            verifier_prix_accepte(prix_accepte, offre["centimes"])
         ligne.session_stripe = None
         ligne.tentative = str(uuid4())
         ligne.abonnement_stripe = None
         ligne.conditions_acceptees_le = datetime.now(timezone.utc)
+        definir_tarif(ligne, offre, reference)
     if ligne is None:
         ligne = SouscriptionBoussole(id=str(uuid4()), utilisateur_id=utilisateur.id,
             tentative=str(uuid4()), email_destinataire=utilisateur.email.strip().lower(),
-            cgv_version=CGV_VERSION, conditions_acceptees_le=datetime.now(timezone.utc))
+            fournisseur="stripe", conditions_acceptees_le=datetime.now(timezone.utc))
+        definir_tarif(ligne, offre, reference)
         db.session.add(ligne)
+    verifier_prix_accepte(prix_accepte, ligne.montant_centimes)
+    if not ligne.reference_tarif and ligne.formule == BOUSSOLE and ligne.montant_centimes == TARIF_BOUSSOLE_HISTORIQUE:
+        ligne.reference_tarif = _id(os.getenv("STRIPE_PRICE_BOUSSOLE"), "price_")
+    tarif = _api("GET", "/v1/prices/" + _id(ligne.reference_tarif, "price_"))
+    if tarif.get("livemode") is not True or tarif.get("active") is not True or not _tarif_valide(tarif, ligne.montant_centimes):
+        raise ValueError("Le tarif Stripe doit être vérifié avant de proposer un paiement.")
     # Un appel incertain ne doit pas créer un deuxième prélèvement après expiration
     # de la conservation des clés d'idempotence Stripe (au moins 24 heures).
     if not ligne.session_stripe and datetime.now(timezone.utc) - utc(ligne.conditions_acceptees_le) > timedelta(hours=23):
         raise ValueError("La précédente préparation doit être vérifiée par Cécile avant une nouvelle souscription.")
     ligne.statut = "preparation"
     tentative, identifiant, email = ligne.tentative, ligne.id, ligne.email_destinataire
+    texte_prix = prix_affiche(ligne.montant_centimes)
     db.session.commit()
     donnees = {
         "mode": "subscription", "locale": "fr", "payment_method_types[0]": "card",
         "client_reference_id": identifiant, "customer_email": email,
         "success_url": BASE + "/mon-espace/boussole/retour?session_id={CHECKOUT_SESSION_ID}",
-        "cancel_url": BASE + "/mon-espace/boussole?retour=annulation",
+        "cancel_url": BASE + offre["chemin"] + "?retour=annulation",
         "line_items[0][price]": tarif["id"],
         "line_items[0][quantity]": 1,
-        "custom_text[submit][message]": "4,99 € chaque mois, renouvellement automatique. Résiliation depuis Mon abonnement, avec accès jusqu’à la fin du mois payé.",
+        "custom_text[submit][message]": f"{texte_prix} € chaque mois, renouvellement automatique. Résiliation depuis Mon abonnement, avec accès jusqu’à la fin du mois payé.",
     }
     for racine in ("metadata", "subscription_data[metadata]"):
         for cle, valeur in {"portee": PORTEE, "souscription": identifiant,
@@ -275,6 +303,30 @@ def _verifier_meta(ligne, objet):
         raise ValueError("Ce paiement ne correspond pas à cette souscription.")
 
 
+def verifier_prix_accepte(prix_accepte, centimes):
+    if prix_accepte != str(centimes):
+        raise ValueError("Le prix doit être confirmé. Recharge la page et vérifie le tarif affiché.")
+
+
+def _tarif_valide(prix, centimes):
+    recurrence = prix.get("recurring") or {}
+    return (prix.get("currency") == "eur" and prix.get("unit_amount") == centimes
+            and recurrence.get("interval") == "month" and recurrence.get("interval_count") == 1)
+
+
+def enregistrer_facture(ligne, identifiant, debut, fin, payee_le):
+    if ligne.tarif_lancement and ligne.prix_garanti_jusquau is None:
+        ligne.prix_garanti_jusquau = ajouter_mois(debut, 12)
+    if db.session.get(FactureBoussole, identifiant) is None:
+        from utils.confirmation_accompagnement import ajouter_confirmation
+        facture = FactureBoussole(id=identifiant, souscription_id=ligne.id, utilisateur_id=ligne.utilisateur_id,
+            formule=ligne.formule, debut=debut, fin=fin, montant_centimes=ligne.montant_centimes, payee_le=payee_le)
+        ajouter_confirmation(facture, ligne)
+        db.session.add(facture)
+    if ligne.fin_payee is None or fin > utc(ligne.fin_payee):
+        ligne.debut_paye, ligne.fin_payee, ligne.date_planification = debut, fin, None
+
+
 def _appliquer_droits(ligne):
     maintenant = datetime.now(timezone.utc)
     compte = db.session.get(UtilisateurEspace, ligne.utilisateur_id)
@@ -289,7 +341,7 @@ def _appliquer_droits(ligne):
         if abonnement is None:
             abonnement = AbonnementEspace(utilisateur_id=ligne.utilisateur_id)
             db.session.add(abonnement)
-        abonnement.formule, abonnement.statut, abonnement.source = "boussole_lunaire", "actif", source
+        abonnement.formule, abonnement.statut, abonnement.source = ligne.formule, "actif", source
         abonnement.date_debut, abonnement.date_fin = ligne.debut_paye, ligne.fin_payee
     elif abonnement and abonnement.source == source:
         abonnement.statut = "inactif"
@@ -311,13 +363,13 @@ def synchroniser_abonnement(ligne_id, abonnement_id):
     elements = distant.get("items") or {}
     items = elements.get("data") or []
     if elements.get("has_more") or len(items) != 1:
-        raise ValueError("La formule Stripe ne correspond pas à Boussole.")
+        raise ValueError("La formule Stripe ne correspond pas au contrat enregistré.")
     item = items[0]
     prix = item.get("price") or {}
-    recurrence = prix.get("recurring") or {}
-    if (prix.get("currency") != "eur" or prix.get("unit_amount") != PRIX or item.get("quantity") != 1
-            or recurrence.get("interval") != "month" or recurrence.get("interval_count") != 1):
-        raise ValueError("Le tarif Stripe ne correspond pas aux 4,99 € mensuels.")
+    if (not _tarif_valide(prix, ligne.montant_centimes) or item.get("quantity") != 1
+            or (ligne.reference_tarif and prix.get("id") != ligne.reference_tarif)):
+        raise ValueError("Le tarif Stripe ne correspond pas au contrat enregistré.")
+    ligne.reference_tarif = _id(prix, "price_")
     client = _id(distant.get("customer"), "cus_")
     if ligne.client_stripe and ligne.client_stripe != client:
         raise ValueError("Le client Stripe a changé ; vérification requise.")
@@ -332,20 +384,15 @@ def synchroniser_abonnement(ligne_id, abonnement_id):
         ref = parent.get("subscription") or facture.get("subscription")
         if (facture.get("livemode") is not True or _id(ref, "sub_") != abonnement_id
                 or _id(facture.get("customer"), "cus_") != client
-                or facture.get("currency") != "eur" or facture.get("amount_paid") != PRIX
-                or facture.get("total") != PRIX or len(details) != 1 or lignes.get("has_more")):
+                or facture.get("currency") != "eur" or facture.get("amount_paid") != ligne.montant_centimes
+                or facture.get("total") != ligne.montant_centimes or len(details) != 1 or lignes.get("has_more")):
             raise ValueError("La facture doit être vérifiée avant d’ouvrir l’accès.")
         periode = details[0].get("period") or {}
         debut, fin = _instant(periode.get("start")), _instant(periode.get("end"))
         if debut >= fin or debut != _instant(item.get("current_period_start")) or fin != _instant(item.get("current_period_end")):
             raise ValueError("La période payée ne correspond pas au mois courant.")
-        fid = _id(facture.get("id"), "in_")
-        if db.session.get(FactureBoussole, fid) is None:
-            db.session.add(FactureBoussole(id=fid, souscription_id=ligne.id, utilisateur_id=ligne.utilisateur_id,
-                debut=debut, fin=fin, montant_centimes=PRIX,
-                payee_le=_instant((facture.get("status_transitions") or {}).get("paid_at"))))
-        if ligne.fin_payee is None or fin > utc(ligne.fin_payee):
-            ligne.debut_paye, ligne.fin_payee, ligne.date_planification = debut, fin, None
+        enregistrer_facture(ligne, _id(facture.get("id"), "in_"), debut, fin,
+                            _instant((facture.get("status_transitions") or {}).get("paid_at")))
     _appliquer_droits(ligne)
     db.session.commit()
     return ligne
@@ -357,7 +404,7 @@ def actualiser(utilisateur, session_id=None):
         from utils.boussole_paypal import actualiser as actualiser_paypal
         return actualiser_paypal(utilisateur)
     if ligne is None:
-        raise ValueError("Aucun paiement Boussole n’est enregistré pour ton compte.")
+        raise ValueError("Aucun abonnement mensuel n’est enregistré pour ton compte.")
     if session_id or (not ligne.abonnement_stripe and ligne.session_stripe):
         sid = _id(session_id or ligne.session_stripe, "cs_")
         if sid != ligne.session_stripe:
@@ -365,7 +412,7 @@ def actualiser(utilisateur, session_id=None):
         distant = _api("GET", "/v1/checkout/sessions/" + sid)
         _verifier_meta(ligne, distant)
         if distant.get("client_reference_id") != ligne.id or distant.get("mode") != "subscription":
-            raise ValueError("La session ne correspond pas à Boussole.")
+            raise ValueError("La session ne correspond pas au contrat enregistré.")
         if distant.get("status") != "complete" or distant.get("payment_status") != "paid":
             raise ValueError("Le premier paiement n’est pas encore confirmé. Aucun débit supplémentaire n’est lancé.")
         return synchroniser_abonnement(ligne.id, distant.get("subscription"))
@@ -394,9 +441,10 @@ def portail(utilisateur):
     if ligne and ligne.fournisseur == "paypal":
         return "https://www.paypal.com/myaccount/autopay/"
     ligne = actualiser(utilisateur)
+    offre = offre_mensuelle(ligne.formule)
     resultat = _api("POST", "/v1/billing_portal/sessions", donnees={
-        "customer": _id(ligne.client_stripe, "cus_"), "return_url": BASE + "/mon-espace/boussole",
-        "configuration": _id(os.getenv("STRIPE_PORTAL_CONFIGURATION_BOUSSOLE"), "bpc_")})
+        "customer": _id(ligne.client_stripe, "cus_"), "return_url": BASE + offre["chemin"],
+        "configuration": _id(os.getenv("STRIPE_PORTAL_CONFIGURATION_" + offre["suffixe"]), "bpc_")})
     from urllib.parse import urlsplit
     url = resultat.get("url") or ""
     if urlsplit(url).scheme != "https" or urlsplit(url).netloc != "billing.stripe.com":
@@ -452,15 +500,16 @@ def enregistrer_retractation(utilisateur):
     from sqlalchemy.exc import IntegrityError
     ligne = trouver(utilisateur.id)
     if not ligne or not contrat(ligne) or not ligne.debut_paye:
-        raise ValueError("Aucun contrat Boussole payé n’est enregistré pour ce compte.")
+        raise ValueError("Aucun contrat mensuel payé n’est enregistré pour ce compte.")
     ancien = retractation_enregistree(ligne)
     if ancien:
         return ancien, False
     maintenant = datetime.now(timezone.utc)
-    retour = RetourBetaMembre(utilisateur_id=utilisateur.id, objet="Rétractation de Boussole lunaire",
-        page_concernee="Boussole lunaire · Rétractation",
+    libelle = offre_mensuelle(ligne.formule)["libelle"]
+    retour = RetourBetaMembre(utilisateur_id=utilisateur.id, objet=f"Rétractation de {libelle}",
+        page_concernee=f"{libelle} · Rétractation",
         nonce=_nonce_retractation(ligne), date_creation=maintenant,
-        texte=(f"Je notifie ma rétractation du contrat Boussole lunaire à 4,99 €/mois.\n"
+        texte=(f"Je notifie ma rétractation du contrat {libelle} à {prix_affiche(ligne.montant_centimes)} €/mois.\n"
                f"Compte : {utilisateur.email}\nContrat {ligne.fournisseur} : {contrat(ligne)}\n"
                f"Notification reçue le {maintenant.isoformat()}.\n"
                "Cécile doit traiter la fin du contrat et le remboursement applicable chez le prestataire de paiement."))

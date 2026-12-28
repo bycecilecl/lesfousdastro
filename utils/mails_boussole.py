@@ -1,19 +1,28 @@
-"""Rendez-vous Boussole, limités à la période payée et à la RL + natal."""
+"""Rendez-vous des abonnements mensuels, limités à la période payée."""
 from datetime import datetime, timedelta, timezone
 import json
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 from extensions import db
-from models.espace_personnel import MailEvenementAbonne, ProfilAstral, SouscriptionBoussole, UtilisateurEspace
+from models.espace_personnel import AbonnementEspace, MailEvenementAbonne, ProfilAstral, SouscriptionBoussole, UtilisateurEspace
 from utils.boussole_mensuelle import stockage_pret
-from utils.mails_evenements import _donnees_profil, horaire_envoi, signature_profil, utc
+from utils.mails_evenements import NATURES, _donnees_profil, horaire_envoi, signature_profil, utc
+from utils.offres_mensuelles_espace import ACCOMPAGNEMENT, BOUSSOLE
 
 PREFIXE = "boussole-v1:"
+PREFIXES = {BOUSSOLE: PREFIXE, ACCOMPAGNEMENT: "accompagnement-v1:"}
+RENDEZ_VOUS = {BOUSSOLE: ("rl",), ACCOMPAGNEMENT: NATURES}
+
+
+def _droit_paye(ligne, maintenant):
+    from utils.acces_abonnement import acces_abonnement
+    abonnement = AbonnementEspace.query.filter_by(utilisateur_id=ligne.utilisateur_id).first()
+    return (abonnement and abonnement.source == "boussole:" + ligne.id
+            and acces_abonnement(abonnement, maintenant)["code"] == ligne.formule)
 
 
 def verifier_destinataire(mail, maintenant):
-    from utils.acces_abonnement import droits_pour_compte
     compte = db.session.get(UtilisateurEspace, mail.utilisateur_id)
     profil = db.session.get(ProfilAstral, mail.profil_id)
     ligne = SouscriptionBoussole.query.filter_by(utilisateur_id=mail.utilisateur_id).first()
@@ -21,8 +30,10 @@ def verifier_destinataire(mail, maintenant):
             or not ligne or ligne.statut not in {"active", "past_due"}
             or not ligne.debut_paye or not ligne.fin_payee
             or not utc(ligne.debut_paye) <= maintenant < utc(ligne.fin_payee)
-            or mail.nature != "rl" or not droits_pour_compte(compte.id)["cycle_lunaire"]):
-        raise ValueError("La période payée de Boussole n’est plus active.")
+            or mail.nature not in RENDEZ_VOUS.get(ligne.formule, ())
+            or not mail.cle_evenement.startswith(PREFIXES[ligne.formule])
+            or not _droit_paye(ligne, maintenant)):
+        raise ValueError("La période payée de cet abonnement n’est plus active.")
     if compte.email.strip().lower() != ligne.email_destinataire:
         raise ValueError("L’adresse de réception a changé : vérification nécessaire.")
     if profil.id != ligne.profil_id or signature_profil(profil) != mail.signature_profil or ligne.signature_profil != mail.signature_profil:
@@ -31,7 +42,6 @@ def verifier_destinataire(mail, maintenant):
 
 
 def planifier():
-    from utils.revolution_lunaire import prochaine_revolution_lunaire
     if not stockage_pret():
         return 0
     maintenant = datetime.now(timezone.utc)
@@ -44,7 +54,7 @@ def planifier():
         try:
             compte = db.session.get(UtilisateurEspace, ligne.utilisateur_id)
             profil = ProfilAstral.query.filter_by(utilisateur_id=ligne.utilisateur_id).first()
-            if not compte or compte.actif != 1 or not profil:
+            if not compte or compte.actif != 1 or not profil or not _droit_paye(ligne, maintenant):
                 continue
             natal, lieu = _donnees_profil(profil)
             signature = signature_profil(profil)
@@ -53,37 +63,47 @@ def planifier():
                 continue
             ligne.profil_id, ligne.signature_profil = profil.id, signature
             debut, fin = utc(ligne.debut_paye), utc(ligne.fin_payee)
-            curseur = debut - timedelta(days=2)
-            for _ in range(5):
-                instant = utc(prochaine_revolution_lunaire(natal["planetes"]["Lune"]["longitude"], apres=curseur))
-                envoi = horaire_envoi("rl", instant, lieu["tzid"])
-                if envoi >= fin:
-                    break
-                if debut <= envoi and envoi >= maintenant:
-                    cle = PREFIXE + instant.isoformat(timespec="seconds")
-                    # Ne pas doubler une RL déjà programmée/envoyée dans une autre formule.
-                    deja = MailEvenementAbonne.query.filter(
-                        MailEvenementAbonne.utilisateur_id == compte.id,
-                        MailEvenementAbonne.nature == "rl",
-                        MailEvenementAbonne.instant_evenement >= instant - timedelta(seconds=120),
-                        MailEvenementAbonne.instant_evenement <= instant + timedelta(seconds=120),
-                    ).first()
-                    if deja is None:
-                        db.session.add(MailEvenementAbonne(id=str(uuid4()), utilisateur_id=compte.id,
-                            profil_id=profil.id, nature="rl", cle_evenement=cle, instant_evenement=instant,
-                            date_prevue=envoi, expire_le=min(fin, envoi + timedelta(hours=24)),
-                            signature_profil=signature, statut="planifie"))
-                        total += 1
-                curseur = instant + timedelta(seconds=2)
-            else:
-                raise ValueError("La recherche des dates n’a pas convergé.")
+            nouveaux = sum(_planifier_nature(ligne, profil, natal, lieu, nature, debut, fin, maintenant)
+                           for nature in RENDEZ_VOUS[ligne.formule])
             ligne.date_planification = maintenant
             db.session.commit()
+            total += nouveaux
         except Exception as exc:
             db.session.rollback()
             from flask import current_app
             current_app.logger.warning("[BOUSSOLE] Planification à vérifier (%s)", type(exc).__name__)
     return total
+
+
+def _planifier_nature(ligne, profil, natal, lieu, nature, debut, fin, maintenant):
+    from utils.lunaisons import prochain_instant_lunaison
+    from utils.revolution_lunaire import prochaine_revolution_lunaire
+    curseur = debut - timedelta(days=2)
+    nouveaux = 0
+    for _ in range(5):
+        instant = utc(prochaine_revolution_lunaire(natal["planetes"]["Lune"]["longitude"], apres=curseur)
+                      if nature == "rl" else prochain_instant_lunaison(nature, apres=curseur))
+        envoi = horaire_envoi(nature, instant, lieu["tzid"])
+        if envoi >= fin:
+            return nouveaux
+        if debut <= envoi and envoi >= maintenant:
+            deja = MailEvenementAbonne.query.filter(
+                MailEvenementAbonne.utilisateur_id == ligne.utilisateur_id,
+                MailEvenementAbonne.nature == nature,
+                MailEvenementAbonne.instant_evenement >= instant - timedelta(seconds=120),
+                MailEvenementAbonne.instant_evenement <= instant + timedelta(seconds=120),
+            ).first()
+            if deja is None:
+                expiration = min(fin, envoi + timedelta(hours=24))
+                if nature != "rl":
+                    expiration = min(expiration, instant)
+                db.session.add(MailEvenementAbonne(id=str(uuid4()), utilisateur_id=ligne.utilisateur_id,
+                    profil_id=profil.id, nature=nature, cle_evenement=PREFIXES[ligne.formule] + instant.isoformat(timespec="seconds"),
+                    instant_evenement=instant, date_prevue=envoi, expire_le=expiration,
+                    signature_profil=ligne.signature_profil, statut="planifie"))
+                nouveaux += 1
+        curseur = instant + timedelta(seconds=2)
+    raise ValueError("La recherche des dates n’a pas convergé.")
 
 
 def preparer_dossier(mail, profil, maintenant):

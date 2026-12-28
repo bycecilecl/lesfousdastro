@@ -14,16 +14,33 @@ from uuid import uuid4
 
 from sqlalchemy import select
 from extensions import db
-from models.espace_personnel import AbonnementEspace, CommandeAbonnementEspace, FactureBoussole, RetourBetaMembre, SouscriptionBoussole, TentativePayPalQuittee, UtilisateurEspace
+from models.espace_personnel import AbonnementEspace, CommandeAbonnementEspace, RetourBetaMembre, SouscriptionBoussole, TentativePayPalQuittee, UtilisateurEspace
 from utils import boussole_mensuelle as commun
+from utils.offres_mensuelles_espace import BOUSSOLE, TARIF_BOUSSOLE_HISTORIQUE, offre_mensuelle
 
 
-def configuration():
-    return bool(not commun.configuration()["local"] and os.getenv("BOUSSOLE_OUVERTE") == "1"
-        and os.getenv("PAYPAL_BOUSSOLE_OUVERTE") == "1"
+def webhook_configure():
+    return bool(not commun.configuration()["local"]
         and os.getenv("PAYPAL_CLIENT_ID_LIVE") and os.getenv("PAYPAL_CLIENT_SECRET_LIVE")
-        and os.getenv("PAYPAL_PLAN_BOUSSOLE", "").startswith("P-")
         and os.getenv("PAYPAL_WEBHOOK_ID_BOUSSOLE"))
+
+
+def configuration(formule=BOUSSOLE):
+    offre = offre_mensuelle(formule)
+    paypal_ouvert = "PAYPAL_" + offre["cle_ouverture"]
+    return bool(webhook_configure() and offre["disponible"] and os.getenv(offre["cle_ouverture"]) == "1"
+                and os.getenv(paypal_ouvert) == "1" and plan_configure(offre["suffixe_tarif"]).startswith("P-"))
+
+
+def plan_configure(suffixe):
+    return os.getenv("PAYPAL_PLAN_" + suffixe, "")
+
+
+def plan_du_contrat(ligne):
+    if ligne.reference_tarif:
+        return ligne.reference_tarif
+    # Seuls les abonnements Boussole antérieurs à la migration n'avaient pas de référence stockée.
+    return plan_configure("BOUSSOLE") if ligne.formule == BOUSSOLE and ligne.montant_centimes == TARIF_BOUSSOLE_HISTORIQUE else None
 
 
 def api(methode, chemin, *, donnees=None, cle=None):
@@ -71,24 +88,24 @@ def instant(valeur):
         raise ValueError("La date PayPal doit être vérifiée.") from None
 
 
-def montant(valeur):
+def montant(valeur, centimes):
     try:
-        return valeur.get("currency_code") == "EUR" and Decimal(str(valeur.get("value"))) == Decimal("4.99")
+        return valeur.get("currency_code") == "EUR" and Decimal(str(valeur.get("value"))) == Decimal(centimes) / 100
     except (InvalidOperation, AttributeError):
         return False
 
 
-def verifier_plan(plan):
+def verifier_plan(plan, reference, centimes, *, nouveau=False):
     cycles = plan.get("billing_cycles") or []
-    if (plan.get("id") != os.getenv("PAYPAL_PLAN_BOUSSOLE") or plan.get("status") != "ACTIVE"
+    if (plan.get("id") != reference or (nouveau and plan.get("status") != "ACTIVE")
             or len(cycles) != 1 or cycles[0].get("tenure_type") != "REGULAR"
             or cycles[0].get("total_cycles") != 0
             or cycles[0].get("frequency") != {"interval_unit": "MONTH", "interval_count": 1}
-            or not montant((cycles[0].get("pricing_scheme") or {}).get("fixed_price"))
+            or not montant((cycles[0].get("pricing_scheme") or {}).get("fixed_price"), centimes)
             or plan.get("quantity_supported") is True
             or Decimal(str((plan.get("payment_preferences") or {}).get("setup_fee", {}).get("value", "0"))) != 0
             or Decimal(str((plan.get("taxes") or {}).get("percentage", "0"))) != 0):
-        raise ValueError("Le tarif PayPal doit correspondre à 4,99 € par mois, sans frais supplémentaires.")
+        raise ValueError("Le plan PayPal ne correspond pas au tarif mensuel attendu.")
 
 
 def approbation(objet):
@@ -99,16 +116,17 @@ def approbation(objet):
     return url
 
 
-def creer(utilisateur, conditions):
-    if not configuration() or not commun.stockage_pret():
-        raise ValueError("Le paiement PayPal de Boussole n’est pas encore ouvert.")
+def creer(utilisateur, conditions, formule=BOUSSOLE, prix_accepte=None):
+    offre = offre_mensuelle(formule)
+    if not configuration(formule) or not commun.stockage_pret():
+        raise ValueError("La souscription PayPal n’est pas disponible actuellement.")
     if not conditions:
-        raise ValueError("Accepte les conditions et le renouvellement à 4,99 € par mois.")
+        raise ValueError("Confirme les conditions et le prix du renouvellement mensuel.")
     commun.profil_pret(utilisateur)
-    verifier_plan(api("GET", "/v1/billing/plans/" + os.environ["PAYPAL_PLAN_BOUSSOLE"]))
+    plan = plan_configure(offre["suffixe_tarif"])
     db.session.execute(select(UtilisateurEspace.id).where(UtilisateurEspace.id == utilisateur.id).with_for_update()).scalar_one()
     ligne = commun.trouver(utilisateur.id, verrou=True)
-    commun.preparer_fournisseur(ligne, "paypal")
+    commun.preparer_fournisseur(ligne, "paypal", offre, plan, utilisateur.email)
     abonnement = AbonnementEspace.query.filter_by(utilisateur_id=utilisateur.id).first()
     from utils.souscription_espace import OFFRE
     if CommandeAbonnementEspace.query.filter(CommandeAbonnementEspace.utilisateur_id == utilisateur.id,
@@ -119,8 +137,11 @@ def creer(utilisateur, conditions):
         raise ValueError("Tu disposes déjà d’un abonnement actif. Aucun second paiement nécessaire.")
     if ligne and (ligne.fournisseur or "stripe") != "paypal":
         raise ValueError("Un parcours carte existe déjà. Reprends-le ou contacte Cécile avant de changer de moyen de paiement.")
+    commun.verifier_prix_accepte(prix_accepte, ligne.montant_centimes if ligne else offre["centimes"])
     if ligne and ligne.abonnement_paypal:
         distant = api("GET", "/v1/billing/subscriptions/" + identifiant(ligne.abonnement_paypal))
+        if distant.get("custom_id") != ligne.id + ":" + ligne.tentative or distant.get("plan_id") != plan_du_contrat(ligne):
+            raise ValueError("Le contrat PayPal ne correspond pas à cette souscription.")
         if distant.get("status") in {"APPROVAL_PENDING", "APPROVED"}:
             url = approbation(distant)
             db.session.commit()
@@ -129,22 +150,28 @@ def creer(utilisateur, conditions):
     if ligne is None:
         ligne = SouscriptionBoussole(id=str(uuid4()), utilisateur_id=utilisateur.id, tentative=str(uuid4()),
             fournisseur="paypal", email_destinataire=utilisateur.email.strip().lower(),
-            cgv_version=commun.CGV_VERSION, conditions_acceptees_le=datetime.now(timezone.utc), statut="preparation")
+            conditions_acceptees_le=datetime.now(timezone.utc), statut="preparation")
+        commun.definir_tarif(ligne, offre, plan)
         db.session.add(ligne)
     if datetime.now(timezone.utc) - commun.utc(ligne.conditions_acceptees_le) > timedelta(hours=23):
         raise ValueError("La précédente préparation PayPal doit être vérifiée par Cécile avant de recommencer.")
+    plan = plan_du_contrat(ligne)
+    if not plan:
+        raise ValueError("La référence du tarif PayPal est manquante.")
+    verifier_plan(api("GET", "/v1/billing/plans/" + plan), plan, ligne.montant_centimes, nouveau=True)
+    ligne.reference_tarif = plan
     lid, tentative = ligne.id, ligne.tentative
     db.session.commit()
     objet = api("POST", "/v1/billing/subscriptions", cle=tentative, donnees={
-        "plan_id": os.environ["PAYPAL_PLAN_BOUSSOLE"], "custom_id": lid + ":" + tentative,
+        "plan_id": plan, "custom_id": lid + ":" + tentative,
         "application_context": {"brand_name": "Les Fous d’Astro", "locale": "fr-FR",
             "shipping_preference": "NO_SHIPPING", "user_action": "SUBSCRIBE_NOW",
             "return_url": commun.BASE + "/mon-espace/boussole/paypal/retour",
-            "cancel_url": commun.BASE + "/mon-espace/boussole?retour=annulation"}})
+            "cancel_url": commun.BASE + offre["chemin"] + "?retour=annulation"}})
     ref = identifiant(objet.get("id"))
     objet = api("GET", "/v1/billing/subscriptions/" + ref)
     url = approbation(objet)
-    if objet.get("custom_id") != lid + ":" + tentative or objet.get("plan_id") != os.environ["PAYPAL_PLAN_BOUSSOLE"]:
+    if objet.get("custom_id") != lid + ":" + tentative or objet.get("plan_id") != plan:
         raise ValueError("Le contrat PayPal ne correspond pas à cette souscription.")
     ligne = commun.trouver(utilisateur.id, verrou=True)
     if ligne.tentative != tentative or (ligne.abonnement_paypal and ligne.abonnement_paypal != ref):
@@ -162,19 +189,22 @@ def synchroniser(ligne_id, reference, *, relire_paiement=True):
         raise ValueError("Cette tentative PayPal a été quittée. Utilise le moyen de paiement choisi dans Mon abonnement.")
     ligne = commun.trouver(uid, verrou=True)
     objet = api("GET", "/v1/billing/subscriptions/" + reference)
+    plan = plan_du_contrat(ligne)
     if (ligne.fournisseur != "paypal" or objet.get("id") != reference
             or objet.get("custom_id") != ligne.id + ":" + ligne.tentative
-            or objet.get("plan_id") != os.getenv("PAYPAL_PLAN_BOUSSOLE")
+            or not plan or objet.get("plan_id") != plan
             or objet.get("plan_overridden") is True or objet.get("quantity", "1") != "1"
             or (ligne.abonnement_paypal and ligne.abonnement_paypal != reference)):
-        raise ValueError("Ce contrat PayPal ne correspond pas à Boussole.")
-    verifier_plan(api("GET", "/v1/billing/plans/" + objet["plan_id"]))
+        raise ValueError("Ce contrat PayPal ne correspond pas à l’abonnement enregistré.")
+    if relire_paiement:
+        verifier_plan(api("GET", "/v1/billing/plans/" + plan), plan, ligne.montant_centimes)
+    ligne.reference_tarif = plan
     ligne.abonnement_paypal, ligne.etat_paypal = reference, objet.get("status")
     etat = ligne.etat_paypal
     info = objet.get("billing_info") or {}
     paiement = info.get("last_payment") or {}
     if relire_paiement and paiement and etat in {"ACTIVE", "CANCELLED", "SUSPENDED", "EXPIRED"}:
-        if not montant(paiement.get("amount")):
+        if not montant(paiement.get("amount"), ligne.montant_centimes):
             raise ValueError("Le montant payé doit être vérifié.")
         paye = instant(paiement.get("time"))
         maintenant = datetime.now(timezone.utc)
@@ -183,10 +213,10 @@ def synchroniser(ligne_id, reference, *, relire_paiement=True):
         if historique.get("total_pages", 1) > 1:
             raise ValueError("Historique PayPal incomplet ; vérification requise.")
         transactions = [x for x in historique.get("transactions", []) if x.get("status") == "COMPLETED"
-            and montant((x.get("amount_with_breakdown") or {}).get("gross_amount"))
+            and montant((x.get("amount_with_breakdown") or {}).get("gross_amount"), ligne.montant_centimes)
             and abs((instant(x.get("time")) - paye).total_seconds()) <= 2]
         if len(transactions) != 1:
-            raise ValueError("PayPal n’a pas encore confirmé une transaction mensuelle unique de 4,99 €. Réessaie d’actualiser plus tard.")
+            raise ValueError("PayPal n’a pas encore confirmé une transaction mensuelle au montant attendu. Réessaie plus tard.")
         fid = "paypal:" + transactions[0]["id"]
         fin = instant(info["next_billing_time"]) if info.get("next_billing_time") else None
         if fin is None and (ligne.fin_payee is None or commun.utc(ligne.fin_payee) <= paye):
@@ -202,11 +232,7 @@ def synchroniser(ligne_id, reference, *, relire_paiement=True):
         fin = fin or commun.utc(ligne.fin_payee)
         if not paye < fin or fin - paye > timedelta(days=32):
             raise ValueError("La période PayPal ne correspond pas à un mois payé.")
-        if db.session.get(FactureBoussole, fid) is None:
-            db.session.add(FactureBoussole(id=fid, souscription_id=ligne.id, utilisateur_id=uid,
-                debut=paye, fin=fin, montant_centimes=499, payee_le=paye))
-        if ligne.fin_payee is None or fin > commun.utc(ligne.fin_payee):
-            ligne.debut_paye, ligne.fin_payee, ligne.date_planification = paye, fin, None
+        commun.enregistrer_facture(ligne, fid, paye, fin, paye)
     ligne.annulation_fin_periode = etat in {"CANCELLED", "EXPIRED"}
     # PayPal arrête le contrat immédiatement ; l'accès au mois déjà payé est conservé.
     ligne.statut = ({"ACTIVE": "active", "SUSPENDED": "past_due", "CANCELLED": "active", "EXPIRED": "active"}
@@ -246,7 +272,7 @@ def abandonner_paiement(utilisateur, tentative):
 
     def verifier(objet):
         if (objet.get("id") != reference or objet.get("custom_id") != ligne.id + ":" + ligne.tentative
-                or objet.get("plan_id") != os.getenv("PAYPAL_PLAN_BOUSSOLE")
+                or objet.get("plan_id") != plan_du_contrat(ligne)
                 or objet.get("plan_overridden") is True or objet.get("quantity", "1") != "1"):
             raise ValueError("La tentative PayPal ne correspond pas à ton compte.")
         info = objet.get("billing_info") or {}
@@ -302,12 +328,12 @@ def traiter_tentative_quittee(archive):
         nonce = sha256(("boussole-quittee:" + archive.reference + ":" + nature).encode()).hexdigest()[:32]
         if RetourBetaMembre.query.filter_by(nonce=nonce).first() is None:
             db.session.add(RetourBetaMembre(utilisateur_id=archive.utilisateur_id,
-                objet="Boussole : ancienne tentative PayPal à vérifier",
+                objet="Abonnement mensuel : ancienne tentative PayPal à vérifier",
                 texte=("Une tentative PayPal quittée avant approbation a été validée tardivement. "
                     + ("Un paiement est signalé par PayPal : vérifier et rembourser si nécessaire. " if paiement else "Aucun paiement confirmé dans cette notification. ")
                     + ("La fermeture du contrat doit être vérifiée. " if non_fermee else "Le contrat ne doit plus se renouveler. ")
                     + "Référence PayPal : " + archive.reference),
-                page_concernee="Boussole lunaire · Paiement à vérifier", nonce=nonce))
+                page_concernee="Abonnement mensuel · Paiement à vérifier", nonce=nonce))
     db.session.commit()
     return "tentative_quittee_surveillee"
 
@@ -318,7 +344,7 @@ def resilier(utilisateur):
         raise ValueError("Aucun contrat PayPal à résilier.")
     reference = identifiant(ligne.abonnement_paypal)
     objet = api("GET", "/v1/billing/subscriptions/" + reference)
-    if objet.get("custom_id") != ligne.id + ":" + ligne.tentative or objet.get("plan_id") != os.getenv("PAYPAL_PLAN_BOUSSOLE"):
+    if objet.get("custom_id") != ligne.id + ":" + ligne.tentative or objet.get("plan_id") != plan_du_contrat(ligne):
         raise ValueError("Ce contrat ne correspond pas à ton abonnement.")
     if objet.get("status") not in {"CANCELLED", "EXPIRED"}:
         if objet.get("status") not in {"ACTIVE", "SUSPENDED"}:
@@ -331,7 +357,7 @@ def resilier(utilisateur):
 
 
 def notification(evenement, entetes):
-    if not configuration():
+    if not webhook_configure():
         raise ValueError("Notifications PayPal non configurées.")
     verification = api("POST", "/v1/notifications/verify-webhook-signature", donnees={
         "auth_algo": entetes.get("PAYPAL-AUTH-ALGO"), "cert_url": entetes.get("PAYPAL-CERT-URL"),

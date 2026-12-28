@@ -3,9 +3,12 @@ import argparse
 from decimal import Decimal
 import requests
 from configurer_boussole_stripe import variables, regler, BASE
+from utils.offres_mensuelles_espace import TARIF_BOUSSOLE, prix_affiche
 
 URL = BASE + "/mon-espace/boussole/paypal/webhook"
-NOM = "Boussole lunaire — 4,99 EUR/mois — FDA v1"
+NOM_PRODUIT = "Boussole lunaire"
+NOM = f"{NOM_PRODUIT} — {prix_affiche(TARIF_BOUSSOLE)} EUR/mois — FDA v1"
+PRIX = Decimal(TARIF_BOUSSOLE) / 100
 EVENEMENTS = {"BILLING.SUBSCRIPTION.CREATED", "BILLING.SUBSCRIPTION.ACTIVATED", "BILLING.SUBSCRIPTION.UPDATED",
     "BILLING.SUBSCRIPTION.CANCELLED", "BILLING.SUBSCRIPTION.SUSPENDED", "BILLING.SUBSCRIPTION.EXPIRED",
     "BILLING.SUBSCRIPTION.PAYMENT.FAILED", "PAYMENT.SALE.COMPLETED", "PAYMENT.SALE.REFUNDED", "PAYMENT.SALE.REVERSED"}
@@ -42,16 +45,16 @@ def main():
     print('PayPal réel connecté ; plan / webhook : '+ ' / '.join('présent' if x else 'à créer' for x in (plan,hook)),flush=True)
     if args.apply:
         if plan is None:
-            produits=[x for x in liste('/v1/catalogs/products','products') if x.get('name')==NOM]
+            produits=[x for x in liste('/v1/catalogs/products','products') if x.get('name')==NOM_PRODUIT]
             if len(produits)>1:raise ValueError('Plusieurs produits Boussole : vérification nécessaire.')
             produit=produits[0] if produits else api('POST','/v1/catalogs/products',
-                {'name':NOM,'description':'Boussole lunaire mensuelle FDA v1','type':'SERVICE','category':'SOFTWARE'},'fda-boussole-produit-v1')
+                {'name':NOM_PRODUIT,'description':'Boussole lunaire mensuelle FDA v1','type':'SERVICE','category':'SOFTWARE'},'fda-boussole-produit-mensuel-v2')
             plan=api('POST','/v1/billing/plans',{'product_id':produit['id'],'name':NOM,'status':'ACTIVE',
-                'description':'Boussole lunaire : 4,99 EUR chaque mois, jusqu’à résiliation.',
+                'description':f'Boussole lunaire : {prix_affiche(TARIF_BOUSSOLE)} EUR chaque mois, jusqu’à résiliation.',
                 'billing_cycles':[{'frequency':{'interval_unit':'MONTH','interval_count':1},'tenure_type':'REGULAR',
-                    'sequence':1,'total_cycles':0,'pricing_scheme':{'fixed_price':{'value':'4.99','currency_code':'EUR'}}}],
+                    'sequence':1,'total_cycles':0,'pricing_scheme':{'fixed_price':{'value':f'{PRIX:.2f}','currency_code':'EUR'}}}],
                 'payment_preferences':{'auto_bill_outstanding':False,'payment_failure_threshold':1},
-                'quantity_supported':False},'fda-boussole-plan-499-v1')
+                'quantity_supported':False},f'fda-boussole-plan-{TARIF_BOUSSOLE}-v1')
             plan=api('GET','/v1/billing/plans/'+plan['id'])
         if hook is None:
             hook=api('POST','/v1/notifications/webhooks',{'url':URL,'event_types':[{'name':x} for x in sorted(EVENEMENTS)]})
@@ -60,14 +63,17 @@ def main():
         assert plan.get('status')=='ACTIVE' and len(cycles)==1 and cycles[0].get('total_cycles')==0
         assert cycles[0].get('tenure_type')=='REGULAR' and cycles[0].get('frequency')=={'interval_unit':'MONTH','interval_count':1}
         argent=cycles[0]['pricing_scheme']['fixed_price']
-        assert argent['currency_code']=='EUR' and Decimal(argent['value'])==Decimal('4.99')
+        assert argent['currency_code']=='EUR' and Decimal(argent['value'])==PRIX
         assert not plan.get('quantity_supported') and not (plan.get('payment_preferences') or {}).get('auto_bill_outstanding')
         assert Decimal(str((plan.get('payment_preferences') or {}).get('setup_fee',{}).get('value','0')))==0
         assert Decimal(str((plan.get('taxes') or {}).get('percentage','0')))==0
     if hook:assert EVENEMENTS.issubset(x['name'] for x in hook.get('event_types',[]))
     if args.apply:
-        regler('PAYPAL_PLAN_BOUSSOLE',plan['id']);regler('PAYPAL_WEBHOOK_ID_BOUSSOLE',hook['id']);regler('PAYPAL_BOUSSOLE_OUVERTE','1')
-        print('Plan PayPal 4,99 EUR/mois et webhook configurés pour le déploiement. Aucun contrat client ni paiement créé.')
+        for nom, valeur in {f'PAYPAL_PLAN_BOUSSOLE_{TARIF_BOUSSOLE}': plan['id'],
+                            'PAYPAL_WEBHOOK_ID_BOUSSOLE': hook['id'], 'PAYPAL_BOUSSOLE_OUVERTE': '1'}.items():
+            if v.get(nom) != valeur:
+                regler(nom, valeur)
+        print(f'Plan PayPal {prix_affiche(TARIF_BOUSSOLE)} EUR/mois et webhook préparés pour le déploiement.')
     else:print('Inspection terminée, sans création ni modification.')
 
 

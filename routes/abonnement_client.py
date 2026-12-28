@@ -52,8 +52,11 @@ def _fuseau(profil):
 
 @abonnement_client_bp.route("/abonnement")
 def mon_abonnement():
-    from utils.boussole_mensuelle import contexte as contexte_boussole
+    from models.espace_personnel import FactureBoussole
+    from utils.boussole_mensuelle import contexte as contexte_boussole, stockage_pret
     utilisateur = utilisateur_connecte()
+    confirmations = FactureBoussole.query.filter(FactureBoussole.utilisateur_id == utilisateur.id,
+        FactureBoussole.confirmation_texte.is_not(None)).order_by(FactureBoussole.payee_le.desc()).all() if stockage_pret() else []
     profil = ProfilAstral.query.filter_by(utilisateur_id=utilisateur.id).first()
     try:
         natal = bool(profil and json.loads(profil.theme_natal or "{}")["planetes"]["Lune"]["longitude"] is not None)
@@ -73,6 +76,7 @@ def mon_abonnement():
         MailEvenementAbonne.statut.in_(("planifie", "attente_analyse", "pret"))
     ).order_by(MailEvenementAbonne.date_prevue).limit(4).all() if pret and inscription and inscription.actif else []
     return render_template("espace_personnel/mon_abonnement.html", profil=profil, boussole=contexte_boussole(utilisateur),
+        confirmations_mensuelles=confirmations,
         natal=natal, ville=ville, choix_journal=choix_journal, stockage_pret=pret,
         commande=commande, inscription=inscription, prochains=prochains, natures=NATURES,
         choix_commande=formule_commande(commande) if commande else None, rs_pack=rs_pack,

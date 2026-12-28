@@ -1,4 +1,4 @@
-"""Automatisation des seuls rendez-vous bêta. Aucun traitement n’est lancé à l’import."""
+"""Automatisation des rendez-vous des abonnés. Aucun traitement à l’import."""
 from datetime import datetime, timezone
 from html import escape
 from zoneinfo import ZoneInfo
@@ -36,9 +36,9 @@ def verifier_destinataire(mail, maintenant):
     from utils.acces_abonnement import acces_abonnement
     from utils.mails_evenements import signature_profil
     db.session.expire_all()
-    if mail.cle_evenement.startswith("boussole-v1:"):
-        from utils.mails_boussole import verifier_destinataire as verifier_boussole
-        return verifier_boussole(mail, maintenant)
+    from utils.mails_boussole import PREFIXES, verifier_destinataire as verifier_mensuel
+    if mail.cle_evenement.startswith(tuple(PREFIXES.values())):
+        return verifier_mensuel(mail, maintenant)
     inscription = db.session.get(InscriptionMailsBeta, mail.utilisateur_id)
     utilisateur = db.session.get(UtilisateurEspace, mail.utilisateur_id)
     profil = db.session.get(ProfilAstral, mail.profil_id)
@@ -272,6 +272,10 @@ def passer_automatisation():
     resultat = {"planifies": 0, "traitements": []}
     if not automatique_actif():
         return {"statut": "desactive", **resultat}
+    from utils.boussole_mensuelle import stockage_pret
+    if stockage_pret():
+        from utils.confirmation_accompagnement import envoyer_confirmations
+        envoyer_confirmations()
     from utils.maintenance_mails_evenements import controler_calendriers
     resultat["blocages_detectes"] = controler_calendriers()
     maintenant = datetime.now(timezone.utc)

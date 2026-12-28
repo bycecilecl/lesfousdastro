@@ -31,6 +31,7 @@ FORMULES_ABONNEMENT = {
         "transits_personnalises": True,
         "journal_contextualise": True,
         "emails_par_mois": 2,
+        "emails_evenements": True,
     },
     "beta_accompagnement": {
         "libelle": "Accompagnement Astral — bêta",

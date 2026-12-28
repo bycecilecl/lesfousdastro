@@ -1,4 +1,4 @@
-"""Prépare les souscriptions et factures Boussole, sans paiement, modification de droit ou envoi."""
+"""Prépare les souscriptions et factures mensuelles, sans paiement ni envoi."""
 import argparse
 from contextlib import closing
 from datetime import datetime, timezone
@@ -11,17 +11,38 @@ RACINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RACINE))
 
 
-COLONNES_PAYPAL = {
+COLONNES_SOUSCRIPTION = {
     "fournisseur": "VARCHAR(20) NOT NULL DEFAULT 'stripe'",
     "abonnement_paypal": "VARCHAR(80)", "approbation_paypal": "TEXT", "etat_paypal": "VARCHAR(40)",
+    "formule": "VARCHAR(40) NOT NULL DEFAULT 'boussole_lunaire'",
+    "montant_centimes": "INTEGER NOT NULL DEFAULT 499",
+    "reference_tarif": "VARCHAR(255)", "tarif_lancement": "BOOLEAN NOT NULL DEFAULT FALSE",
+}
+COLONNES_FACTURE = {
+    "formule": "VARCHAR(40) NOT NULL DEFAULT 'boussole_lunaire'",
+    "confirmation_texte": "TEXT", "confirmation_email": "VARCHAR(255)", "confirmation_statut": "VARCHAR(30)",
 }
 
 
-def ajouts_paypal(table, colonnes):
+def ajouts_colonnes(table, colonnes, *, production):
+    declarations = (COLONNES_FACTURE if table.name == "factures_boussole" else
+        dict(COLONNES_SOUSCRIPTION, prix_garanti_jusquau="TIMESTAMP WITH TIME ZONE" if production else "DATETIME"))
     manquantes = set(table.c.keys()) - set(colonnes)
-    if manquantes and (table.name != "souscriptions_boussole" or not manquantes <= COLONNES_PAYPAL.keys()):
+    if not manquantes <= declarations.keys():
         raise ValueError("Structure Boussole inattendue ; aucune modification.")
-    return [f'ALTER TABLE "souscriptions_boussole" ADD COLUMN "{nom}" {COLONNES_PAYPAL[nom]}' for nom in sorted(manquantes)]
+    return [f'ALTER TABLE "{table.name}" ADD COLUMN "{nom}" {declarations[nom]}' for nom in sorted(manquantes)]
+
+
+def migrer_factures_sqlite(connexion, table):
+    from sqlalchemy.dialects.sqlite import dialect
+    from sqlalchemy.schema import CreateIndex, CreateTable
+    champs = ", ".join(table.c.keys())
+    connexion.execute("ALTER TABLE factures_boussole RENAME TO factures_boussole_avant")
+    connexion.execute(str(CreateTable(table).compile(dialect=dialect())))
+    connexion.execute(f"INSERT INTO factures_boussole ({champs}) SELECT {champs} FROM factures_boussole_avant")
+    connexion.execute("DROP TABLE factures_boussole_avant")
+    for index in table.indexes:
+        connexion.execute(str(CreateIndex(index).compile(dialect=dialect())))
 
 
 def main():
@@ -52,17 +73,23 @@ def main():
                     if not schema.has_table(table.name):
                         a_creer.append(table)
                     else:
-                        ajouts.extend(ajouts_paypal(table, [c["name"] for c in schema.get_columns(table.name)]))
+                        ajouts.extend(ajouts_colonnes(table, [c["name"] for c in schema.get_columns(table.name)], production=True))
+                if FactureBoussole.__table__ not in a_creer:
+                    contraintes = {c["name"] for c in schema.get_check_constraints("factures_boussole")}
+                    if "ck_facture_boussole_montant" in contraintes:
+                        ajouts.append("ALTER TABLE factures_boussole DROP CONSTRAINT ck_facture_boussole_montant")
+                    if "ck_facture_mensuelle_montant" not in contraintes:
+                        ajouts.append("ALTER TABLE factures_boussole ADD CONSTRAINT ck_facture_mensuelle_montant CHECK (montant_centimes > 0)")
                 if options.check and (a_creer or ajouts):
                     raise ValueError("Migration des Boussole à appliquer.")
                 if options.apply:
                     for ddl in ajouts:
                         connexion.execute(text(ddl))
-                    if ajouts:
-                        connexion.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_boussole_abonnement_paypal ON souscriptions_boussole (abonnement_paypal)"))
                     for table in a_creer:
                         table.create(bind=connexion)
-                print("Boussole :", "prêtes" if not (a_creer or ajouts) or options.apply else "migration à appliquer")
+                    if any('ADD COLUMN "abonnement_paypal"' in ddl for ddl in ajouts):
+                        connexion.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_boussole_abonnement_paypal ON souscriptions_boussole (abonnement_paypal)"))
+                print("Abonnements mensuels :", "prêts" if not (a_creer or ajouts) or options.apply else "migration à appliquer")
         finally:
             moteur.dispose()
     else:
@@ -80,16 +107,20 @@ def main():
                 if table.name not in presentes:
                     a_creer.append(table)
                 else:
-                    ajouts.extend(ajouts_paypal(table, [c[1] for c in connexion.execute(f'PRAGMA table_info("{table.name}")')]))
-            if options.check and (a_creer or ajouts):
+                    ajouts.extend(ajouts_colonnes(table, [c[1] for c in connexion.execute(f'PRAGMA table_info("{table.name}")')], production=False))
+            definition = connexion.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='factures_boussole'").fetchone()
+            factures_a_migrer = bool(definition and "ck_facture_mensuelle_montant" not in definition[0])
+            if options.check and (a_creer or ajouts or factures_a_migrer):
                 raise ValueError("Migration des Boussole à appliquer.")
-            if options.apply and (a_creer or ajouts):
+            if options.apply and (a_creer or ajouts or factures_a_migrer):
                 sauvegarde = base.with_name("journal.db.backup-boussole-mensuelle-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ"))
                 with closing(sqlite3.connect(base.as_uri() + "?mode=ro", uri=True)) as source, closing(sqlite3.connect(sauvegarde)) as destination:
                     os.chmod(sauvegarde, 0o600)
                     source.backup(destination)
                 for ddl in ajouts:
                     connexion.execute(ddl)
+                if factures_a_migrer:
+                    migrer_factures_sqlite(connexion, FactureBoussole.__table__)
                 if ajouts:
                     connexion.execute("CREATE UNIQUE INDEX IF NOT EXISTS uq_boussole_abonnement_paypal ON souscriptions_boussole (abonnement_paypal)")
                 for table in a_creer:
@@ -99,7 +130,7 @@ def main():
                 print("Sauvegarde :", sauvegarde)
             if options.apply:
                 connexion.commit()
-            print("Boussole :", "prêtes" if not (a_creer or ajouts) or options.apply else "migration à appliquer")
+            print("Abonnements mensuels :", "prêts" if not (a_creer or ajouts or factures_a_migrer) or options.apply else "migration à appliquer")
     print("Aucun paiement ni droit modifié. Aucun e-mail ou appel IA envoyé.")
 
 

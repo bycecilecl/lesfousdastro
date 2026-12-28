@@ -143,7 +143,7 @@ body {
             <section class="coach-card">
                 <p class="coach-label">Le cadre</p>
                 <h2>Mes repères</h2>
-                <p class="coach-meta">{% if droits_abonnement.code == 'boussole_lunaire' %}Un email par cycle lunaire, à partir de la RL et du natal. Ton journal ne nourrit pas cette formule.{% elif droits_abonnement.actif %}Deux emails par mois : RS, RL, transits et contexte de vie.{% else %}Profil, journal, rapports et archives restent consultables.{% endif %}</p>
+                <p class="coach-meta">{% if droits_abonnement.code == 'boussole_lunaire' %}Un email par cycle lunaire, à partir de la RL et du natal. Ton journal ne nourrit pas cette formule.{% elif droits_abonnement.code in ['accompagnement_astral', 'beta_accompagnement'] %}Un mail pour ta Révolution Lunaire, un pour chaque Nouvelle Lune et un pour chaque Pleine Lune. Ton natal et les enjeux utiles de ta RS éclairent ces lectures. Ton journal intervient à la fin, si tu l’autorises.{% else %}Profil, journal, rapports et archives restent consultables.{% endif %}</p>
                 <div class="status-item">
                     <h3>Mon journal dans les mails</h3>
                     {% if droits_abonnement.journal_contextualise %}

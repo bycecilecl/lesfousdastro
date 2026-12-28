@@ -1,7 +1,7 @@
 """Configure Stripe et Railway pour Boussole, sans client, session ou paiement.
 
 Sans --apply : uniquement inventaire de la configuration réelle.
-Avec --apply : produit, tarif 499 EUR/mois, portail et webhook dédiés,
+Avec --apply : produit, tarif 5 EUR/mois, portail et webhook dédiés,
 puis réglages Railway sans déploiement implicite. Ne journalise aucun secret.
 """
 import argparse
@@ -10,9 +10,13 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 import requests
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from utils.offres_mensuelles_espace import TARIF_BOUSSOLE, prix_affiche
 
 PROJET = "b166cd15-8c6f-4c37-b1e9-077f864955bb"
 ENV = "ac912c43-634d-4db3-8f71-797b2b16d987"
@@ -21,7 +25,7 @@ BASE = "https://lesfousdastro.fr"
 URL = BASE + "/mon-espace/boussole/stripe/webhook"
 PORTEE = "boussole_mensuelle_v1"
 VERSION = "2025-07-30.basil"
-LOOKUP = "fda_boussole_499_eur_mois_v1"
+LOOKUP = f"fda_boussole_{TARIF_BOUSSOLE}_eur_mois_v1"
 EVENEMENTS = {"checkout.session.completed", "checkout.session.async_payment_succeeded", "invoice.paid",
               "invoice.payment_failed", "customer.subscription.created", "customer.subscription.updated",
               "customer.subscription.deleted"}
@@ -105,14 +109,14 @@ def main():
             produit = api(cle, "POST", "/v1/products", donnees={"name": "Boussole lunaire",
                 "description": "Une lecture de Révolution Lunaire avec le thème natal par cycle, journal et calendrier collectif. Sans météo quotidienne.",
                 "metadata[portee]": PORTEE}, idempotence="fda-boussole-produit-v1")
-        prix = api(cle, "POST", "/v1/prices", donnees={"currency": "eur", "unit_amount": 499,
+        prix = api(cle, "POST", "/v1/prices", donnees={"currency": "eur", "unit_amount": TARIF_BOUSSOLE,
             "recurring[interval]": "month", "recurring[interval_count]": 1, "product": produit["id"],
-            "lookup_key": LOOKUP, "metadata[portee]": PORTEE}, idempotence="fda-boussole-prix-499-v1")
+            "lookup_key": LOOKUP, "metadata[portee]": PORTEE}, idempotence=f"fda-boussole-prix-{TARIF_BOUSSOLE}-v1")
         print("Produit et tarif mensuel préparés.", flush=True)
     rec = prix.get("recurring") or {}
     if (prix.get("livemode") is not True or prix.get("active") is not True or prix.get("currency") != "eur"
-            or prix.get("unit_amount") != 499 or rec.get("interval") != "month" or rec.get("interval_count") != 1):
-        raise ValueError("Le tarif ne correspond pas à 4,99 € par mois.")
+            or prix.get("unit_amount") != TARIF_BOUSSOLE or rec.get("interval") != "month" or rec.get("interval_count") != 1):
+        raise ValueError(f"Le tarif ne correspond pas à {prix_affiche(TARIF_BOUSSOLE)} € par mois.")
     if portail is None:
         portail = api(cle, "POST", "/v1/billing_portal/configurations", donnees={
             "features[invoice_history][enabled]": "true", "features[payment_method_update][enabled]": "true",
@@ -157,11 +161,12 @@ def main():
             secret = ancien.get("secret", "")
     if not secret.startswith("whsec_"):
         raise ValueError("Secret du webhook manquant. Aucun paiement ouvert.")
-    for nom, valeur in {"STRIPE_PRICE_BOUSSOLE": prix["id"],
+    for nom, valeur in {f"STRIPE_PRICE_BOUSSOLE_{TARIF_BOUSSOLE}": prix["id"],
         "STRIPE_PORTAL_CONFIGURATION_BOUSSOLE": portail["id"],
         "STRIPE_WEBHOOK_ID_BOUSSOLE": webhook["id"], "STRIPE_WEBHOOK_SECRET_BOUSSOLE": secret,
         "BOUSSOLE_OUVERTE": "1", "MAILS_EVENEMENTS_ACTIFS": "1"}.items():
-        regler(nom, valeur)
+        if v.get(nom) != valeur:
+            regler(nom, valeur)
     if cache.exists():
         cache.unlink()
     print("Configuration prête pour le prochain déploiement. Aucun client, session Checkout, prélèvement, mail ou appel IA créé.")

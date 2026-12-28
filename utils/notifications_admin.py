@@ -2,7 +2,7 @@
 from calendar import isleap
 from datetime import datetime, time, timezone
 
-from sqlalchemy import DateTime, Integer, String, and_, cast, extract, func, inspect, literal, or_, select, union_all
+from sqlalchemy import DateTime, Integer, String, and_, case, cast, extract, func, inspect, literal, or_, select, union_all
 
 from extensions import db
 from models.espace_personnel import (
@@ -119,6 +119,9 @@ def _requete(administratrice_id):
     if schema.has_table(RetourBetaMembre.__tablename__):
         evenements.append(retours)
     if schema.has_table(FactureBoussole.__tablename__):
+        objet = literal("Boussole lunaire · mensualité")
+        if "formule" in {colonne["name"] for colonne in schema.get_columns(FactureBoussole.__tablename__)}:
+            objet = case((FactureBoussole.formule == "accompagnement_astral", "Accompagnement Astral · mensualité"), else_=objet)
         evenements.append(select(
             literal("paiement_confirme").label("nature"),
             (literal("boussole:") + cast(FactureBoussole.id, String(90))).label("source_id"),
@@ -126,7 +129,7 @@ def _requete(administratrice_id):
             FactureBoussole.payee_le.label("date_evenement"),
             FactureBoussole.montant_centimes, literal("EUR").label("devise"),
             literal("active").label("statut_paiement"),
-            literal("Boussole lunaire · mensualité").label("objet"),
+            objet.label("objet"),
         ).select_from(FactureBoussole).join(
             UtilisateurEspace, UtilisateurEspace.id == FactureBoussole.utilisateur_id))
     if schema.has_table(MailEvenementAbonne.__tablename__):

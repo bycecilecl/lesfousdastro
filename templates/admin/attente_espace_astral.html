@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='essais-mails.css') }}">
 {% include 'espace_personnel/_navigation.html' %}
 <main class="essai-shell">
-  <header class="essai-entete"><h1>Liste d’attente <em>Espace Astral</em></h1><p>Ouverture prévue en janvier 2027 · {{ nombre }} adresse{% if nombre != 1 %}s{% endif %} inscrite{% if nombre != 1 %}s{% endif %}.</p></header>
+  <header class="essai-entete"><h1>Liste d’attente <em>Espace Astral</em></h1><p>{{ nombre }} adresse{% if nombre != 1 %}s{% endif %} inscrite{% if nombre != 1 %}s{% endif %} avant le lancement.</p></header>
   {% for categorie,message in get_flashed_messages(with_categories=true) %}<p role="status" class="essai-message">{{ message }}</p>{% endfor %}
   <section class="essai-carte">
     {% if not prete %}<p>La liste d’attente est en cours de préparation.</p>{% else %}

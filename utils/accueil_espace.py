@@ -78,18 +78,27 @@ def reperes_accueil(utilisateur, profil, droits, maintenant=None):
             moteur = db.session.get_bind(mapper=MailEvenementAbonne)
             if all(inspect(moteur).has_table(modele.__tablename__)
                    for modele in (MailEvenementAbonne, InscriptionMailsBeta)):
-                inscription = db.session.get(InscriptionMailsBeta, utilisateur.id)
-                if inscription and inscription.actif and _utc(inscription.debut) <= instant < _utc(inscription.fin):
-                    mails = MailEvenementAbonne.query.filter(
-                        MailEvenementAbonne.utilisateur_id == utilisateur.id,
-                        MailEvenementAbonne.profil_id == inscription.profil_id,
-                        MailEvenementAbonne.signature_profil == inscription.signature_profil,
-                        MailEvenementAbonne.instant_evenement >= instant,
-                        MailEvenementAbonne.date_prevue >= _utc(inscription.debut),
-                        MailEvenementAbonne.date_prevue < _utc(inscription.fin),
-                        MailEvenementAbonne.statut.in_(("planifie", "attente_analyse", "generation_en_cours", "pret", "envoi_en_cours", "envoye")),
-                    ).order_by(MailEvenementAbonne.instant_evenement).limit(3).all()
-                    for mail in mails:
+                mails = MailEvenementAbonne.query.filter(
+                    MailEvenementAbonne.utilisateur_id == utilisateur.id,
+                    MailEvenementAbonne.instant_evenement >= instant,
+                    MailEvenementAbonne.statut.in_(("planifie", "attente_analyse", "generation_en_cours", "pret", "envoi_en_cours", "envoye")),
+                )
+                if droits.get("code") == "accompagnement_astral" and droits.get("date_debut") and droits.get("date_fin"):
+                    from utils.mails_boussole import PREFIXES
+                    mails = mails.filter(MailEvenementAbonne.cle_evenement.startswith(PREFIXES["accompagnement_astral"]),
+                        MailEvenementAbonne.date_prevue >= _utc(droits["date_debut"]),
+                        MailEvenementAbonne.date_prevue < _utc(droits["date_fin"]))
+                else:
+                    inscription = db.session.get(InscriptionMailsBeta, utilisateur.id)
+                    if inscription and inscription.actif and _utc(inscription.debut) <= instant < _utc(inscription.fin):
+                        mails = mails.filter(MailEvenementAbonne.profil_id == inscription.profil_id,
+                            MailEvenementAbonne.signature_profil == inscription.signature_profil,
+                            MailEvenementAbonne.date_prevue >= _utc(inscription.debut),
+                            MailEvenementAbonne.date_prevue < _utc(inscription.fin))
+                    else:
+                        mails = None
+                if mails is not None:
+                    for mail in mails.order_by(MailEvenementAbonne.instant_evenement).limit(3).all():
                         candidats.append({"nature": mail.nature, "instant": _utc(mail.instant_evenement),
                                           "personnel": mail.nature == "rl",
                                           "mail_id": mail.id if mail.statut == "envoye" else None})

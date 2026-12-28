@@ -16,21 +16,26 @@ def verifier_transport():
 
 def envoyer_evenement(mail, destinataire):
     """L’appelant a déjà persisté l’état envoi_en_cours. Toute exception est incertaine."""
+    return envoyer_message(mail.id, destinataire, mail.objet, mail.contenu_texte, mail.contenu_html)
+
+
+def envoyer_message(identifiant, destinataire, objet, texte, html=None):
     verifier_transport()
     if os.getenv("EMAIL_PROVIDER", "smtp").lower() == "brevo":
         import requests
         reponse = requests.post("https://api.brevo.com/v3/smtp/email", timeout=20,
             headers={"api-key": os.environ["BREVO_API_KEY"], "Content-Type": "application/json"},
             json={"sender": {"email": os.environ["BREVO_SENDER_EMAIL"], "name": os.getenv("BREVO_SENDER_NAME", "Les Fous d’Astro")},
-                  "to": [{"email": destinataire}], "subject": mail.objet,
-                  "textContent": mail.contenu_texte, "htmlContent": mail.contenu_html})
+                  "to": [{"email": destinataire}], "subject": objet,
+                  "textContent": texte, **({"htmlContent": html} if html else {})})
         reponse.raise_for_status()
         return str(reponse.json().get("messageId") or "accepte_par_brevo")
     message = EmailMessage()
-    message["From"], message["To"], message["Subject"] = os.environ["EMAIL_ENVOI"], destinataire, mail.objet
-    message["Message-ID"] = f"<{mail.id}@lesfousdastro.fr>"
-    message.set_content(mail.contenu_texte)
-    message.add_alternative(mail.contenu_html, subtype="html")
+    message["From"], message["To"], message["Subject"] = os.environ["EMAIL_ENVOI"], destinataire, objet
+    message["Message-ID"] = f"<{identifiant}@lesfousdastro.fr>"
+    message.set_content(texte)
+    if html:
+        message.add_alternative(html, subtype="html")
     securise = os.getenv("SMTP_USE_SSL", "true").lower() in {"1", "true", "yes"}
     classe = smtplib.SMTP_SSL if securise else smtplib.SMTP
     with classe(os.getenv("SMTP_HOST", "node175-eu.n0c.com"), int(os.getenv("SMTP_PORT", "465")), timeout=20) as smtp:

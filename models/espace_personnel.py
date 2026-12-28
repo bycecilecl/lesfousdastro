@@ -705,12 +705,17 @@ class RevolutionSolairePackBeta(db.Model):
 
 
 class SouscriptionBoussole(db.Model):
-    """Paiement mensuel distinct de la bêta ; seul un mois payé ouvre les droits."""
+    """Contrat mensuel du compte ; seul un mois payé ouvre les droits."""
     __tablename__ = "souscriptions_boussole"
     id = Column(String(36), primary_key=True)
     utilisateur_id = Column(Integer, nullable=False, unique=True)
     tentative = Column(String(36), nullable=False)
     email_destinataire = Column(String(255), nullable=False)
+    formule = Column(String(40), nullable=False, default="boussole_lunaire", server_default="boussole_lunaire")
+    montant_centimes = Column(Integer, nullable=False, default=499, server_default="499")
+    reference_tarif = Column(String(255))
+    tarif_lancement = Column(Boolean, nullable=False, default=False, server_default=text("FALSE"))
+    prix_garanti_jusquau = Column(DateTime(timezone=True))
     fournisseur = Column(String(20), nullable=False, default="stripe", server_default="stripe")
     abonnement_paypal = Column(String(80), unique=True)
     approbation_paypal = Column(Text)
@@ -745,14 +750,18 @@ class TentativePayPalQuittee(db.Model):
 class FactureBoussole(db.Model):
     """Reçu mensuel vérifié Stripe ou PayPal, dédupliqué par référence fournisseur."""
     __tablename__ = "factures_boussole"
-    __table_args__ = (CheckConstraint("montant_centimes = 499", name="ck_facture_boussole_montant"),)
+    __table_args__ = (CheckConstraint("montant_centimes > 0", name="ck_facture_mensuelle_montant"),)
     id = Column(String(255), primary_key=True)
     souscription_id = Column(String(36), nullable=False, index=True)
     utilisateur_id = Column(Integer, nullable=False, index=True)
+    formule = Column(String(40), nullable=False, default="boussole_lunaire", server_default="boussole_lunaire")
     debut = Column(DateTime(timezone=True), nullable=False)
     fin = Column(DateTime(timezone=True), nullable=False)
     montant_centimes = Column(Integer, nullable=False)
     payee_le = Column(DateTime(timezone=True), nullable=False)
+    confirmation_texte = Column(Text)
+    confirmation_email = Column(String(255))
+    confirmation_statut = Column(String(30))
 
 
 class InscriptionMailsBeta(db.Model):

@@ -1,26 +1,55 @@
-  <section class="essai-carte" id="souscrire-boussole">
-    <h2>Boussole lunaire · 4,99 € par mois</h2><p><strong>Renouvellement automatique chaque mois, jusqu’à résiliation.</strong> Tu peux arrêter le renouvellement depuis cette page. Ton accès reste ouvert jusqu’à la fin de la période payée, puis tu retrouves ton compte gratuit et tes archives.</p>
+  {% set offre = boussole.offre %}
+  {% set accompagnement = offre.formule == 'accompagnement_astral' %}
+  {% set reprise = boussole.ligne and not boussole.changer_moyen %}
+  {% set prix = boussole.prix_contrat if reprise else offre.prix %}
+  <section class="essai-carte" id="{{ 'souscrire-accompagnement-astral' if accompagnement else 'souscrire-boussole' }}">
+    <h2>{{ offre.libelle }} · {{ prix }} € par mois</h2>
+    <p><strong>Renouvellement automatique chaque mois, jusqu’à résiliation.</strong> Tu peux arrêter le renouvellement depuis cette page. Ton accès reste ouvert jusqu’à la fin de la période payée, puis tu retrouves ton compte gratuit et tes archives.</p>
+    {% if accompagnement %}
+    {% if reprise and boussole.ligne.prix_garanti_jusquau %}<p>Ton tarif de lancement est garanti jusqu’au {{ boussole.utc(boussole.ligne.prix_garanti_jusquau).astimezone(boussole.fuseau).strftime('%d/%m/%Y') }}.</p>
+    {% elif not reprise and offre.lancement %}<p><strong>Tarif de lancement garanti pendant 12 mois</strong> à compter du début de ton abonnement{% if offre.fin_lancement %} si tu souscris avant le {{ offre.fin_lancement.strftime('%d/%m/%Y') }}{% else %} pour les souscriptions des trois premiers mois suivant l’ouverture{% endif %}.</p>{% endif %}
+    <ul class="boussole-inclus"><li>Ta météo astrale personnalisée, disponible chaque jour à ta connexion.</li><li>Les interprétations de tes transits personnels.</li><li>Des mails pour ta Révolution Lunaire, chaque Nouvelle Lune et chaque Pleine Lune.</li><li>Le bilan de ton journal et le suivi de tes mécanismes.</li></ul>
+    {% else %}
     <p>Un mail à chaque Révolution Lunaire, disponible également dans « Mes mails » et « Mes cycles lunaires ». Le premier rendez-vous correspond à ta prochaine RL : il est préparé pour le premier 9 h après son début, dans le fuseau du lieu de tes cycles.</p>
     <ul class="boussole-inclus"><li>Ton journal personnel et le suivi de tes ressentis.</li><li>Le calendrier du ciel collectif et les repères de tes cycles lunaires.</li><li>L’accès aux articles privés d’« On décortique », au fil des publications.</li></ul>
-    <p>La lecture s’appuie sur ton natal et ta RL. Elle n’utilise ni ton journal, ni ta situation personnelle, ni ta Révolution Solaire. Les transits personnels sont visibles dans le calendrier avec Boussole. Leurs interprétations, la météo quotidienne, le bilan du journal et les extractions de mécanismes relèvent d’Accompagnement Astral, dont l’ouverture est prévue en janvier 2027.</p>
-    {% if boussole.abonnement_autre %}<p><strong>Ton abonnement actuel comprend déjà les fonctions de Boussole.</strong> Aucun second abonnement n’est nécessaire.</p>
+    <p>La lecture s’appuie sur ton natal et ta RL. Elle n’utilise ni ton journal, ni ta situation personnelle, ni ta Révolution Solaire. Les transits personnels sont visibles dans le calendrier avec Boussole.</p>
+    {% endif %}
+    {% if boussole.abonnement_autre or boussole.changement_bloque %}
+      <p>{% if boussole.abonnement_autre %}Tu as déjà un abonnement actif. Tu peux choisir une nouvelle formule à la fin de ta période d’accès, une fois le renouvellement arrêté.{% else %}Tu as déjà une tentative de paiement ou un abonnement à vérifier.{% endif %}</p>
+      <a href="{{ url_for('abonnement_client.mon_abonnement') }}">Retrouver mon abonnement →</a>
     {% elif not boussole.stockage_pret %}<p>La souscription est en cours de préparation.</p>
     {% elif boussole.contrat %}
       <h3>Mon abonnement</h3>
-      {% if boussole.active %}<p class="essai-message">Ton accès Boussole est actif jusqu’au {{ boussole.utc(boussole.ligne.fin_payee).astimezone(boussole.fuseau).strftime('%d/%m/%Y à %H h %M') }} · {{ boussole.fuseau }}.</p>{% else %}<p>État enregistré : {{ {'past_due':'paiement à régulariser','unpaid':'paiement non confirmé','canceled':'résilié','incomplete':'premier paiement à terminer','incomplete_expired':'premier paiement expiré','abandonne':'tentative de paiement quittée'}.get(boussole.ligne.statut, 'à vérifier') }}. Un paiement confirmé est nécessaire pour ouvrir ou prolonger l’accès.</p>{% endif %}
+      {% if boussole.active %}<p class="essai-message">Ton accès est actif jusqu’au {{ boussole.utc(boussole.ligne.fin_payee).astimezone(boussole.fuseau).strftime('%d/%m/%Y à %H h %M') }} · {{ boussole.fuseau }}.</p>{% else %}<p>État enregistré : {{ {'past_due':'paiement à régulariser','unpaid':'paiement non confirmé','canceled':'résilié','incomplete':'premier paiement à terminer','incomplete_expired':'premier paiement expiré','abandonne':'tentative de paiement quittée'}.get(boussole.ligne.statut, 'à vérifier') }}. Un paiement confirmé est nécessaire pour ouvrir ou prolonger l’accès.</p>{% endif %}
       {% if boussole.ligne.annulation_fin_periode %}<p><strong>Renouvellement arrêté.</strong> Aucun nouveau mois ne sera prélevé pour cet abonnement.</p>{% endif %}
       <form method="post" action="{{ url_for('boussole.actualiser') }}"><input type="hidden" name="csrf_token" value="{{ csrf_espace() }}"><button class="essai-bouton" type="submit">Actualiser mon abonnement · sans nouveau débit</button></form>
       <form method="post" action="{{ url_for('boussole.facturation') }}"><input type="hidden" name="csrf_token" value="{{ csrf_espace() }}"><button class="essai-bouton" type="submit">{{ 'Gérer mes paiements sur PayPal' if boussole.paypal else 'Gérer ma carte et mes factures sur Stripe' }}</button></form>
-      {% if not boussole.ligne.annulation_fin_periode and boussole.ligne.statut in ['active','past_due','unpaid'] %}<details class="essai-details"><summary>Arrêter le renouvellement</summary><form method="post" action="{{ url_for('boussole.resilier') }}"><input type="hidden" name="csrf_token" value="{{ csrf_espace() }}"><label><input type="checkbox" name="confirmer" value="oui" required>Je souhaite arrêter les prochains renouvellements de Boussole.</label><p><button class="essai-bouton" type="submit">Confirmer la résiliation</button></p></form></details>{% endif %}
+      {% if not boussole.ligne.annulation_fin_periode and boussole.ligne.statut in ['active','past_due','unpaid'] %}<details class="essai-details"><summary>Arrêter le renouvellement</summary><form method="post" action="{{ url_for('boussole.resilier') }}"><input type="hidden" name="csrf_token" value="{{ csrf_espace() }}"><label><input type="checkbox" name="confirmer" value="oui" required>Je souhaite arrêter les prochains renouvellements de mon abonnement.</label><p><button class="essai-bouton" type="submit">Confirmer la résiliation</button></p></form></details>{% endif %}
     {% elif boussole.paiement_prepare and not boussole.changer_moyen %}<p>Une page de paiement a déjà été préparée. Vérifie ton abonnement avant d’ouvrir un nouveau paiement.</p><form method="post" action="{{ url_for('boussole.actualiser') }}"><input type="hidden" name="csrf_token" value="{{ csrf_espace() }}"><button class="essai-bouton" type="submit">Actualiser mon abonnement · sans nouveau débit</button></form>
     {% endif %}
     {% if (boussole.abandon_paypal_possible or boussole.abandon_stripe_possible) and not boussole.abonnement_autre %}
       <p>Tu peux changer de moyen avant de confirmer ton paiement. {% if boussole.paypal %}Quitte cette tentative PayPal, puis ferme son ancien onglet sans y valider de paiement.{% else %}Ferme cette page de paiement Stripe pour retrouver les deux moyens de paiement.{% endif %}</p>
       <form method="post" action="{{ url_for('boussole.changer_paiement') }}"><input type="hidden" name="csrf_token" value="{{ csrf_espace() }}"><input type="hidden" name="tentative" value="{{ boussole.ligne.tentative }}"><input type="hidden" name="fournisseur" value="{{ boussole.ligne.fournisseur }}"><button class="essai-bouton" type="submit">Choisir un autre moyen de paiement</button></form>
     {% endif %}
-    {% if boussole.stockage_pret and not boussole.abonnement_autre and (not boussole.ligne or not boussole.contrat or boussole.ligne.statut in ['canceled','incomplete_expired','abandonne'] or (boussole.paypal and boussole.ligne.etat_paypal in ['APPROVAL_PENDING','APPROVED']) or (boussole.paypal and boussole.ligne.annulation_fin_periode and not boussole.active)) %}
-      {% if not boussole.profil_pret %}<p>Avant de payer, renseigne ton thème natal et la ville de tes cycles pour que la RL puisse être calculée.</p><a class="essai-bouton" href="{{ url_for('espace_personnel.profil', parcours='abonnement') }}">Compléter mon profil</a>
-      {% elif boussole.configuration.ouvert or boussole.paypal_ouvert %}<form method="post" action="{{ url_for('boussole.souscrire') }}"><input type="hidden" name="csrf_token" value="{{ csrf_espace() }}"><label class="boussole-consent"><input type="checkbox" name="conditions" value="oui" required>J’accepte les <a href="{{ url_for('legal_bp.conditions_generales_vente') }}#boussole" target="_blank" rel="noopener">conditions de Boussole</a> et un prélèvement de 4,99 € chaque mois jusqu’à résiliation.</label><div class="boussole-paiements">{% if boussole.configuration.ouvert and (not boussole.paypal or boussole.changer_moyen) %}<button class="essai-bouton" type="submit">Payer par carte · Stripe</button>{% endif %}{% if boussole.paypal_ouvert and (not boussole.ligne or boussole.paypal or boussole.changer_moyen) %}<button class="essai-bouton" type="submit" formaction="{{ url_for('boussole.souscrire_paypal') }}">{{ 'Reprendre avec PayPal' if boussole.paypal and not boussole.changer_moyen else 'Payer avec PayPal' }}</button>{% endif %}</div></form>
-      {% elif boussole.configuration.local %}<p class="essai-aide">Aperçu local : aucun paiement n’est proposé ici. La souscription se fait sur le site en ligne.</p>{% else %}<p>Le paiement Boussole est en cours d’ouverture. Ton compte gratuit reste accessible.</p>{% endif %}
+    {% if boussole.stockage_pret and not (boussole.abonnement_autre or boussole.changement_bloque) and (not boussole.contrat or boussole.changer_moyen or (boussole.paypal and boussole.ligne.etat_paypal in ['APPROVAL_PENDING','APPROVED'])) %}
+      {% if not boussole.profil_pret %}<p>Avant de payer, renseigne ton thème natal et la ville de tes cycles pour que la RL puisse être calculée.</p><a class="essai-bouton" href="{{ url_for('espace_personnel.profil', parcours='accompagnement' if accompagnement else 'abonnement') }}">Compléter mon profil</a>
+      {% else %}
+      {% set carte = boussole.configuration.ouvert and (not boussole.paypal or boussole.changer_moyen) %}
+      {% set paypal = boussole.paypal_ouvert and (not boussole.ligne or boussole.paypal or boussole.changer_moyen) %}
+      {% if carte or paypal or boussole.configuration.local %}
+      <form method="post" action="{{ url_for('boussole.souscrire') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_espace() }}">
+        <input type="hidden" name="formule" value="{{ offre.formule }}">
+        <input type="hidden" name="prix" value="{{ boussole.ligne.montant_centimes if reprise else offre.centimes }}">
+        <label class="boussole-consent"><input type="checkbox" name="conditions" value="oui" required>J’accepte les <a href="{{ url_for('legal_bp.conditions_generales_vente') }}#{{ offre.ancre }}" target="_blank" rel="noopener">conditions de mon abonnement</a> et un prélèvement de {{ prix }} € chaque mois jusqu’à résiliation.</label>
+        {% if accompagnement %}<label class="boussole-consent"><input type="checkbox" name="acces_immediat" value="oui" required>Je demande à accéder à l’abonnement dès confirmation du paiement, avant la fin de mon délai de rétractation.</label>{% endif %}
+        {% if boussole.configuration.local %}<p class="essai-aide">Aperçu local. Le paiement est disponible sur le site en ligne.</p>{% endif %}
+        <div class="boussole-paiements">
+          {% if carte or boussole.configuration.local %}<button class="essai-bouton" type="submit"{% if not carte %} disabled{% endif %}>Payer par carte · Stripe</button>{% endif %}
+          {% if paypal or boussole.configuration.local %}<button class="essai-bouton" type="submit" formaction="{{ url_for('boussole.souscrire_paypal') }}"{% if not paypal %} disabled{% endif %}>{{ 'Reprendre avec PayPal' if boussole.paypal and not boussole.changer_moyen else 'Payer avec PayPal' }}</button>{% endif %}
+        </div>
+      </form>
+      {% else %}<p>Le paiement est momentanément indisponible. Ton compte gratuit reste accessible.</p>{% endif %}
+      {% endif %}
     {% endif %}
   </section>

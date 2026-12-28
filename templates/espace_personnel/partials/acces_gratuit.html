@@ -56,8 +56,8 @@
     {% if repere.accompagnement is defined %}<li><strong class="espace-acces-accompagnement">Avec Accompagnement Astral :</strong> {{ repere.accompagnement }}</li>{% endif %}
   </ul>
   <nav class="espace-acces-liens" aria-label="Formules pour cette rubrique">
-    {% if repere.boussole is defined %}<a href="{{ url_for('boussole.index') }}">Passer à Boussole · 4,99 €/mois →</a>{% endif %}
-    {% if repere.accompagnement is defined %}<a href="{{ url_for('pages_bp.abonnements') }}#liste-attente-espace-astral">Accompagnement Astral · ouverture en janvier 2027 →</a>{% endif %}
+    {% if repere.boussole is defined %}<a href="{{ url_for('boussole.index') }}">Passer à Boussole · {{ prix_boussole_public }} €/mois →</a>{% endif %}
+    {% if repere.accompagnement is defined %}<a href="{{ url_for('pages_bp.abonnements') }}#accompagnement-astral">Découvrir Accompagnement Astral →</a>{% endif %}
   </nav>
 </aside>
 {% endif %}

@@ -63,7 +63,8 @@
 <main class="profil-shell">
   <a class="profil-retour" href="{{ url_for('espace_personnel.accueil') }}">← Retour à mon espace</a>
   <header class="profil-entete"><p class="profil-kicker">Mes repères personnels</p><h1 class="astral-titre astral-titre--clair">Mon <em class="astral-accent">profil astral</em></h1><p>Retrouve tes données de naissance, le lieu de tes cycles et les repères que tu choisis de partager.</p></header>
-  {% if request.args.get('parcours') == 'abonnement' %}<section class="profil-carte"><p>Tu peux compléter les différentes sections de ton profil ici. Chaque enregistrement te laisse sur cette page. Quand tu as terminé, utilise ce lien pour retrouver ton inscription.</p><a class="profil-lien" href="{{ url_for('abonnement_client.mon_abonnement') }}">← Revenir à mon inscription</a></section>{% endif %}
+  {% set parcours = request.args.get('parcours') %}
+  {% if parcours in ['abonnement', 'accompagnement'] %}<section class="profil-carte"><p>Tu peux compléter les différentes sections de ton profil ici. Chaque enregistrement te laisse sur cette page.</p><a class="profil-lien" href="{{ url_for('boussole.accompagnement' if parcours == 'accompagnement' else 'abonnement_client.mon_abonnement') }}">← Revenir à mon inscription</a></section>{% endif %}
   {% if request.args.get('parcours') == 'lunaison' %}<section class="profil-carte"><h2>Découvre ta lunaison dans ton thème</h2><p>Ta date, ton heure et ta ville de naissance permettent de situer la lunaison dans une maison de ton thème : un domaine de vie, une courte lecture et une question à reprendre dans ton journal. C’est inclus dans le compte gratuit.</p><p>L’enregistrement te laisse sur ton profil pour terminer les autres sections. Tes coordonnées restent privées.</p>{% if profil %}<a class="profil-lien" href="{{ url_for('lunaisons.personnelle', nature=request.args.get('nature'), date_utc=request.args.get('date_utc')) }}">Découvrir cette lunaison dans mon thème →</a>{% endif %}</section>{% endif %}
   <section class="profil-carte" id="donnees-naissance">
     <h2>Mes données de naissance</h2>
@@ -85,13 +86,13 @@
       <p class="profil-aide" id="lieu-statut" role="status" aria-live="polite">Choisis une ville dans la liste : ses coordonnées et son fuseau seront ajoutés automatiquement.</p>
       <button class="profil-submit" type="submit">{{ 'Mettre à jour mon profil' if profil else 'Enregistrer mon profil astral' }}</button>
     </form>
-    <a class="profil-lien" href="{{ url_for('espace_personnel.ciel_natal', parcours=request.args.get('parcours')) if request.args.get('parcours') in ['abonnement', 'abonnement-beta'] else url_for('espace_personnel.ciel_natal') }}">Voir mon ciel natal et ma carte →</a>
+    <a class="profil-lien" href="{{ url_for('espace_personnel.ciel_natal', parcours=parcours) if parcours in ['abonnement', 'abonnement-beta', 'accompagnement'] else url_for('espace_personnel.ciel_natal') }}">Voir mon ciel natal et ma carte →</a>
   </section>
   {% if profil %}
   <section class="profil-carte" id="ville-cycles">
     <h2>Ville de mes cycles lunaires</h2>
     <p>Ce lieu sert aux prochains cycles. Il ne change pas ton thème natal.</p>
-    <form method="post" class="profil-form" action="{{ url_for('espace_personnel.modifier_ville_cycles', parcours='abonnement') if request.args.get('parcours') == 'abonnement' else url_for('espace_personnel.modifier_ville_cycles') }}">
+    <form method="post" class="profil-form" action="{{ url_for('espace_personnel.modifier_ville_cycles', parcours=parcours) if parcours in ['abonnement', 'accompagnement'] else url_for('espace_personnel.modifier_ville_cycles') }}">
       <input type="hidden" name="profil_csrf" value="{{ session.get('espace_profil_csrf', '') }}">
       <div class="profil-champ large"><label for="ville_cycles">Ville de mes cycles</label><input id="ville_cycles" name="ville_cycles" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions-lieux-cycles" aria-describedby="cycles-statut" autocomplete="off" spellcheck="false" value="{{ profil.ville_cycles or '' }}" placeholder="Écris ta ville, puis clique sur un résultat" required><ul id="suggestions-lieux-cycles" class="profil-lieux-suggestions" role="listbox" aria-label="Villes des cycles proposées" hidden></ul></div>
       <input id="latitude_cycles" name="latitude_cycles" type="hidden" value="{{ profil.latitude_cycles if profil.latitude_cycles is not none else '' }}">

@@ -984,7 +984,7 @@ def _retour_vers_mon_profil(ancre=None):
     """Garde le contexte utile, sans quitter le profil après un enregistrement."""
     parcours = request.args.get("parcours")
     parametres = {}
-    if parcours in {"abonnement", "abonnement-beta"}:
+    if parcours in {"abonnement", "abonnement-beta", "accompagnement"}:
         parametres["parcours"] = parcours
     elif parcours == "lunaison":
         from utils.lunaison_gratuite import verifier_reference
@@ -3389,7 +3389,7 @@ def energies_du_moment():
     parcours = request.args.get("parcours")
     return redirect(url_for("espace_personnel.ciel_natal", vue="transits",
         instant=request.args.get("instant"),
-        parcours=parcours if parcours in {"abonnement", "abonnement-beta"} else None,
+        parcours=parcours if parcours in {"abonnement", "abonnement-beta", "accompagnement"} else None,
         _anchor="ma-roue-natale"))
 
 

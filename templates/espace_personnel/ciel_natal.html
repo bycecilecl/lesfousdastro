@@ -4,7 +4,7 @@
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='roue-natale.css', v='20261223-glyphe-pluton') }}">
 {% if vue_carte == 'transits' %}<link rel="stylesheet" href="{{ url_for('static', filename='lectures-transits-carte.css', v='20261223-glyphe-pluton') }}">{% endif %}
-{% set parcours = request.args.get('parcours') if request.args.get('parcours') in ['abonnement', 'abonnement-beta'] else none %}
+{% set parcours = request.args.get('parcours') if request.args.get('parcours') in ['abonnement', 'abonnement-beta', 'accompagnement'] else none %}
 {% set retour_profil = url_for('espace_personnel.profil', parcours=parcours) if parcours else url_for('espace_personnel.profil') %}
 {% include 'espace_personnel/_navigation.html' %}
 <main class="ciel-shell">

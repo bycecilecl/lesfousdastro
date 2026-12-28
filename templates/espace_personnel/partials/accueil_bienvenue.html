@@ -27,7 +27,7 @@
         <li>Les transits personnels dans le calendrier</li>
         <li>La section « On décortique » et ses articles privés</li>
       </ul>
-      <a class="accueil-bienvenue-lien" href="{{ url_for('boussole.index') }}">Découvrir Boussole · 4,99 €/mois →</a>
+      <a class="accueil-bienvenue-lien" href="{{ url_for('boussole.index') }}">Découvrir Boussole · {{ prix_boussole_public }} €/mois →</a>
     </section>
 
     <section aria-labelledby="bienvenue-accompagnement">
@@ -43,7 +43,7 @@
         <li>L’accès à tous les espaces membres</li>
         <li>Un cadeau d’anniversaire</li>
       </ul>
-      <a class="accueil-bienvenue-lien" href="{{ url_for('pages_bp.abonnements') }}#liste-attente-espace-astral">Ouverture en janvier 2027 · Me prévenir →</a>
+      <a class="accueil-bienvenue-lien" href="{{ url_for('pages_bp.abonnements') }}#accompagnement-astral">Découvrir Accompagnement Astral →</a>
     </section>
   </div>
 
