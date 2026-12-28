@@ -60,7 +60,8 @@ def normaliser(configuration=None):
         ordre_complet.remove("lunaison")
         ordre_complet.insert(ordre_complet.index("transit") + 1, "lunaison")
     return {"ordre": ordre_complet,
-            "masques": [cle for cle in CLES if cle in masques]}
+            "masques": [cle for cle in CLES if cle in masques],
+            "bienvenue_masque": configuration.get("bienvenue_masque") is True}
 
 
 def stockage_pret():
@@ -115,7 +116,7 @@ def affiches(etat, droits, administratrice=False):
 
 def depuis_formulaire(formulaire, etat, droits, administratrice=False):
     accessibles = disponibles(droits, administratrice)
-    champs = {"csrf_token", "revision", "action", "visibles"} | {"position_" + cle for cle in accessibles}
+    champs = {"csrf_token", "revision", "action", "visibles", "afficher_bienvenue", "bienvenue_reglage"} | {"position_" + cle for cle in accessibles}
     if set(formulaire.keys()) - champs:
         raise ValueError("Ces réglages ne correspondent plus à ton accueil. Recharge la page.")
     if len(formulaire.getlist("revision")) != 1 or len(formulaire.getlist("action")) > 1:
@@ -127,8 +128,10 @@ def depuis_formulaire(formulaire, etat, droits, administratrice=False):
     if revision != etat["revision"]:
         raise ConflitAccueil("Ton accueil a été modifié dans une autre fenêtre. Les derniers réglages sont affichés ; tu peux les ajuster à nouveau.")
     action = formulaire.get("action", "enregistrer")
+    if action == "masquer_bienvenue":
+        return normaliser(dict(etat, bienvenue_masque=True)), revision
     if action == "reinitialiser":
-        return normaliser(), revision
+        return normaliser({"bienvenue_masque": etat.get("bienvenue_masque", False)}), revision
     if action != "enregistrer":
         raise ValueError("Cette action n’est pas reconnue.")
     positions = {}
@@ -150,7 +153,17 @@ def depuis_formulaire(formulaire, etat, droits, administratrice=False):
     ordre = [next(nouvel_ordre) if cle in accessibles else cle for cle in etat["ordre"]]
     masques = [cle for cle in etat["masques"] if cle not in accessibles]
     masques += [cle for cle in accessibles if cle not in visibles]
-    return normaliser({"ordre": ordre, "masques": masques}), revision
+    affichage_bienvenue = formulaire.getlist("afficher_bienvenue")
+    if affichage_bienvenue not in ([], ["oui"]):
+        raise ValueError("Le choix d’affichage du message de bienvenue n’est pas reconnu.")
+    reglage_bienvenue = formulaire.getlist("bienvenue_reglage")
+    if reglage_bienvenue not in ([], ["oui"]):
+        raise ValueError("Recharge la page avant de modifier le message de bienvenue.")
+    # Un ancien formulaire ouvert avant la mise à jour conserve ce choix.
+    bienvenue_masque = (not affichage_bienvenue if reglage_bienvenue
+                        else etat.get("bienvenue_masque", False))
+    return normaliser({"ordre": ordre, "masques": masques,
+                       "bienvenue_masque": bienvenue_masque}), revision
 
 
 def enregistrer(utilisateur_id, configuration, revision):

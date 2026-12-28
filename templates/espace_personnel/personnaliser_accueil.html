@@ -19,6 +19,8 @@
     <form method="post" action="{{ url_for('espace_personnel.personnaliser_accueil') }}" data-home-customizer>
       <input type="hidden" name="csrf_token" value="{{ csrf_espace() }}">
       <input type="hidden" name="revision" value="{{ personnalisation.revision }}">
+      <input type="hidden" name="bienvenue_reglage" value="oui">
+      <p class="home-customizer-help"><label><input type="checkbox" name="afficher_bienvenue" value="oui" {% if not personnalisation.bienvenue_masque %}checked{% endif %}> Afficher le message de bienvenue sur mon accueil</label></p>
       <p class="home-customizer-help" id="home-sort-help">Déplace les blocs avec les boutons Monter et Descendre ou, sur ordinateur, avec la poignée à gauche.</p>
       <noscript><p class="home-customizer-help">Sans JavaScript, choisis une position différente pour chaque bloc, puis enregistre.</p></noscript>
       <ol class="home-customizer-list" data-block-list aria-describedby="home-sort-help">

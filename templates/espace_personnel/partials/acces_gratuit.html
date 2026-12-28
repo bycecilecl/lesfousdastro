@@ -2,17 +2,11 @@
 {% if droits_compte_espace and droits_compte_espace.code == 'espace_gratuit' and not outils_mails_admin %}
 {% set horoscopes_disponibles = horoscopes_lunaisons_publies() %}
 {% set reperes = {
-  'accueil': {
-    'titre': 'Ton espace en version gratuite',
-    'inclus': ('Tu peux lire les horoscopes des lunaisons par signe et les commenter, écrire dans ton journal, suivre tes humeurs et lire les mots de Cécile.' if horoscopes_disponibles else 'Tu peux écrire dans ton journal, suivre tes humeurs et lire les mots de Cécile.') ~ ' Avec ton profil de naissance, découvre aussi la maison de chaque lunaison dans ton thème.',
-    'boussole': 'Les Révolutions Lunaires interprétées avec ton thème natal et les articles privés.',
-    'accompagnement': 'La météo du jour, les transits personnels et le bilan de ton journal.'
-  },
   'transits': {
     'titre': 'Ton calendrier gratuit ne montre pas tous tes transits',
     'inclus': 'Tu vois ton journal, le ciel collectif et, si ton thème natal est renseigné, les conjonctions de la Lune à tes positions natales.',
-    'boussole': 'Les repères de ta Révolution Lunaire et sa lecture personnalisée.',
-    'accompagnement': 'Les autres transits à ton thème natal, leurs périodes et leurs passages exacts. Ils ne sont pas affichés avec le compte gratuit.'
+    'boussole': 'Les transits personnels dans le calendrier, avec leurs périodes et passages exacts, ainsi que les repères de ta Révolution Lunaire.',
+    'accompagnement': 'Les interprétations de tes transits personnels et leur lecture liée à ton thème.'
   },
   'boussole': {
     'titre': 'Tes cycles avec le compte gratuit',

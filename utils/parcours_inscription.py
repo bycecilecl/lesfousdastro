@@ -74,13 +74,29 @@ def _proteger_suivi(utilisateur_id, raison):
 def _transport(email, lien, *, relance=False):
     from utils.email_espace import envoyer_email_avec_analyse
     sujet = "Ton espace t’attend — termine ton inscription" if relance else "Confirme ton adresse et ouvre ton espace"
-    texte = ("Bonjour,\n\n" + ("Tu as commencé à créer ton espace Les Fous d’Astro, mais ton inscription n’est pas encore terminée.\n\n"
-        if relance else "Il reste une étape pour ouvrir ton espace Les Fous d’Astro.\n\n")
-        + "Choisis ton mot de passe avec ce lien personnel, valable 24 heures et utilisable une seule fois :\n"
-        + lien + "\n\nTu arriveras ensuite directement dans ton espace gratuit. Aucun paiement n’est nécessaire.\n\n"
-        + "Si tu n’as pas demandé cette inscription, ignore ce message. Une inscription restée vide et non finalisée est effacée après 30 jours sans nouvelle demande.\n"
-        + ("C’est l’unique rappel pour cette inscription.\n" if relance else "Tu recevras au maximum un rappel pour terminer cette inscription.\n")
-        + "\nCécile — Les Fous d’Astro")
+    if relance:
+        texte = (
+            "Bonjour,\n\n"
+            "Tu as commencé à créer ton espace Les Fous d’Astro, mais ton inscription n’est pas encore terminée.\n\n"
+            "Choisis ton mot de passe avec ce lien personnel, valable 24 heures et utilisable une seule fois :\n"
+            + lien + "\n\nTu arriveras ensuite directement dans ton espace gratuit. Aucun paiement n’est nécessaire.\n\n"
+            "Si tu n’as pas demandé cette inscription, ignore ce message. Une inscription restée vide et non finalisée est effacée après 30 jours sans nouvelle demande.\n"
+            "C’est l’unique rappel pour cette inscription.\n"
+            "\nCécile — Les Fous d’Astro"
+        )
+    else:
+        texte = (
+            "Bonjour,\n\n"
+            "Il reste une étape pour ouvrir ton espace Les Fous d’Astro.\n\n"
+            "Choisis ton mot de passe avec ce lien personnel, valable 24 heures et utilisable une seule fois :\n"
+            + lien + "\n\nTu arriveras ensuite directement dans ton espace gratuit.\n"
+            "Tu pourras ensuite souscrire à un abonnement si tu le souhaites.\n\n"
+            "Si tu n’as pas demandé cette inscription, ignore ce message.\n\n"
+            "Une inscription restée vide et non finalisée est effacée après 30 jours sans nouvelle demande.\n"
+            "Tu recevras au maximum un rappel pour terminer cette inscription.\n\n"
+            "Cécile CL ✨\n"
+            "Les Fous d’Astro"
+        )
     return envoyer_email_avec_analyse(destinataire=email, sujet=sujet, contenu_txt=texte, smtp_timeout=15)
 
 

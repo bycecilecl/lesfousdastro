@@ -1,0 +1,63 @@
+<link rel="stylesheet" href="{{ url_for('static', filename='accueil-bienvenue.css', v='20261228') }}">
+<section class="accueil-bienvenue" aria-labelledby="bienvenue-titre">
+  <header class="accueil-bienvenue-entete">
+    <h2 id="bienvenue-titre">Bienvenue dans ton <em>espace astral</em> 🪐</h2>
+    <p>Première chose à faire pour profiter pleinement de cet espace : renseigner ton profil avec tes données de naissance.</p>
+    <a class="accueil-bienvenue-bouton" href="{{ url_for('espace_personnel.profil') }}">Renseigner mon profil →</a>
+  </header>
+
+  <div class="accueil-bienvenue-formules">
+    <section aria-labelledby="bienvenue-gratuit">
+      <h3 id="bienvenue-gratuit">Avec l’espace gratuit</h3>
+      <p>Voici ce à quoi tu as accès :</p>
+      <ul>
+        <li>Le calendrier avec les transits collectifs</li>
+        <li>Les lunaisons et les domaines concernés dans ton ciel</li>
+        <li>Les humeurs et le journal pour y entrer tes notes</li>
+        <li>Les mots de Cécile et leurs commentaires</li>
+        <li>L’espace de stockage de tes analyses</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="bienvenue-boussole">
+      <h3 id="bienvenue-boussole">Avec Boussole Lunaire</h3>
+      <p>Tout ce qui précède, ainsi que :</p>
+      <ul>
+        <li>Ta Révolution Lunaire interprétée, avec un mail à chaque nouveau cycle</li>
+        <li>Les transits personnels dans le calendrier</li>
+        <li>La section « On décortique » et ses articles privés</li>
+      </ul>
+      <a class="accueil-bienvenue-lien" href="{{ url_for('boussole.index') }}">Découvrir Boussole · 4,99 €/mois →</a>
+    </section>
+
+    <section aria-labelledby="bienvenue-accompagnement">
+      <h3 id="bienvenue-accompagnement">Avec Accompagnement Astral</h3>
+      <p>Tout ce qui précède, ainsi que :</p>
+      <ul>
+        <li>La météo du jour</li>
+        <li>Un mail pour chaque lunaison, avec prise en compte de tes notes si tu l’autorises (2 à 3 mails de lunaison par mois, en plus de ta Révolution Lunaire)</li>
+        <li>Ta Révolution Solaire prise en compte dans les analyses, si elle est enregistrée dans ton espace</li>
+        <li>Ton bilan du journal</li>
+        <li>L’extraction et l’exploration des mécanismes en lien avec tes analyses générées</li>
+        <li>Les interprétations de tes transits personnels</li>
+        <li>L’accès à tous les espaces membres</li>
+        <li>Un cadeau d’anniversaire</li>
+      </ul>
+      <a class="accueil-bienvenue-lien" href="{{ url_for('pages_bp.abonnements') }}#liste-attente-espace-astral">Ouverture en janvier 2027 · Me prévenir →</a>
+    </section>
+  </div>
+
+  <footer class="accueil-bienvenue-pied">
+    <p>Si tu as besoin de plus amples informations, tu peux <a href="{{ url_for('pages_bp.contact') }}">m’écrire directement ici</a>.</p>
+    <p>À bientôt !<br>Cécile</p>
+    {% if accueil_personnalisation.pret %}
+    <form method="post" action="{{ url_for('espace_personnel.personnaliser_accueil') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_espace() }}">
+      <input type="hidden" name="revision" value="{{ accueil_personnalisation.revision }}">
+      <button type="submit" name="action" value="masquer_bienvenue">Ne plus afficher ce message</button>
+    </form>
+    {% else %}
+    <p class="accueil-bienvenue-aide">Le réglage pour masquer ce message est momentanément indisponible.</p>
+    {% endif %}
+  </footer>
+</section>

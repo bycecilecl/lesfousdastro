@@ -193,7 +193,7 @@ def hierarchiser_contacts(resultat, debut, fin, cycles_rs=()):
         resultat[cle]=classes
 
 
-def donnees_astrales(theme, debut, fin, *, mars_actif=False, lune_active=False, cycles_rs=()):
+def donnees_astrales(theme, debut, fin, *, mars_actif=False, lune_active=False, cycles_rs=(), lectures_actives=True):
     resultat={"periods": [], "periods_1": [], "events": []}
     if mars_actif or lune_active:
         resultat["signes_lunaires"] = signes_lunaires_du_mois(debut, fin)
@@ -242,6 +242,7 @@ def donnees_astrales(theme, debut, fin, *, mars_actif=False, lune_active=False, 
     if mars_actif:
         from utils.calendrier_mouvements import enrichir_mouvements
         enrichir_mouvements(resultat, theme, debut, fin)
-        from utils.calendrier_lectures import enrichir_lectures
-        enrichir_lectures(resultat, theme)
+        if lectures_actives:
+            from utils.calendrier_lectures import enrichir_lectures
+            enrichir_lectures(resultat, theme)
     return resultat

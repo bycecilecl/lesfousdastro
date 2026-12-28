@@ -353,7 +353,9 @@ body {
     </div>
 
     {% with formule_compacte=true %}{% include 'espace_personnel/partials/formule_actuelle.html' %}{% endwith %}
-    {% with rubrique_acces='accueil' %}{% include 'espace_personnel/partials/acces_gratuit.html' %}{% endwith %}
+    {% if not accueil_personnalisation.bienvenue_masque %}
+      {% include 'espace_personnel/partials/accueil_bienvenue.html' %}
+    {% endif %}
 
     <div class="home-layout-toolbar">
         <p>{{ immediat.date_libelle }} · {{ immediat.fuseau }}</p>

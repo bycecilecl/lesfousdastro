@@ -523,8 +523,11 @@ def personnaliser_accueil():
                 current_app.logger.warning("[ACCUEIL] Enregistrement des préférences indisponible.")
                 erreur, statut = "Tes réglages n’ont pas pu être enregistrés. Tu peux réessayer ; tes anciens choix sont conservés.", 503
             else:
-                flash("Ton accueil a retrouvé sa disposition par défaut." if request.form.get("action") == "reinitialiser"
-                      else "Les changements de ton accueil sont enregistrés.", "success")
+                messages = {
+                    "reinitialiser": "Ton accueil a retrouvé sa disposition par défaut.",
+                    "masquer_bienvenue": "Le message de bienvenue est masqué. Tu peux le réafficher depuis « Personnaliser mon accueil ».",
+                }
+                flash(messages.get(request.form.get("action"), "Les changements de ton accueil sont enregistrés."), "success")
                 return redirect(url_for("espace_personnel.accueil"), code=303)
     return render_template("espace_personnel/personnaliser_accueil.html",
         personnalisation=etat, blocs=choix(etat, droits, administratrice), erreur=erreur), statut
@@ -1323,6 +1326,9 @@ def journal():
         return redirect(url_for("espace_personnel.accueil") + "#note-rapide")
     contact_source = None
     if source.get("contact_planete"):
+        from utils.acces_abonnement import droits_pour_compte
+        if source.get("contact_planete") != "Lune" and not droits_pour_compte(utilisateur.id)["transits_calendrier"]:
+            return _presentation_fonction("transits", statut=403)
         try:
             if not profil_astral or not profil_astral.theme_natal: raise ValueError()
             contact_source = contact_du_jour(json.loads(profil_astral.theme_natal), date_prefill,
@@ -1556,8 +1562,9 @@ def calendrier():
     try:
         donnees = donnees_astrales(
             theme, debut, fin,
-            mars_actif=bool(theme) and droits["transits_personnalises"],
+            mars_actif=bool(theme) and droits["transits_calendrier"],
             lune_active=droits["cycle_lunaire"], cycles_rs=cycles_rs,
+            lectures_actives=droits["transits_personnalises"],
         )
     except Exception:
         current_app.logger.exception("Calcul du calendrier indisponible")
@@ -1587,7 +1594,7 @@ def calendrier():
         "jours": jours, "decalage": debut.weekday(), "fuseau": tzid,
         "notes": notes, "journal_url": url_for("espace_personnel.journal"),
         "date_selectionnee": jour_selectionne,
-        "mars": bool(theme) and droits["transits_personnalises"],
+        "mars": bool(theme) and droits["transits_calendrier"],
         "lune": droits["cycle_lunaire"],
     })
     from utils.calendrier_mails import relier_mails_envoyes
