@@ -8,8 +8,10 @@
   const entete = document.querySelector(".navbar");
 
   const dimensionner = () => {
-    const hauteurEntete = Math.ceil(entete?.getBoundingClientRect().height || 64);
+    const cadreEntete = entete?.getBoundingClientRect();
+    const hauteurEntete = Math.ceil(cadreEntete?.height || 64);
     const hauteurResume = Math.ceil(resume?.getBoundingClientRect().height || 64);
+    menu.style.setProperty("--espace-bas-entete", `${Math.ceil(cadreEntete?.bottom ?? 96)}px`);
     menu.style.setProperty("--espace-hauteur-entete", `${hauteurEntete}px`);
     menu.style.setProperty("--espace-hauteur-resume", `${hauteurResume}px`);
   };
@@ -17,6 +19,9 @@
   adapter();
   bureau.addEventListener("change", adapter);
   window.addEventListener("resize", dimensionner, {passive: true});
+  window.addEventListener("scroll", () => {
+    if (bureau.matches) dimensionner();
+  }, {passive: true});
   if (typeof ResizeObserver === "function") {
     const observer = new ResizeObserver(dimensionner);
     if (entete) observer.observe(entete);

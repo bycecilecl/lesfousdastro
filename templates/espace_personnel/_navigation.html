@@ -1,6 +1,6 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='fonctions-espace.css', v='20261228-etoiles-jaunes') }}">
 {% from 'espace_personnel/partials/reperes_formules.html' import repere_formule with context %}
-<link rel="stylesheet" href="{{ url_for('static', filename='espace-navigation.css', v='rubriques-repliables') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='espace-navigation.css', v='espacement-sous-bandeau') }}">
 {% set rubrique = request.endpoint %}
 {% set rubriques_detail = {
   'profils_membres.fiche': 'profils_membres.index',
@@ -161,6 +161,6 @@
     {% endif %}
   </nav>
 </details>
-<script src="{{ url_for('static', filename='espace-navigation.js', v='20261214-menu-fixe-retours') }}" defer></script>
+<script src="{{ url_for('static', filename='espace-navigation.js', v='espacement-sous-bandeau') }}" defer></script>
 <script src="{{ url_for('static', filename='messages-notifications.js', v='20261207') }}" defer></script>
 <script src="{{ url_for('static', filename='nouveautes-espace.js', v='20261211') }}" defer></script>

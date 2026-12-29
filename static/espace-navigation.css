@@ -1,5 +1,5 @@
 body:has(.espace-navigation) > main { margin-left:252px; min-width:0; }
-.espace-navigation { position:fixed; top:86px; bottom:18px; left:18px; width:230px; z-index:90; border:1px solid #ffffffb3; border-radius:22px; background:#fffffff5; box-shadow:0 15px 45px #103b4b26; color:#234656; overflow-y:auto; scrollbar-width:thin; box-sizing:border-box; }
+.espace-navigation { position:fixed; top:calc(var(--espace-bas-entete,96px) + 12px); bottom:18px; left:18px; width:230px; z-index:90; border:1px solid #ffffffb3; border-radius:22px; background:#fffffff5; box-shadow:0 15px 45px #103b4b26; color:#234656; overflow-y:auto; scrollbar-width:thin; box-sizing:border-box; }
 .espace-navigation > summary { display:none; }
 .espace-navigation-panel { display:flex; flex-direction:column; gap:6px; padding:14px 12px; text-align:left; }
 .espace-navigation-raccourcis { display:grid; gap:2px; margin-bottom:5px; padding-bottom:8px; border-bottom:1px solid #dce8e9; }
