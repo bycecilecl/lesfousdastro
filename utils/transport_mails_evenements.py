@@ -14,8 +14,18 @@ def verifier_transport():
         raise ValueError("Le transport des mails n’est pas configuré. Aucun appel IA effectué.")
 
 
-def envoyer_evenement(mail, destinataire):
+def envoyer_evenement(mail, destinataire, *, notification_administratrice=False):
     """L’appelant a déjà persisté l’état envoi_en_cours. Toute exception est incertaine."""
+    if notification_administratrice:
+        from sqlalchemy import func, select
+        from extensions import db
+        from models.espace_personnel import UtilisateurEspace
+        autorise = db.session.execute(select(UtilisateurEspace.id).where(
+            func.lower(UtilisateurEspace.email) == destinataire.strip().lower(),
+            UtilisateurEspace.actif == 1, UtilisateurEspace.est_administratrice.is_(True),
+        )).first()
+        if autorise is None:
+            raise ValueError("Cette alerte e-mail est réservée à l’administratrice.")
     return envoyer_message(mail.id, destinataire, mail.objet, mail.contenu_texte, mail.contenu_html)
 
 

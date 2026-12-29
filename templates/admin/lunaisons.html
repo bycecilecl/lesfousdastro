@@ -3,6 +3,7 @@
 <h1>Mes analyses de lunaisons</h1>
 <p>Prépare tes analyses de Nouvelle Lune et Pleine Lune en avance. Chaque lunaison a sa propre fiche et sa propre validation.</p>
 <p class="muted">Seule la version que tu valides est reprise dans les prochains mails concernés. Enregistrer ou valider ici ne génère aucun mail et ne déclenche aucun envoi.</p>
+{% include 'admin/_rappels_lunaisons.html' %}
 <form method="get" class="month-form">
     <label for="mois">À partir de</label>
     <input type="month" id="mois" name="mois" value="{{ mois }}" min="1900-01" max="2200-12" required>

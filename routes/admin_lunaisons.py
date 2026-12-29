@@ -8,11 +8,11 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 from sqlalchemy.exc import IntegrityError
 
 from extensions import db
-from models.espace_personnel import AnalyseLunaison, utcnow
+from models.espace_personnel import AnalyseLunaison, ReglageRappelsLunaisons, RappelRedactionLunaison, utcnow
 from utils.analyses_lunaisons import (
     FUSEAU_EDITION, lunaisons_a_preparer, retrouver_lunaison, verifier_table_analyses,
 )
-from utils.auth_espace import jeton_csrf_espace, verifier_csrf_espace
+from utils.auth_espace import jeton_csrf_espace, utilisateur_connecte, verifier_csrf_espace
 from utils.cartes_lunaisons import cartes_de_la_fiche, enregistrer_carte, preparer_import, stockage_pret
 
 
@@ -70,9 +70,41 @@ def index():
     def mois_voisin(decalage):
         annee, mois_zero = divmod(index_mois + decalage, 12)
         return f"{annee:04d}-{mois_zero+1:02d}" if 1900 <= annee <= 2200 else None
+    from utils.rappels_lunaisons import stockage_pret
+    rappels_prets = stockage_pret()
+    reglage = db.session.get(ReglageRappelsLunaisons, 1) if rappels_prets else None
+    rappels = RappelRedactionLunaison.query.order_by(RappelRedactionLunaison.date_tentative.desc()).limit(6).all() if rappels_prets else []
     return render_template("admin/lunaisons.html", calendrier=calendrier, groupes=groupes,
+                           rappels_prets=rappels_prets, reglage_rappels=reglage, rappels=rappels,
+                           peut_regler_rappels=administratrice_connectee(), compte_rappels=utilisateur_connecte(),
                            mois=mois, duree=duree, precedent=mois_voisin(-1), suivant=mois_voisin(1),
                            erreur_schema=erreur_schema), (503 if erreur_schema else 200)
+
+
+@admin_lunaisons_bp.route("/rappels", methods=["POST"])
+def regler_rappels():
+    if not administratrice_connectee():
+        abort(404)
+    from utils.alertes_email_admin import OPTIONS_ALERTES
+    from utils.rappels_lunaisons import stockage_pret
+    if not stockage_pret():
+        abort(503)
+    compte = utilisateur_connecte()
+    if not compte.email:
+        abort(400, "Ton compte doit posséder une adresse e-mail.")
+    reglage = db.session.get(ReglageRappelsLunaisons, 1)
+    if reglage is None:
+        reglage = ReglageRappelsLunaisons(id=1, utilisateur_id=compte.id)
+        db.session.add(reglage)
+    maintenant = utcnow()
+    for champ in OPTIONS_ALERTES.values():
+        depuis = getattr(reglage, champ) if reglage.utilisateur_id == compte.id else None
+        setattr(reglage, champ, (depuis or maintenant) if request.form.get(champ) == "oui" else None)
+    reglage.utilisateur_id, reglage.actif = compte.id, request.form.get("actif") == "oui"
+    reglage.date_modification = maintenant
+    db.session.commit()
+    flash("Tes préférences de rappel et d’alerte par e-mail sont enregistrées.", "success")
+    return redirect(url_for("admin_lunaisons.index") + "#rappels")
 
 
 @admin_lunaisons_bp.route("/<nature>/<date_utc>", methods=["GET", "POST"])

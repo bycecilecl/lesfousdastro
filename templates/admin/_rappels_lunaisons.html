@@ -1,0 +1,19 @@
+<section class="panel" id="rappels" aria-labelledby="titre-rappels">
+  <h2 id="titre-rappels">Mes rappels et alertes par e-mail</h2>
+  {% if rappels_prets and peut_regler_rappels %}
+  <form method="post" action="{{ url_for('admin_lunaisons.regler_rappels') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_espace() }}">
+    <p>Adresse de réception : <strong>{{ compte_rappels.email }}</strong></p>
+    <label style="display:flex;align-items:center;gap:12px"><input style="width:auto" type="checkbox" name="actif" value="oui" {% if reglage_rappels and reglage_rappels.actif %}checked{% endif %}>Me rappeler de rédiger la lunaison</label>
+    <p class="muted">Un mail <strong>cinq jours avant chaque Nouvelle Lune ou Pleine Lune, à 9 h (heure de Paris)</strong>, si ton texte est encore à valider.</p>
+    <label style="display:flex;align-items:center;gap:12px"><input style="width:auto" type="checkbox" name="messages_prives_depuis" value="oui" {% if reglage_rappels and reglage_rappels.messages_prives_depuis %}checked{% endif %}>Me prévenir pour chaque nouveau message privé</label>
+    <label style="display:flex;align-items:center;gap:12px"><input style="width:auto" type="checkbox" name="feedbacks_depuis" value="oui" {% if reglage_rappels and reglage_rappels.feedbacks_depuis %}checked{% endif %}>Me prévenir pour chaque nouveau feedback</label>
+    <p class="muted">Les alertes contiennent un lien pour te connecter et lire le message ou le feedback. Elles commencent à l’activation du réglage.</p>
+    <button type="submit">Enregistrer mes préférences</button>
+  </form>
+  {% elif not rappels_prets %}<p class="notice">Le stockage de ce réglage doit encore être préparé.</p>
+  {% else %}<p>Connecte-toi avec ton compte administratrice pour régler ton rappel.</p>{% endif %}
+  {% if rappels %}<details><summary>Les derniers rappels</summary>
+    {% for rappel in rappels %}<p>{{ 'Pleine Lune' if rappel.type_lunaison == 'pleine_lune' else 'Nouvelle Lune' }} · {{ rappel.date_utc }} : {{ {'envoye':'Envoyé', 'envoi_en_cours':'Envoi engagé', 'envoi_incertain':'Envoi à vérifier', 'annule':'Annulé avant envoi'}.get(rappel.statut,rappel.statut) }}{% if rappel.erreur %}<br>{{ rappel.erreur }}{% endif %}</p>{% endfor %}
+  </details>{% endif %}
+</section>

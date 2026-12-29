@@ -546,6 +546,55 @@ class AnalyseLunaison(db.Model):
     date_modification = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
 
+class ReglageRappelsLunaisons(db.Model):
+    """Préférences d’e-mail du compte administratrice."""
+    __tablename__ = "reglage_rappels_lunaisons"
+    __table_args__ = (CheckConstraint("id = 1", name="ck_reglage_rappel_unique"),)
+
+    id = Column(Integer, primary_key=True)
+    utilisateur_id = Column(Integer, nullable=False)
+    actif = Column(Boolean, nullable=False, default=False)
+    messages_prives_depuis = Column(DateTime(timezone=True))
+    feedbacks_depuis = Column(DateTime(timezone=True))
+    date_modification = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class RappelRedactionLunaison(db.Model):
+    """Une seule remise au transport par lunaison ; aucune relance incertaine."""
+    __tablename__ = "rappels_redaction_lunaisons"
+    __table_args__ = (UniqueConstraint("type_lunaison", "date_utc", name="uq_rappel_redaction_lunaison"),)
+
+    id = Column(String(36), primary_key=True)
+    type_lunaison = Column(String(20), nullable=False)
+    date_utc = Column(String(10), nullable=False)
+    utilisateur_id = Column(Integer, nullable=False)
+    destinataire = Column(String(255), nullable=False)
+    statut = Column(String(30), nullable=False)
+    date_prevue = Column(DateTime(timezone=True), nullable=False)
+    date_tentative = Column(DateTime(timezone=True), nullable=False)
+    date_envoi = Column(DateTime(timezone=True))
+    identifiant_transport = Column(String(255))
+    erreur = Column(Text)
+
+
+class AlerteEmailAdmin(db.Model):
+    """Historique des alertes envoyées à Cécile, sans texte des membres."""
+    __tablename__ = "alertes_email_admin"
+    __table_args__ = (
+        CheckConstraint("nature IN ('message_prive', 'feedback')", name="ck_alerte_email_admin_nature"),
+        CheckConstraint("statut IN ('envoi_en_cours', 'envoye', 'envoi_incertain', 'annule')",
+                        name="ck_alerte_email_admin_statut"),
+    )
+
+    nature = Column(String(24), primary_key=True)
+    source_id = Column(Integer, primary_key=True)
+    administratrice_id = Column(Integer, nullable=False)
+    statut = Column(String(30), nullable=False)
+    date_tentative = Column(DateTime(timezone=True), nullable=False)
+    date_envoi = Column(DateTime(timezone=True))
+    identifiant_transport = Column(String(255))
+
+
 class EnjeuAnnuel(db.Model):
     """Enjeu temporaire issu d'une version PDF de RS, retenu ou non pour les mails."""
 

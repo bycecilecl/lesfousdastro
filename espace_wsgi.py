@@ -44,6 +44,9 @@ except Exception:
 from services.mails_evenements_worker import demarrer_mails_evenements
 demarrer_mails_evenements(app)
 
+from services.rappels_lunaisons_worker import demarrer_rappels_lunaisons
+demarrer_rappels_lunaisons(app)
+
 from services.bilans_journal_worker import demarrer_bilans_journal
 demarrer_bilans_journal(app)
 
