@@ -61,7 +61,8 @@ def normaliser(configuration=None):
         ordre_complet.insert(ordre_complet.index("transit") + 1, "lunaison")
     return {"ordre": ordre_complet,
             "masques": [cle for cle in CLES if cle in masques],
-            "bienvenue_masque": configuration.get("bienvenue_masque") is True}
+            "bienvenue_masque": configuration.get("bienvenue_masque") is True,
+            "note_astrale_masquee": configuration.get("note_astrale_masquee") is True}
 
 
 def stockage_pret():
@@ -116,7 +117,10 @@ def affiches(etat, droits, administratrice=False):
 
 def depuis_formulaire(formulaire, etat, droits, administratrice=False):
     accessibles = disponibles(droits, administratrice)
-    champs = {"csrf_token", "revision", "action", "visibles", "afficher_bienvenue", "bienvenue_reglage"} | {"position_" + cle for cle in accessibles}
+    champs = {
+        "csrf_token", "revision", "action", "visibles", "afficher_bienvenue", "bienvenue_reglage",
+        "afficher_note_astrale", "note_astrale_reglage",
+    } | {"position_" + cle for cle in accessibles}
     if set(formulaire.keys()) - champs:
         raise ValueError("Ces réglages ne correspondent plus à ton accueil. Recharge la page.")
     if len(formulaire.getlist("revision")) != 1 or len(formulaire.getlist("action")) > 1:
@@ -131,7 +135,10 @@ def depuis_formulaire(formulaire, etat, droits, administratrice=False):
     if action == "masquer_bienvenue":
         return normaliser(dict(etat, bienvenue_masque=True)), revision
     if action == "reinitialiser":
-        return normaliser({"bienvenue_masque": etat.get("bienvenue_masque", False)}), revision
+        return normaliser({
+            "bienvenue_masque": etat.get("bienvenue_masque", False),
+            "note_astrale_masquee": etat.get("note_astrale_masquee", False),
+        }), revision
     if action != "enregistrer":
         raise ValueError("Cette action n’est pas reconnue.")
     positions = {}
@@ -162,8 +169,14 @@ def depuis_formulaire(formulaire, etat, droits, administratrice=False):
     # Un ancien formulaire ouvert avant la mise à jour conserve ce choix.
     bienvenue_masque = (not affichage_bienvenue if reglage_bienvenue
                         else etat.get("bienvenue_masque", False))
+    affichage_note = formulaire.getlist("afficher_note_astrale")
+    reglage_note = formulaire.getlist("note_astrale_reglage")
+    if affichage_note not in ([], ["oui"]) or reglage_note not in ([], ["oui"]):
+        raise ValueError("Le choix d’affichage de l’encadré « Un petit peu de toi » n’est pas reconnu.")
+    note_astrale_masquee = not affichage_note if reglage_note else etat.get("note_astrale_masquee", False)
     return normaliser({"ordre": ordre, "masques": masques,
-                       "bienvenue_masque": bienvenue_masque}), revision
+                       "bienvenue_masque": bienvenue_masque,
+                       "note_astrale_masquee": note_astrale_masquee}), revision
 
 
 def enregistrer(utilisateur_id, configuration, revision):

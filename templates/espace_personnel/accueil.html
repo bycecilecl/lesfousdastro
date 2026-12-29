@@ -338,7 +338,7 @@ body {
 
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='avatars.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='accueil-espace.css', v='20261129-immediat') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='accueil-espace.css', v='note-astrale-large') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='personnalisation-accueil.css', v='20261212-espacement') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='contenus-communaute.css', v='20261130') }}">
 <div class="stars" id="stars"></div>
@@ -351,6 +351,31 @@ body {
         <h1 class="page-title astral-titre astral-titre--clair">Mon <em class="astral-accent">espace astral</em></h1>
         <p class="header-hook">Ton ciel du moment. Une trace de ta journée. Le fil de tes observations.</p>
     </div>
+
+    {% set etoile_lunaire = note_astrale.etoile_lunaire %}
+    {% if not accueil_personnalisation.note_astrale_masquee and (note_astrale.placements or etoile_lunaire) %}
+    <section class="home-etoile-lunaire" aria-labelledby="titre-etoile-lunaire">
+        <h2 id="titre-etoile-lunaire">Un petit peu de toi</h2>
+        {% if note_astrale.placements %}
+        <p class="home-etoile-placements">{{ note_astrale.placements }}</p>
+        {% endif %}
+        {% if note_astrale.synthese %}
+        <p class="home-etoile-synthese">{{ note_astrale.synthese }}</p>
+        {% endif %}
+        {% if etoile_lunaire %}
+        <h3 class="home-etoile-nakshatra">Nakshatra {{ etoile_lunaire.nom }}</h3>
+        {% for paragraphe in etoile_lunaire.interpretation %}
+        <p class="home-etoile-interpretation">{{ paragraphe }}</p>
+        {% endfor %}
+        {% endif %}
+    </section>
+    {% elif not accueil_personnalisation.note_astrale_masquee and accueil_personnalisation.bienvenue_masque %}
+    <section class="home-etoile-lunaire" aria-labelledby="titre-etoile-lunaire">
+        <h2 id="titre-etoile-lunaire">Un petit peu de toi</h2>
+        <p class="home-etoile-interpretation">Enregistre tes données de naissance pour découvrir ton nakshatra lunaire.</p>
+        <a class="home-text-link" href="{{ url_for('espace_personnel.profil') }}">Renseigner mon profil →</a>
+    </section>
+    {% endif %}
 
     {% with formule_compacte=true %}{% include 'espace_personnel/partials/formule_actuelle.html' %}{% endwith %}
     {% if not accueil_personnalisation.bienvenue_masque %}

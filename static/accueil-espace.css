@@ -15,6 +15,21 @@
 .home-muted{color:#5b737b;font-size:.94rem;line-height:1.65;margin:8px 0}
 .home-small{font-size:.8rem}
 .home-reading{font-size:1rem;line-height:1.7;margin:12px 0;color:#334e58}
+.home-etoile-lunaire {
+    margin-bottom: 22px;
+    padding: 12px 16px;
+    border: 1px solid #e0ebe5;
+    border-radius: 12px;
+    background: #f5faf6f0;
+    color: #35534f;
+    font-size: .875rem;
+    line-height: 1.5;
+}
+.home-etoile-lunaire h2 { margin: 0 0 4px; font-size: 1rem; font-weight: 600; }
+.home-etoile-placements { margin: 0; font-weight: 600; }
+.home-etoile-synthese { margin: 4px 0 0; }
+.home-etoile-nakshatra { margin: 10px 0 0; font-size: inherit; font-weight: 600; }
+.home-etoile-interpretation { margin: 5px 0 0; font-size: .8125rem; }
 .home-transit{border-top:3px solid #dfbc79}
 .home-transit-tag{display:inline-block;background:#e5f3ef;color:#17636b;padding:5px 10px;border-radius:99px;font-size:.75rem;font-weight:700;line-height:1.5}
 .home-text-link{display:inline-block;color:#1f628e;font-weight:700;text-decoration:underline;text-underline-offset:4px;line-height:1.6}

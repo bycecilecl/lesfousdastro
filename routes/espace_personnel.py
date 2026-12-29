@@ -370,6 +370,8 @@ def tutoriels():
 
 @espace_personnel_bp.route("/")
 def accueil():
+    from utils.etoile_lunaire import note_astrale_accueil
+
     utilisateur_id = session.get("utilisateur_espace_id")
     utilisateur = db.session.get(UtilisateurEspace, utilisateur_id) if utilisateur_id else None
     if utilisateur is None or utilisateur.actif != 1:
@@ -469,6 +471,7 @@ def accueil():
         utilisateur=utilisateur,
         utilisateur_espace=utilisateur,
         profil=profil_astral,
+        note_astrale=note_astrale_accueil(profil_astral.theme_natal if profil_astral else None),
         droits_abonnement=droits_abonnement,
         accueil_personnalisation=accueil_personnalisation,
         blocs_accueil=[bloc for bloc in blocs_accueil

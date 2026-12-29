@@ -2,8 +2,10 @@
 <section class="accueil-bienvenue" aria-labelledby="bienvenue-titre">
   <header class="accueil-bienvenue-entete">
     <h2 id="bienvenue-titre">Bienvenue dans ton <em>espace astral</em> 🪐</h2>
+    {% if not etoile_lunaire %}
     <p>Première chose à faire pour profiter pleinement de cet espace : renseigner ton profil avec tes données de naissance.</p>
     <a class="accueil-bienvenue-bouton" href="{{ url_for('espace_personnel.profil') }}">Renseigner mon profil →</a>
+    {% endif %}
   </header>
 
   <div class="accueil-bienvenue-formules">

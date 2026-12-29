@@ -21,6 +21,8 @@
       <input type="hidden" name="revision" value="{{ personnalisation.revision }}">
       <input type="hidden" name="bienvenue_reglage" value="oui">
       <p class="home-customizer-help"><label><input type="checkbox" name="afficher_bienvenue" value="oui" {% if not personnalisation.bienvenue_masque %}checked{% endif %}> Afficher le message de bienvenue sur mon accueil</label></p>
+      <input type="hidden" name="note_astrale_reglage" value="oui">
+      <p class="home-customizer-help"><label><input type="checkbox" name="afficher_note_astrale" value="oui" {% if not personnalisation.note_astrale_masquee %}checked{% endif %}> Afficher « Un petit peu de toi »</label></p>
       <p class="home-customizer-help" id="home-sort-help">Déplace les blocs avec les boutons Monter et Descendre ou, sur ordinateur, avec la poignée à gauche.</p>
       <noscript><p class="home-customizer-help">Sans JavaScript, choisis une position différente pour chaque bloc, puis enregistre.</p></noscript>
       <ol class="home-customizer-list" data-block-list aria-describedby="home-sort-help">
