@@ -6,7 +6,6 @@
 {% if publication.utilisateur_id == moi or moderatrice %}<div class="comm-own-actions">{% if publication.utilisateur_id == moi %}<a href="{{ url_for('communaute.modifier',publication_id=publication.id) }}">Modifier mon texte</a>{% endif %}<form method="post" action="{{ url_for('communaute.retirer',nature='publication',id=publication.id) }}" data-confirmer="Retirer cette publication du groupe ?"><input type="hidden" name="csrf_token" value="{{ csrf_espace() }}"><button class="comm-text-button" type="submit">Retirer la publication</button></form></div>{% endif %}
 {{ bouton_signalement('publication', publication.id) }}
 </article><section class="comm-paper" id="discussion"><h2>On en parle ?</h2>
-{% if publication_beta %}<p>Ce partage et ses commentaires sont visibles par les membres du groupe bêta.</p>{% endif %}
 {% for commentaire in commentaires %}
 <article class="comm-commentaire" id="commentaire-{{ commentaire.id }}">
   {{ identite(identites.get(commentaire.utilisateur_id,{'pseudo':'Membre'}),commentaire.date_creation) }}

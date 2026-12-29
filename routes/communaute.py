@@ -46,15 +46,13 @@ def _utc(date):
 
 def _groupes_visibles():
     if "groupes_communaute" not in g:
+        groupes = (GROUPE, GROUPE_BETA)
         if administratrice_connectee():
-            g.groupes_communaute = (GROUPE, GROUPE_BETA)
+            g.groupes_communaute = groupes
         else:
             abonnement = AbonnementEspace.query.filter_by(utilisateur_id=utilisateur_connecte().id).first()
             formule = acces_abonnement(abonnement)["code"]
-            g.groupes_communaute = {
-                "accompagnement_astral": (GROUPE,),
-                "beta_accompagnement": (GROUPE, GROUPE_BETA),
-            }.get(formule, ())
+            g.groupes_communaute = groupes if formule in {"accompagnement_astral", "beta_accompagnement"} else ()
     return g.groupes_communaute
 
 
@@ -446,7 +444,7 @@ def publier():
         except ValueError as erreur:
             db.session.rollback()
             flash(str(erreur), "error")
-    return _rendre("publier.html", note=note, publication=None, publication_beta=False)
+    return _rendre("publier.html", note=note, publication=None)
 
 
 @communaute_bp.route("/prises-de-conscience/<int:publication_id>/modifier", methods=["GET", "POST"])
@@ -457,15 +455,15 @@ def modifier(publication_id):
     if request.method == "POST":
         try:
             titre, texte = _texte("titre", 2, 140), _texte("texte", 5, 10000)
-            if request.form.get("confirmer_partage") != "oui":
-                raise ValueError("Confirme le texte que tu souhaites partager.")
+            if request.form.get("confirmer_partage") != "communaute":
+                raise ValueError("Recharge la page et confirme le partage avec les membres de la communauté.")
             publication.titre, publication.texte = titre, texte
             db.session.commit()
             return redirect(url_for("communaute.fiche", publication_id=publication.id))
         except ValueError as erreur:
             db.session.rollback()
             flash(str(erreur), "error")
-    return _rendre("publier.html", publication=publication, note=None, publication_beta=publication.groupe == GROUPE_BETA)
+    return _rendre("publier.html", publication=publication, note=None)
 
 
 @communaute_bp.route("/prises-de-conscience/<int:publication_id>", methods=["GET", "POST"])
@@ -484,7 +482,6 @@ def fiche(publication_id):
             flash(str(erreur), "error")
     commentaires = CommentaireCommunaute.query.filter_by(publication_id=publication.id, retire=False).order_by(CommentaireCommunaute.date_creation).all()
     return _rendre("fiche.html", publication=publication, commentaires=commentaires,
-        publication_beta=publication.groupe == GROUPE_BETA,
         reactions=_reactions("commentaire", [c.id for c in commentaires]) if _reactions_pretes() else {},
         identites=_identites({publication.utilisateur_id}|{c.utilisateur_id for c in commentaires}))
 
