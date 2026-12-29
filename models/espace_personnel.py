@@ -871,7 +871,7 @@ class RessourceCommunaute(db.Model):
 
 
 class MotAccueil(db.Model):
-    """Mot éditorial de Cécile affiché sur l'accueil des abonnés actifs."""
+    """Mot éditorial de Cécile, avec une visibilité distincte sur l’accueil."""
     __tablename__ = "mots_accueil"
     id = Column(String(36), primary_key=True)
     auteur_id = Column(Integer, nullable=False)
@@ -880,6 +880,7 @@ class MotAccueil(db.Model):
     url_lien = Column(String(1000))
     libelle_lien = Column(String(100))
     publie = Column(Boolean, nullable=False, default=False, index=True)
+    masque_accueil = Column(Boolean, nullable=False, server_default=text("false"))
     date_publication = Column(DateTime(timezone=True), index=True)
     date_creation = Column(DateTime(timezone=True), default=utcnow, nullable=False)
     date_modification = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)

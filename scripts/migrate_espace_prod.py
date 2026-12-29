@@ -36,6 +36,7 @@ COLONNES = {
         "fin_periode": "TIMESTAMP WITH TIME ZONE",
     },
     "analyses_personnelles": {"cycle_solaire_id": "INTEGER"},
+    "mots_accueil": {"masque_accueil": "BOOLEAN NOT NULL DEFAULT FALSE"},
 }
 NOUVELLES_TABLES = (
     "liens_mot_de_passe_espace", "limites_acces_espace",
@@ -77,11 +78,13 @@ INDEX = {
 def etat(connexion):
     inspection = inspect(connexion)
     tables = set(inspection.get_table_names())
-    requises = set(COLONNES) | {"profil_astral", "fichiers_analyses_espace", "observations_mecanisme"}
+    requises = (set(COLONNES) - set(NOUVELLES_TABLES)) | {"profil_astral", "fichiers_analyses_espace", "observations_mecanisme"}
     if not requises.issubset(tables):
         raise ValueError("La base ne possède pas toutes les tables historiques attendues. Aucune initialisation vide ni modification de données.")
     ajouts = []
     for table, colonnes in COLONNES.items():
+        if table not in tables:
+            continue  # La création à partir du modèle inclut ces colonnes.
         existantes = {c["name"] for c in inspection.get_columns(table)}
         ajouts.extend((table, nom, definition) for nom, definition in colonnes.items() if nom not in existantes)
     index = set()

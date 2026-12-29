@@ -9,5 +9,5 @@
     <div class="editorial-actions"><a href="{{ url_for('communaute.mots_accueil') }}">Les mots précédents →</a></div>
 </section>
 {% elif outils_mails_admin %}
-<aside class="home-editorial-empty"><p>Un petit mot pour tes abonnés ?</p><a href="{{ url_for('communaute.administrer_accueil') }}">Écrire mon mot d’accueil →</a></aside>
+<aside class="home-editorial-empty"><p>Un petit mot pour tes abonnés ?</p><div class="editorial-actions"><a href="{{ url_for('communaute.administrer_accueil') }}">Écrire mon mot d’accueil →</a><a href="{{ url_for('communaute.mots_accueil') }}">Voir tous mes mots →</a></div></aside>
 {% endif %}

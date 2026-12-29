@@ -13,7 +13,7 @@ from extensions import db
 from models.espace_personnel import (AbonnementEspace, CommentaireCommunaute, EntreeJournal,
     MessageSalonCommunaute, ProfilCommunaute, PublicationCommunaute,
     ReactionCommunaute, SignalementCommunaute, UtilisateurEspace, RessourceCommunaute, MotAccueil)
-from utils.contenus_communaute import stockage_pret, valider_lien, valider_lien_drive
+from utils.contenus_communaute import dernier_mot_publie, stockage_pret, valider_lien, valider_lien_drive
 from utils.acces_abonnement import acces_beta_actif
 from utils.auth_espace import administratrice_connectee, autoriser_tentative, utilisateur_connecte, verifier_csrf_espace
 from utils.avatars_espace import AVATARS_ESPACE
@@ -212,8 +212,27 @@ def administrer_accueil(mot_id=None):
     if not stockage_pret(MotAccueil):
         abort(503)
     mot = _mot(mot_id) if mot_id else None
+    dernier = dernier_mot_publie() if mot and mot.publie else None
+    est_le_dernier_publie = dernier is not None and dernier.id == mot.id
     if request.method == "POST":
-        if request.form.get("action") == "retirer":
+        action = request.form.get("action")
+        if action in {"retirer_accueil", "remettre_accueil"}:
+            if not est_le_dernier_publie:
+                abort(409, "Le dernier mot publié a changé. Recharge la page.")
+            mot.masque_accueil = action == "retirer_accueil"
+            db.session.commit()
+            flash("La une est vide. Ton mot reste dans les archives."
+                  if mot.masque_accueil else "Ton mot est de nouveau à la une.", "success")
+            return redirect(url_for("communaute.administrer_accueil", mot_id=mot.id), code=303)
+        if action == "restaurer_archives":
+            if mot is None or mot.publie or mot.date_publication is None:
+                abort(409, "Ce mot ne peut pas être restauré dans les archives.")
+            mot.publie = True
+            mot.masque_accueil = True
+            db.session.commit()
+            flash("Ton mot est de nouveau lisible dans les archives.", "success")
+            return redirect(url_for("communaute.administrer_accueil", mot_id=mot.id), code=303)
+        if action == "retirer":
             if mot is None:
                 abort(404)
             mot.publie = False
@@ -240,10 +259,10 @@ def administrer_accueil(mot_id=None):
             db.session.rollback()
             flash("Ton mot n’a pas pu être enregistré. Les mots précédents restent conservés.", "error")
         else:
-            flash("Ton mot est publié. Le plus récent apparaît sur l’accueil, les autres restent dans les archives."
-                  if publier else "Ton mot est enregistré sans être visible des abonnés.", "success")
+            flash("Ton mot est publié dans les archives." if publier
+                  else "Ton mot est enregistré sans être visible des abonnés.", "success")
             return redirect(url_for("communaute.administrer_accueil", mot_id=mot.id))
-    return _rendre("mot_accueil.html", mot=mot)
+    return _rendre("mot_accueil.html", mot=mot, est_le_dernier_publie=est_le_dernier_publie)
 
 
 @communaute_bp.app_template_global()

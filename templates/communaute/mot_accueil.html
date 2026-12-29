@@ -1,6 +1,6 @@
 {% extends 'communaute/base.html' %}
 {% block communaute_content %}
-<section class="comm-card comm-editorial-form"><p class="comm-kicker">TON RENDEZ-VOUS AVEC LES ABONNÉS</p><h2>{{ 'Modifier ce mot' if mot else 'Un nouveau mot de Cécile' }}</h2><p>Le dernier mot publié apparaît en haut de l’accueil. Les précédents restent dans les archives.</p><div class="editorial-actions"><a href="{{ url_for('communaute.mots_accueil') }}">Voir tous mes mots →</a>{% if mot %}<a href="{{ url_for('communaute.administrer_accueil') }}">+ Écrire un nouveau mot</a>{% endif %}</div>
+<section class="comm-card comm-editorial-form"><p class="comm-kicker">TON RENDEZ-VOUS AVEC LES ABONNÉS</p><h2>{{ 'Modifier ce mot' if mot else 'Un nouveau mot de Cécile' }}</h2><p>Tu peux retirer le dernier mot de la une et le garder dans les archives.</p><div class="editorial-actions"><a href="{{ url_for('communaute.mots_accueil') }}">Voir tous mes mots →</a>{% if mot %}<a href="{{ url_for('communaute.administrer_accueil') }}">+ Écrire un nouveau mot</a>{% endif %}</div>
 <form method="post">
 <input type="hidden" name="csrf_token" value="{{ csrf_espace() }}">
 <label for="mot-titre">Titre — facultatif</label><input id="mot-titre" name="titre" maxlength="140" value="{{ request.form.get('titre', mot.titre if mot else '') }}" placeholder="Tu peux laisser ce champ vide">
@@ -13,6 +13,18 @@
 <button class="comm-button" name="action" value="enregistrer" type="submit">Enregistrer mon mot</button>
 <a class="comm-editorial-home" href="{{ url_for('espace_personnel.accueil') }}">Voir l’accueil →</a>
 </form>
-{% if mot and mot.publie %}<form method="post" class="comm-resource-admin"><input type="hidden" name="csrf_token" value="{{ csrf_espace() }}"><input type="hidden" name="action" value="retirer"><button class="comm-text-button" type="submit">Masquer ce mot aux abonnés</button></form>{% endif %}
+{% if mot and (mot.publie or mot.date_publication) %}
+<form method="post" class="comm-resource-admin">
+  <input type="hidden" name="csrf_token" value="{{ csrf_espace() }}">
+  {% if est_le_dernier_publie %}
+  <button class="comm-text-button" type="submit" name="action" value="{{ 'remettre_accueil' if mot.masque_accueil else 'retirer_accueil' }}">{{ 'Remettre à la une' if mot.masque_accueil else 'Retirer de la une' }}</button>
+  {% endif %}
+  {% if mot.publie %}
+  <button class="comm-text-button" type="submit" name="action" value="retirer">Dépublier le mot</button>
+  {% elif mot.date_publication %}
+  <button class="comm-text-button" type="submit" name="action" value="restaurer_archives">Remettre dans les archives</button>
+  {% endif %}
+</form>
+{% endif %}
 </section>
 {% endblock %}

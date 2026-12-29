@@ -44,10 +44,15 @@ def valider_lien(url, libelle):
     return url, libelle
 
 
-def mot_accueil_visible(droits, administratrice=False):
-    """Dernier mot publié sur l’accueil des membres, y compris les comptes gratuits."""
+def dernier_mot_publie():
     if not stockage_pret(MotAccueil):
         return None
     return MotAccueil.query.filter_by(publie=True).order_by(
-        MotAccueil.date_publication.desc(), MotAccueil.date_creation.desc(), MotAccueil.id.desc()).first()
+        MotAccueil.date_publication.desc().nullslast(), MotAccueil.date_creation.desc(), MotAccueil.id.desc()).first()
+
+
+def mot_accueil_visible(droits, administratrice=False):
+    """L’accueil reste vide si le dernier mot publié est réservé aux archives."""
+    mot = dernier_mot_publie()
+    return mot if mot and not mot.masque_accueil else None
 
