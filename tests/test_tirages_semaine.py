@@ -7,7 +7,7 @@ from PIL import Image
 from werkzeug.datastructures import FileStorage
 
 from extensions import db
-from models.espace_personnel import TirageSemaine
+from models.espace_personnel import PreferenceAccueil, TirageSemaine
 from utils.tirages_semaine import contenu_formulaire, lire_lundi, lundi_de_la_semaine, preparer_photo, tirage_public
 
 
@@ -35,13 +35,18 @@ class TiragesSemaine(TestCase):
             preparer_photo(FileStorage(BytesIO(b"%PDF- faux document"), filename="tirage.jpg"))
 
     def test_seul_le_tirage_programme_de_la_semaine_apparait_a_l_accueil(self):
+        self.assertIs(TirageSemaine.metadata, PreferenceAccueil.metadata)
+        bind_key = getattr(PreferenceAccueil, "__bind_key__", None)
         app = Flask(__name__)
-        app.config["SQLALCHEMY_BINDS"] = {"journal": "sqlite:///:memory:"}
+        if bind_key is None:
+            app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
+        else:
+            app.config["SQLALCHEMY_BINDS"] = {bind_key: "sqlite:///:memory:"}
         db.init_app(app)
         premier_lundi = date(2027, 1, 4)
         lundi_brouillon = date(2027, 1, 11)
         with app.app_context():
-            TirageSemaine.__table__.create(db.engines["journal"])
+            TirageSemaine.__table__.create(db.engines[bind_key])
             db.session.add_all([
                 TirageSemaine(lundi=premier_lundi, titre="La Force", interpretation="Un texte.",
                               question="Quoi ?", programme=True, photo_webp=b"photo"),

@@ -75,7 +75,7 @@ class PreferenceAccueil(db.Model):
 class TirageSemaine(db.Model):
     """Tirage collectif édité pour une semaine civile, à partir de son lundi."""
 
-    __bind_key__ = "journal"
+    __bind_key__ = getattr(PreferenceAccueil, "__bind_key__", None)
     __tablename__ = "tirages_semaine"
 
     lundi = Column(Date, primary_key=True)
