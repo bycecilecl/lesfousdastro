@@ -1,6 +1,6 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='fonctions-espace.css', v='20261228-etoiles-jaunes') }}">
 {% from 'espace_personnel/partials/reperes_formules.html' import repere_formule with context %}
-<link rel="stylesheet" href="{{ url_for('static', filename='espace-navigation.css', v='20261214-menu-fixe-retours') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='espace-navigation.css', v='rubriques-repliables') }}">
 {% set rubrique = request.endpoint %}
 {% set rubriques_detail = {
   'profils_membres.fiche': 'profils_membres.index',
@@ -9,11 +9,13 @@
   'profils_membres.contacter': 'messagerie.index',
   'profils_membres.echange': 'messagerie.index',
   'espace_personnel.article_abonne': 'espace_personnel.on_decortique',
-  'boussole.index': 'abonnement_client.mon_abonnement',
-  'boussole.accompagnement': 'abonnement_client.mon_abonnement',
   'espace_personnel.fiche': 'espace_personnel.journal',
   'espace_personnel.modifier': 'espace_personnel.journal',
   'espace_personnel.fiche_mecanisme': 'espace_personnel.laboratoire',
+  'espace_personnel.decoder_mecanisme': 'espace_personnel.laboratoire',
+  'espace_personnel.decoder_depuis_labo': 'espace_personnel.laboratoire',
+  'espace_personnel.decoder_situation': 'espace_personnel.laboratoire',
+  'espace_personnel.preparer_bilan_mecanisme': 'espace_personnel.laboratoire',
   'espace_personnel.preparer_suivi_journal': 'espace_personnel.mon_suivi',
   'espace_personnel.generer_suivi_journal': 'espace_personnel.mon_suivi',
   'espace_personnel.trace_suivi_journal': 'espace_personnel.mon_suivi',
@@ -29,7 +31,6 @@
   'lunaisons.commenter_horoscope': 'lunaisons.index',
   'lunaisons.retirer_commentaire': 'lunaisons.index',
   'lunaisons.editer_horoscope': 'lunaisons.index',
-  'abonnement_client.revolution_solaire_pack': 'abonnement_client.mon_abonnement',
   'communaute.fiche': 'communaute.index',
   'communaute.publier': 'communaute.index',
   'communaute.modifier': 'communaute.index',
@@ -38,91 +39,126 @@
   'communaute.lire_mot_accueil': 'communaute.mots_accueil',
   'reponses_mot.lire_mot': 'communaute.mots_accueil',
   'archives_meteo.historique': 'espace_personnel.calendrier',
-  'archives_meteo.lire': 'espace_personnel.calendrier'
+  'archives_meteo.lire': 'espace_personnel.calendrier',
+  'espace_personnel.enregistrer_retour_bilan': 'espace_personnel.mon_suivi',
+  'admin_beta.fiche_client': 'admin_beta.comptes',
+  'admin_beta.invitations': 'admin_beta.index',
+  'admin_lunaisons.editer': 'admin_lunaisons.index',
+  'communaute.traiter_signalement': 'communaute.signalements',
+  'boussole.index': 'abonnement_client.mon_abonnement',
+  'abonnement_client.revolution_solaire_pack': 'abonnement_client.mon_abonnement',
+  'boussole.accompagnement': 'abonnement_client.mon_abonnement',
+  'communaute.mon_profil': 'communaute.index'
 } %}
 {% set rubrique = rubriques_detail.get(rubrique, rubrique) %}
 {% if rubrique == 'espace_personnel.ciel_natal' and request.args.get('vue') == 'transits' %}{% set rubrique = 'espace_personnel.energies_du_moment' %}{% endif %}
+
+{% if rubrique == 'espace_personnel.decouvrir_fonction' %}
+  {% set destinations = {'transits': 'espace_personnel.energies_du_moment', 'bilan': 'espace_personnel.mon_suivi', 'mecanismes': 'espace_personnel.laboratoire'} %}
+  {% set rubrique = destinations.get(request.view_args.get('fonction'), rubrique) %}
+{% endif %}
+
+{% macro lien(endpoint, libelle, fonction=none, formule=none, nouveaute=none, destination=none) %}
+<a class="espace-navigation-link{% if rubrique == endpoint %} is-current{% endif %}" href="{{ destination or url_for(endpoint) }}"{% if rubrique == endpoint %} aria-current="page"{% endif %}>
+  <span>{{ libelle }}{% if nouveaute %}<span class="espace-nouveautes-badge" data-nouveautes="{{ nouveaute }}" aria-live="polite" aria-atomic="true" hidden></span>{% endif %}</span>
+  {{ repere_formule(fonction, formule=formule) }}
+</a>
+{% endmacro %}
+
+{% macro groupe(titre, actif, nouveaute=none) %}
+<details class="espace-navigation-section" name="rubriques-espace"{% if actif %} open{% endif %}>
+  <summary>
+    <span>{{ titre }}{% if nouveaute %}<span class="espace-nouveautes-badge espace-navigation-section-badge" data-nouveautes="{{ nouveaute }}" hidden></span>{% endif %}</span>
+  </summary>
+  <div class="espace-navigation-section-liens">{{ caller() }}</div>
+</details>
+{% endmacro %}
+
 <details class="espace-navigation" data-espace-navigation data-nouveautes-url="{{ url_for('nouveautes.compteurs') }}" open>
   <summary>Mon espace <span><span class="espace-nouveautes-point" data-nouveautes-total hidden></span>{% if outils_mails_admin %}<span class="espace-notifications-badge" data-notifications-count {% if not nombre_notifications_admin %}hidden{% endif %} aria-label="{{ nombre_notifications_admin }} notifications non lues">{{ nombre_notifications_admin }}</span> {% endif %}<span class="espace-notifications-badge" data-messages-summary {% if not nombre_messages_prives %}hidden{% endif %}>{{ nombre_messages_prives }} message{% if nombre_messages_prives != 1 %}s{% endif %}</span> <span aria-hidden="true">☰</span></span></summary>
   <nav class="espace-navigation-panel" aria-label="Navigation de mon espace">
-    <a class="espace-navigation-brand" href="{{ url_for('espace_personnel.accueil') }}"><span aria-hidden="true">☾</span> Mon espace astral</a>
-    <link rel="stylesheet" href="{{ url_for('static', filename='parcours-abonnement.css', v='20261210') }}">
-    <a class="espace-navigation-link formule-navigation" href="{{ url_for('abonnement_client.mon_abonnement') }}"><span>{{ 'Abonnement gratuit' if droits_compte_espace.code == 'espace_gratuit' else droits_compte_espace.libelle }}</span><small>{{ 'Choisir ou mettre à jour ma formule →' if droits_compte_espace.code == 'espace_gratuit' else 'Gérer mon abonnement →' }}</small></a>
-    {% if outils_mails_admin %}
+    <div class="espace-navigation-raccourcis">
+      {{ lien('espace_personnel.accueil', 'Accueil') }}
+      {{ lien('espace_personnel.journal', 'Mon journal') }}
+      {{ lien('espace_personnel.calendrier', 'Mon calendrier') }}
+      {% set dans_messagerie = rubrique == 'messagerie.index' or request.blueprint == 'messagerie' %}
+      <a class="espace-navigation-link{% if dans_messagerie %} is-current{% endif %}" href="{{ url_for('messagerie.index') }}" data-messages-url="{{ url_for('messagerie.compteur') }}"{% if dans_messagerie %} aria-current="page"{% endif %}>{{ 'Messages privés' if outils_mails_admin else 'Messages de Cécile' }} <span class="espace-notifications-badge" data-messages-count {% if not nombre_messages_prives %}hidden{% endif %}>{{ nombre_messages_prives }}</span></a>
+      {% if outils_mails_admin %}
       <a class="espace-navigation-link{% if rubrique == 'admin_beta.notifications' %} is-current{% endif %}" href="{{ url_for('admin_beta.notifications') }}" data-notifications-url="{{ url_for('admin_beta.compteur_notifications') }}"{% if rubrique == 'admin_beta.notifications' %} aria-current="page"{% endif %}>Notifications <span class="espace-notifications-badge" data-notifications-count {% if not nombre_notifications_admin %}hidden{% endif %} aria-label="{{ nombre_notifications_admin }} notifications non lues">{{ nombre_notifications_admin }}</span></a>
-    {% endif %}
-    <a class="espace-navigation-link{% if request.blueprint == 'messagerie' %} is-current{% endif %}" href="{{ url_for('messagerie.index') }}" data-messages-url="{{ url_for('messagerie.compteur') }}"{% if request.blueprint == 'messagerie' %} aria-current="page"{% endif %}>{{ 'Messages privés' if outils_mails_admin else 'Messages de Cécile' }} <span class="espace-notifications-badge" data-messages-count {% if not nombre_messages_prives %}hidden{% endif %} aria-label="{{ nombre_messages_prives }} messages non lus">{{ nombre_messages_prives }}</span></a>
-    <p class="espace-navigation-label">Mon exploration</p>
-    {% for endpoint, libelle in [
-      ('espace_personnel.accueil', 'Accueil'),
-      ('espace_personnel.profil', 'Mon profil'),
-      ('espace_personnel.journal', 'Mon journal'),
-      ('espace_personnel.calendrier', 'Mon calendrier'),
-      ('espace_personnel.energies_du_moment', 'Mes transits personnels'),
-      ('espace_personnel.accompagnement', 'Mon accompagnement'),
-      ('espace_personnel.mon_suivi', 'Mon suivi'),
-      ('espace_personnel.laboratoire', 'Mes mécanismes'),
-      ('espace_personnel.revolutions_solaires', 'Mes années'),
-      ('espace_personnel.cycles_lunaires', 'Mes cycles lunaires'),
-      ('lunaisons.index', 'Les lunaisons'),
-      ('espace_personnel.mes_analyses', 'Mes analyses'),
-      ('abonnement_client.mes_mails', 'Mes mails')
-    ] %}
-    {% set cle_fonction = {'espace_personnel.energies_du_moment':'transits', 'espace_personnel.mon_suivi':'bilan', 'espace_personnel.laboratoire':'mecanismes', 'espace_personnel.cycles_lunaires':'boussole'}.get(endpoint) %}
-    {% set fonction = fonction_espace(cle_fonction) if cle_fonction else none %}
-    {% set lien_rubrique = (fonction.decouvrir_url if fonction and not fonction.incluse and not outils_mails_admin else url_for('espace_personnel.ciel_natal', vue='transits')) if cle_fonction == 'transits' else url_for(endpoint) %}
-    {% set formule_repere = {'espace_personnel.accompagnement': 'Accompagnement Astral', 'abonnement_client.mes_mails': 'Boussole lunaire'}.get(endpoint) %}
-    <a class="espace-navigation-link{% if rubrique == endpoint %} is-current{% endif %}" href="{{ lien_rubrique }}"{% if rubrique == endpoint %} aria-current="page"{% endif %}><span>{{ libelle }}{% if endpoint == 'lunaisons.index' %}<span class="espace-nouveautes-badge" data-nouveautes="lunaisons" aria-live="polite" aria-atomic="true" hidden></span>{% endif %}</span>{{ repere_formule(fonction, formule=formule_repere) }}</a>
-    {% endfor %}
-    <div class="espace-navigation-group">
-      <p class="espace-navigation-label">Communauté</p>
-      {% if acces_profils_membres is defined and acces_profils_membres() %}<a class="espace-navigation-link{% if rubrique == 'profils_membres.index' %} is-current{% endif %}" href="{{ url_for('profils_membres.index') }}"{% if rubrique == 'profils_membres.index' %} aria-current="page"{% endif %}><span>Les membres</span>{{ repere_formule(formule='Boussole lunaire') }}</a>{% endif %}
-      <a class="espace-navigation-link{% if rubrique == 'espace_personnel.on_decortique' %} is-current{% endif %}" href="{{ url_for('espace_personnel.on_decortique') }}"{% if rubrique == 'espace_personnel.on_decortique' %} aria-current="page"{% endif %}><span>On décortique<span class="espace-nouveautes-badge" data-nouveautes="on_decortique" aria-live="polite" aria-atomic="true" hidden></span></span>{{ repere_formule(fonction_espace('on-decortique')) }}</a>
-      {% for endpoint, libelle in [
-        ('communaute.index', 'Nos partages'),
-        ('communaute.salon', 'Le tchat'),
-        ('communaute.ressources', 'Les ressources'),
-        ('communaute.mots_accueil', 'Les mots de Cécile')
-      ] %}
-      <a class="espace-navigation-link{% if rubrique == endpoint %} is-current{% endif %}" href="{{ url_for(endpoint) }}"{% if rubrique == endpoint %} aria-current="page"{% endif %}><span>{{ libelle }}</span>{% if endpoint in ['communaute.index', 'communaute.salon', 'communaute.ressources'] %}{{ repere_formule(formule='Accompagnement Astral') }}{% endif %}</a>
-      {% endfor %}
+      {% endif %}
     </div>
-    {% if retours_beta_accessibles is defined and retours_beta_accessibles() %}
-    <div class="espace-navigation-group">
-      <p class="espace-navigation-label">Ton avis</p>
-      <a class="espace-navigation-link{% if rubrique == 'outils_membres.retours_beta' %} is-current{% endif %}" href="{{ url_for('outils_membres.retours_beta') }}"{% if rubrique == 'outils_membres.retours_beta' %} aria-current="page"{% endif %}>Ton feedback</a>
-    </div>
-    {% endif %}
-    {% if outils_mails_admin %}
-    <div class="espace-navigation-group">
-      <p class="espace-navigation-label">Administration</p>
-      <a class="espace-navigation-link{% if rubrique == 'communaute.administrer_accueil' %} is-current{% endif %}" href="{{ url_for('communaute.administrer_accueil') }}"{% if rubrique == 'communaute.administrer_accueil' %} aria-current="page"{% endif %}>Mon mot d’accueil</a>
-      <a class="espace-navigation-link{% if rubrique == 'espace_personnel.administrer_tirages' %} is-current{% endif %}" href="{{ url_for('espace_personnel.administrer_tirages') }}"{% if rubrique == 'espace_personnel.administrer_tirages' %} aria-current="page"{% endif %}>Mes tirages de la semaine</a>
-      <a class="espace-navigation-link{% if rubrique == 'admin_beta.comptes' %} is-current{% endif %}" href="{{ url_for('admin_beta.comptes') }}"{% if rubrique == 'admin_beta.comptes' %} aria-current="page"{% endif %}>Comptes et abonnements</a>
-      <a class="espace-navigation-link{% if rubrique == 'admin_beta.attente_espace_astral' %} is-current{% endif %}" href="{{ url_for('admin_beta.attente_espace_astral') }}">Liste d’attente Espace Astral</a>
-      <a class="espace-navigation-link{% if request.blueprint == 'admin_beta' and rubrique != 'admin_beta.comptes' %} is-current{% endif %}" href="{{ url_for('admin_beta.index') }}">Bêta-testeurs</a>
-      <a class="espace-navigation-link{% if request.blueprint == 'admin_envois_automatiques' %} is-current{% endif %}" href="{{ url_for('admin_envois_automatiques.index') }}">Envois automatiques</a>
-      <a class="espace-navigation-link{% if request.blueprint == 'admin_essais_mails' %} is-current{% endif %}" href="{{ url_for('admin_essais_mails.index') }}">Essais de mails</a>
-      <a class="espace-navigation-link{% if rubrique == 'espace_personnel.emails_cycle' %} is-current{% endif %}" href="{{ url_for('espace_personnel.emails_cycle') }}"{% if rubrique == 'espace_personnel.emails_cycle' %} aria-current="page"{% endif %}>Administration des mails</a>
-      <a class="espace-navigation-link" href="{{ url_for('admin_lunaisons.index') }}">Mes lectures de lunaisons</a>
-      <a class="espace-navigation-link{% if rubrique == 'outils_membres.cartes_natales' %} is-current{% endif %}" href="{{ url_for('outils_membres.cartes_natales') }}">Cartes natales des membres</a>
-      <a class="espace-navigation-link{% if rubrique == 'outils_membres.lire_retours_beta' %} is-current{% endif %}" href="{{ url_for('outils_membres.lire_retours_beta') }}">Feedbacks reçus <span class="espace-notifications-badge" data-retours-beta-count {% if not nombre_retours_beta_non_lus|default(0) %}hidden{% endif %} aria-label="{{ nombre_retours_beta_non_lus|default(0) }} feedbacks non lus" aria-live="polite" aria-atomic="true">{{ nombre_retours_beta_non_lus|default(0) }}</span></a>
-      <a class="espace-navigation-link{% if rubrique in ['communaute.signalements', 'communaute.traiter_signalement'] %} is-current{% endif %}" href="{{ url_for('communaute.signalements') }}">Signalements du groupe</a>
-    </div>
-    {% endif %}
-    <div class="espace-navigation-group">
-      <p class="espace-navigation-label">Mon compte</p>
-      <a class="espace-navigation-link{% if rubrique == 'abonnement_client.mon_abonnement' %} is-current{% endif %}" href="{{ url_for('abonnement_client.mon_abonnement') }}">Mon abonnement</a>
-      <a class="espace-navigation-link{% if rubrique == 'espace_personnel.modifier_mot_de_passe' %} is-current{% endif %}" href="{{ url_for('espace_personnel.modifier_mot_de_passe') }}">Mon mot de passe</a>
+
+    {% set rubriques_ciel = ['espace_personnel.ciel_natal', 'espace_personnel.energies_du_moment', 'lunaisons.index', 'espace_personnel.cycles_lunaires', 'espace_personnel.revolutions_solaires', 'espace_personnel.mes_analyses'] %}
+    {% call groupe('Mon ciel', rubrique in rubriques_ciel, nouveaute='lunaisons') %}
+      {% set transits = fonction_espace('transits') %}
+      {% set lien_transits = transits.decouvrir_url if transits and not transits.incluse and not outils_mails_admin else url_for('espace_personnel.ciel_natal', vue='transits') %}
+      {{ lien('espace_personnel.ciel_natal', 'Mon thème natal') }}
+      {{ lien('espace_personnel.energies_du_moment', 'Mes transits personnels', fonction=transits, destination=lien_transits) }}
+      {{ lien('lunaisons.index', 'Les lunaisons', nouveaute='lunaisons') }}
+      {{ lien('espace_personnel.cycles_lunaires', 'Mes cycles lunaires', fonction=fonction_espace('boussole')) }}
+      {{ lien('espace_personnel.revolutions_solaires', 'Mes révolutions solaires') }}
+      {{ lien('espace_personnel.mes_analyses', 'Mes analyses') }}
+    {% endcall %}
+
+    {% set rubriques_suivi = ['espace_personnel.accompagnement', 'espace_personnel.mon_suivi', 'espace_personnel.laboratoire', 'abonnement_client.mes_mails'] %}
+    {% call groupe('Mon suivi', rubrique in rubriques_suivi) %}
+      {{ lien('espace_personnel.accompagnement', 'Mon accompagnement', formule='Accompagnement Astral') }}
+      {{ lien('espace_personnel.mon_suivi', 'Les bilans de mon journal', fonction=fonction_espace('bilan')) }}
+      {{ lien('espace_personnel.laboratoire', 'Mes mécanismes', fonction=fonction_espace('mecanismes')) }}
+      {{ lien('abonnement_client.mes_mails', 'Mes mails astrologiques', formule='Boussole lunaire') }}
+    {% endcall %}
+
+    {% set rubriques_communaute = ['profils_membres.index', 'espace_personnel.on_decortique', 'communaute.index', 'communaute.salon', 'communaute.ressources', 'communaute.mots_accueil'] %}
+    {% call groupe('Communauté', rubrique in rubriques_communaute, nouveaute='on_decortique') %}
+      {{ lien('communaute.mots_accueil', 'Les mots de Cécile') }}
+      {{ lien('espace_personnel.on_decortique', 'On décortique', fonction=fonction_espace('on-decortique'), nouveaute='on_decortique') }}
+      {% if acces_profils_membres is defined and acces_profils_membres() %}
+      {{ lien('profils_membres.index', 'Les membres', formule='Boussole lunaire') }}
+      {% endif %}
+      {{ lien('communaute.index', 'Nos partages', formule='Accompagnement Astral') }}
+      {{ lien('communaute.salon', 'Le tchat', formule='Accompagnement Astral') }}
+      {{ lien('communaute.ressources', 'Les ressources', formule='Accompagnement Astral') }}
+    {% endcall %}
+
+    {% set rubriques_compte = ['abonnement_client.mon_abonnement', 'espace_personnel.profil', 'espace_personnel.personnaliser_accueil', 'espace_personnel.modifier_mot_de_passe', 'espace_personnel.tutoriels', 'outils_membres.retours_beta'] %}
+    {% call groupe('Mon compte', rubrique in rubriques_compte) %}
+      {{ lien('espace_personnel.profil', 'Mon profil') }}
+      <a class="espace-navigation-link espace-navigation-abonnement{% if rubrique == 'abonnement_client.mon_abonnement' %} is-current{% endif %}" href="{{ url_for('abonnement_client.mon_abonnement') }}"{% if rubrique == 'abonnement_client.mon_abonnement' %} aria-current="page"{% endif %}>
+        <span>Mon abonnement<small>{{ droits_compte_espace.libelle }}</small></span>
+      </a>
+      {{ lien('espace_personnel.personnaliser_accueil', 'Personnaliser mon accueil') }}
+      {{ lien('espace_personnel.modifier_mot_de_passe', 'Mon mot de passe') }}
+      {{ lien('espace_personnel.tutoriels', 'Les tutos vidéo') }}
+      {% if retours_beta_accessibles is defined and retours_beta_accessibles() %}
+      {{ lien('outils_membres.retours_beta', 'Ton feedback') }}
+      {% endif %}
       <form method="post" action="{{ url_for('espace_personnel.deconnexion') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_espace() }}">
         <button class="espace-navigation-link espace-navigation-logout" type="submit">Déconnexion <span aria-hidden="true">↗</span></button>
       </form>
-    </div>
-    <div class="espace-navigation-group">
-      <p class="espace-navigation-label">Aide</p>
-      <a class="espace-navigation-link{% if rubrique == 'espace_personnel.tutoriels' %} is-current{% endif %}" href="{{ url_for('espace_personnel.tutoriels') }}"{% if rubrique == 'espace_personnel.tutoriels' %} aria-current="page"{% endif %}>Les tutos vidéo</a>
-    </div>
+    {% endcall %}
+
+    {% if outils_mails_admin %}
+    {% set rubriques_admin = ['communaute.administrer_accueil', 'espace_personnel.administrer_tirages', 'espace_personnel.emails_cycle', 'outils_membres.cartes_natales', 'outils_membres.lire_retours_beta', 'communaute.signalements'] %}
+    {% set section_admin = request.blueprint in ['admin_beta', 'admin_lunaisons', 'admin_envois_automatiques', 'admin_essais_mails'] and rubrique != 'admin_beta.notifications' %}
+    {% call groupe('Administration', section_admin or rubrique in rubriques_admin) %}
+      <p class="espace-navigation-label">Contenus</p>
+      {{ lien('espace_personnel.administrer_tirages', 'Mes tirages de la semaine') }}
+      {{ lien('communaute.administrer_accueil', 'Mon mot d’accueil') }}
+      {{ lien('admin_lunaisons.index', 'Mes lectures de lunaisons') }}
+      <p class="espace-navigation-label">Mails et envois</p>
+      {{ lien('admin_envois_automatiques.index', 'Envois automatiques') }}
+      {{ lien('espace_personnel.emails_cycle', 'Administration des mails') }}
+      {{ lien('admin_essais_mails.index', 'Essais de mails') }}
+      <p class="espace-navigation-label">Membres</p>
+      {{ lien('admin_beta.comptes', 'Comptes et abonnements') }}
+      {{ lien('admin_beta.attente_espace_astral', 'Liste d’attente Espace Astral') }}
+      {{ lien('admin_beta.index', 'Bêta-testeurs') }}
+      {{ lien('outils_membres.cartes_natales', 'Cartes natales des membres') }}
+      <a class="espace-navigation-link{% if rubrique == 'outils_membres.lire_retours_beta' %} is-current{% endif %}" href="{{ url_for('outils_membres.lire_retours_beta') }}"{% if rubrique == 'outils_membres.lire_retours_beta' %} aria-current="page"{% endif %}>Feedbacks reçus <span class="espace-notifications-badge" data-retours-beta-count {% if not nombre_retours_beta_non_lus|default(0) %}hidden{% endif %} aria-label="{{ nombre_retours_beta_non_lus|default(0) }} feedbacks non lus" aria-live="polite" aria-atomic="true">{{ nombre_retours_beta_non_lus|default(0) }}</span></a>
+      {{ lien('communaute.signalements', 'Signalements du groupe') }}
+    {% endcall %}
+    {% endif %}
   </nav>
 </details>
 <script src="{{ url_for('static', filename='espace-navigation.js', v='20261214-menu-fixe-retours') }}" defer></script>
