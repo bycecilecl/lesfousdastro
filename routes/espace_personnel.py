@@ -371,6 +371,7 @@ def tutoriels():
 @espace_personnel_bp.route("/")
 def accueil():
     from utils.etoile_lunaire import note_astrale_accueil
+    from utils.tirages_semaine import tirage_public
 
     utilisateur_id = session.get("utilisateur_espace_id")
     utilisateur = db.session.get(UtilisateurEspace, utilisateur_id) if utilisateur_id else None
@@ -389,6 +390,7 @@ def accueil():
     accueil_personnalisation = charger(utilisateur.id)
     blocs_accueil = affiches(accueil_personnalisation, droits_abonnement, administratrice_connectee())
     cles_accueil = {bloc["cle"] for bloc in blocs_accueil}
+    tirage_semaine = tirage_public() if "tirage_semaine" in cles_accueil else None
     from utils.accueil_espace import reperes_accueil
     from utils.contenus_communaute import mot_accueil_visible
     mot_accueil = mot_accueil_visible(droits_abonnement, administratrice=administratrice_connectee())
@@ -476,8 +478,10 @@ def accueil():
         accueil_personnalisation=accueil_personnalisation,
         blocs_accueil=[bloc for bloc in blocs_accueil
                        if (bloc["cle"] != "mot_cecile" or mot_accueil or administratrice_connectee())
+                       and (bloc["cle"] != "tirage_semaine" or tirage_semaine is not None)
                        and (bloc["cle"] != "meteo" or meteo_jour.get("visible"))],
         immediat=immediat,
+        tirage_semaine=tirage_semaine,
         lunaisons_personnelles=lunaisons_personnelles,
         mot_accueil=mot_accueil, discussion_mot=discussion_mot,
         meteo_jour=meteo_jour,
@@ -492,6 +496,86 @@ def accueil():
         date_rs_locale=date_rs_locale,
         date_cycle_locale=date_cycle_locale,
     )
+
+
+@espace_personnel_bp.route("/tirages/<lundi>/photo.webp")
+def photo_tirage(lundi):
+    from utils.tirages_semaine import lire_lundi, tirage_public
+
+    try:
+        lundi = lire_lundi(lundi)
+    except ValueError:
+        abort(404)
+    if request.args.get("apercu") == "1" and administratrice_connectee():
+        from models.espace_personnel import TirageSemaine
+        from utils.contenus_communaute import stockage_pret
+        tirage = db.session.get(TirageSemaine, lundi) if stockage_pret(TirageSemaine) else None
+    else:
+        tirage = tirage_public(lundi, avec_photo=True)
+    photo = tirage.photo_webp if tirage else None
+    if photo is None:
+        abort(404)
+    reponse = Response(photo, mimetype="image/webp")
+    reponse.headers["X-Content-Type-Options"] = "nosniff"
+    return reponse
+
+
+@espace_personnel_bp.route("/admin/tirages", methods=["GET", "POST"])
+def administrer_tirages():
+    from sqlalchemy.exc import IntegrityError
+    from sqlalchemy.orm.exc import StaleDataError
+    from models.espace_personnel import TirageSemaine
+    from utils.contenus_communaute import stockage_pret
+    from utils.tirages_semaine import (
+        TAILLES_CHAMPS, contenu_formulaire, lire_lundi, lundi_de_la_semaine, preparer_photo,
+    )
+
+    if not stockage_pret(TirageSemaine):
+        return render_template("espace_personnel/administrer_tirages.html", stockage_pret=False), 503
+
+    semaine = lundi_de_la_semaine()
+    lundi_en_cours = request.args.get("lundi")
+    if lundi_en_cours is None and request.method == "GET":
+        lundi_en_cours = (semaine + timedelta(days=7)).isoformat()
+    erreur, statut = None, 200
+    try:
+        lundi = lire_lundi(lundi_en_cours)
+    except ValueError as exc:
+        lundi = None
+        erreur, statut = str(exc), 400
+    tirage = db.session.get(TirageSemaine, lundi) if lundi else None
+    if request.method == "POST" and lundi:
+        try:
+            valeurs = contenu_formulaire(request.form)
+            revision = tirage.revision if tirage else 0
+            if request.form.get("revision") != str(revision):
+                raise StaleDataError()
+            photo = preparer_photo(request.files.get("photo"))
+            if photo is not None or request.form.get("retirer_photo") == "oui":
+                valeurs["photo_webp"] = photo
+            if tirage is None:
+                tirage = TirageSemaine(lundi=lundi)
+                db.session.add(tirage)
+            for champ, valeur in valeurs.items():
+                setattr(tirage, champ, valeur)
+            db.session.commit()
+        except ValueError as exc:
+            erreur, statut = str(exc), 400
+        except (IntegrityError, StaleDataError):
+            db.session.rollback()
+            erreur, statut = "Ce tirage a changé dans une autre fenêtre. Rouvre la semaine avant d’enregistrer.", 409
+        else:
+            flash("Le tirage est programmé." if tirage.programme else "Le brouillon est enregistré.", "success")
+            return redirect(url_for("espace_personnel.administrer_tirages", lundi=lundi.isoformat()), code=303)
+
+    planning = db.session.execute(db.select(
+        TirageSemaine.lundi, TirageSemaine.titre, TirageSemaine.programme,
+    ).order_by(TirageSemaine.lundi.desc())).all()
+    return render_template(
+        "espace_personnel/administrer_tirages.html", stockage_pret=True, semaine=semaine,
+        lundi=lundi, lundi_saisi=lundi_en_cours, tirage=tirage, planning=planning,
+        longueurs=TAILLES_CHAMPS, erreur=erreur,
+    ), statut
 
 
 @espace_personnel_bp.route("/personnaliser-accueil", methods=["GET", "POST"])
@@ -1311,6 +1395,14 @@ def journal():
             if request.method == "GET": abort(400)
     from utils.journal_contact import contact_du_jour, DOMAINES
     source = request.form if request.method == "POST" else request.args
+    tirage_journal = None
+    if not entree_ouverte and request.args.get("tirage"):
+        from utils.tirages_semaine import lire_lundi, tirage_public
+        try:
+            lundi_tirage = lire_lundi(request.args["tirage"])
+        except ValueError as exc:
+            abort(400, description=str(exc))
+        tirage_journal = tirage_public(lundi_tirage)
     lunaison_source = None
     if source.get("lunaison_source") and not entree_ouverte:
         from utils.lunaison_gratuite import source_pour_journal
@@ -1415,6 +1507,7 @@ def journal():
                     domaines_contact=DOMAINES, cycle_source=cycle_source,
                     enjeu_source=enjeu_source,
                     mail_source=mail_source, meteo_source=meteo_source, lunaison_source=lunaison_source,
+                    tirage_journal=tirage_journal,
                     interpretation_cycle=json.loads(cycle_source.interpretation)
                     if cycle_source and cycle_source.interpretation else None,
                 )
@@ -1498,6 +1591,7 @@ def journal():
         date_du_jour=date_prefill,
         contact_source=contact_source,
         mail_source=mail_source, meteo_source=meteo_source, lunaison_source=lunaison_source,
+        tirage_journal=tirage_journal,
         domaines_contact=DOMAINES,
         cycle_source=cycle_source,
         enjeu_source=enjeu_source,
@@ -3029,6 +3123,11 @@ def exiger_connexion_espace():
     # Refuser une action IA avant la lecture du PDF ou toute préparation payante.
     from utils.acces_abonnement import DROITS_ACTIONS_ESPACE, droits_pour_compte
     action = (request.endpoint or "").rsplit(".", 1)[-1]
+    if action == "administrer_tirages":
+        if not administratrice_connectee():
+            abort(404)
+        from utils.tirages_semaine import TAILLE_MAX_PHOTO
+        request.max_content_length = TAILLE_MAX_PHOTO + 64 * 1024
     if request.method == "POST" and action in DROITS_ACTIONS_ESPACE:
         if not droits_pour_compte(utilisateur.id).get(DROITS_ACTIONS_ESPACE[action], False):
             if DROITS_ACTIONS_ESPACE[action] == "meteo_jour":

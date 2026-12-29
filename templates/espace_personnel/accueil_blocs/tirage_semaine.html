@@ -1,0 +1,21 @@
+<section class="home-panel home-tirage" id="tirage-semaine" aria-labelledby="home-tirage-titre">
+  <p class="home-eyebrow">Semaine du <time datetime="{{ tirage_semaine.lundi.isoformat() }}">{{ tirage_semaine.lundi.strftime('%d/%m/%Y') }}</time></p>
+  <h2 id="home-tirage-titre">Le tirage de la semaine</h2>
+  <h3>{{ tirage_semaine.titre }}</h3>
+  {% if tirage_semaine.a_une_photo %}
+  <img class="home-tirage-photo" src="{{ url_for('espace_personnel.photo_tirage', lundi=tirage_semaine.lundi.isoformat()) }}" alt="Cartes du tirage {{ tirage_semaine.titre }}" loading="lazy" decoding="async">
+  {% endif %}
+  <p class="home-reading home-tirage-interpretation">{{ tirage_semaine.interpretation }}</p>
+  <div class="home-tirage-question">
+    <h4>Une question pour ton journal</h4>
+    <p>{{ tirage_semaine.question }}</p>
+    <a class="home-text-link" href="{{ url_for('espace_personnel.journal', date=immediat.date, tirage=tirage_semaine.lundi.isoformat(), _anchor='page-journal') }}">Écrire dans mon journal →</a>
+  </div>
+  {% if droits_abonnement.transits_calendrier %}
+    {% if profil and profil.theme_natal %}
+    <a class="home-text-link home-tirage-calendrier" href="{{ url_for('espace_personnel.calendrier', mois=tirage_semaine.lundi.strftime('%Y-%m'), jour=tirage_semaine.lundi.isoformat()) }}">Mettre le tirage en regard de mon calendrier personnel →</a>
+    {% else %}
+    <a class="home-text-link home-tirage-calendrier" href="{{ url_for('espace_personnel.profil', _anchor='donnees-naissance') }}">Compléter mon profil pour retrouver mes transits dans le calendrier →</a>
+    {% endif %}
+  {% endif %}
+</section>

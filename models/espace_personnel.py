@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import Index, text, Boolean, CheckConstraint, Column, Date, DateTime, Float, Integer, LargeBinary, String, Text, Time, UniqueConstraint
 
-from sqlalchemy.orm import deferred
+from sqlalchemy.orm import column_property, deferred
 
 from extensions import db
 
@@ -70,6 +70,24 @@ class PreferenceAccueil(db.Model):
     configuration = Column(Text, nullable=False)
     revision = Column(Integer, nullable=False, default=1)
     date_modification = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class TirageSemaine(db.Model):
+    """Tirage collectif édité pour une semaine civile, à partir de son lundi."""
+
+    __bind_key__ = "journal"
+    __tablename__ = "tirages_semaine"
+
+    lundi = Column(Date, primary_key=True)
+    titre = Column(String(140), nullable=False)
+    interpretation = Column(Text, nullable=False)
+    question = Column(String(500), nullable=False)
+    programme = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    revision = Column(Integer, nullable=False, default=1)
+    photo_webp = deferred(Column(LargeBinary))
+    a_une_photo = column_property(photo_webp.expression.is_not(None))
+
+    __mapper_args__ = {"version_id_col": revision}
 
 
 class AttenteEspaceAstral(db.Model):

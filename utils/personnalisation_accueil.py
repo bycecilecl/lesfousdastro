@@ -12,6 +12,7 @@ from models.espace_personnel import PreferenceAccueil, utcnow
 # Seuls ces chemins, définis par le serveur, peuvent être inclus dans l'accueil.
 BLOCS = (
     ("mot_cecile", "Le mot de Cécile", "Son dernier mot et les réponses des membres.", True),
+    ("tirage_semaine", "Le tirage de la semaine", "Le tirage collectif de Cécile et sa question pour ton journal.", True),
     ("meteo", "Ma météo du jour", "La lecture personnelle déjà prévue dans ta formule.", True),
     ("lune", "La Lune du moment", "La phase lunaire et le ciel collectif.", False),
     ("transit", "Mon repère personnel du jour", "Le contact du jour retenu sur ton thème natal.", False),
@@ -45,7 +46,7 @@ class ConflitAccueil(ValueError):
 
 
 def normaliser(configuration=None):
-    """Conserve l'ordre choisi ; insère la nouvelle lunaison après le duo compact."""
+    """Conserve l’ordre choisi et place les blocs ajoutés près des rubriques associées."""
     configuration = configuration if isinstance(configuration, dict) else {}
     ordre = configuration.get("ordre", [])
     masques = configuration.get("masques", [])
@@ -59,6 +60,9 @@ def normaliser(configuration=None):
     if "lunaison" not in connus:
         ordre_complet.remove("lunaison")
         ordre_complet.insert(ordre_complet.index("transit") + 1, "lunaison")
+    if "tirage_semaine" not in connus:
+        ordre_complet.remove("tirage_semaine")
+        ordre_complet.insert(ordre_complet.index("mot_cecile") + 1, "tirage_semaine")
     return {"ordre": ordre_complet,
             "masques": [cle for cle in CLES if cle in masques],
             "bienvenue_masque": configuration.get("bienvenue_masque") is True,

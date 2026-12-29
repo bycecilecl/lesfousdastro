@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Mes tirages de la semaine | Les Fous d’Astro{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='personnalisation-accueil.css', v='apercu-photo-tirage') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='contenus-communaute.css', v='20261130') }}">
+{% include 'espace_personnel/_navigation.html' %}
+<main class="home-customizer-shell">
+  <a class="home-customizer-back" href="{{ url_for('espace_personnel.accueil') }}">← Mon espace astral</a>
+  <section class="home-customizer-card comm-editorial-form">
+    <h1 class="astral-titre">Mes tirages <em class="astral-accent">de la semaine</em></h1>
+    {% for categorie, message in get_flashed_messages(with_categories=true) %}
+    <p role="status">{{ message }}</p>
+    {% endfor %}
+    {% if not stockage_pret %}
+    <p class="home-customizer-error" role="alert">Le stockage des tirages est indisponible.</p>
+    {% else %}
+    <p>Les tirages programmés s’affichent sur l’accueil des membres à partir du lundi à minuit, heure de Paris.</p>
+    <form method="get" action="{{ url_for('espace_personnel.administrer_tirages') }}">
+      <label for="tirage-lundi">Lundi de la semaine</label>
+      <input id="tirage-lundi" type="date" name="lundi" value="{{ lundi_saisi or '' }}" required>
+      <p><button class="home-customizer-save" type="submit">Ouvrir cette semaine</button></p>
+    </form>
+    {% if erreur %}<p class="home-customizer-error" role="alert">{{ erreur }}</p>{% endif %}
+    {% if lundi %}
+    <h2>Semaine du {{ lundi.strftime('%d/%m/%Y') }}</h2>
+    {% set formulaire = request.form if request.method == 'POST' else {} %}
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('espace_personnel.administrer_tirages', lundi=lundi.isoformat()) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_espace() }}">
+      <input type="hidden" name="revision" value="{{ formulaire.get('revision', tirage.revision if tirage else 0) }}">
+      <label for="tirage-titre">Carte ou titre du tirage</label>
+      <input id="tirage-titre" name="titre" maxlength="{{ longueurs.titre }}" value="{{ formulaire.get('titre', tirage.titre if tirage else '') }}" required>
+      <label for="tirage-photo">{{ 'Remplacer la photo du tirage' if tirage and tirage.a_une_photo else 'Ajouter la photo du tirage' }}</label>
+      <input id="tirage-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="tirage-photo-aide">
+      <p class="comm-resource-meta" id="tirage-photo-aide">JPG, PNG ou WebP, 15 Mo maximum.</p>
+      {% if tirage and tirage.a_une_photo %}
+      <img class="home-customizer-photo-tirage" src="{{ url_for('espace_personnel.photo_tirage', lundi=lundi.isoformat(), apercu='1') }}" alt="Aperçu de la photo enregistrée pour ce tirage">
+      <label class="comm-editorial-check"><input type="checkbox" name="retirer_photo" value="oui" {% if formulaire.get('retirer_photo') == 'oui' %}checked{% endif %}> Retirer la photo</label>
+      {% endif %}
+      <label for="tirage-interpretation">Ton interprétation</label>
+      <textarea id="tirage-interpretation" name="interpretation" rows="9" maxlength="{{ longueurs.interpretation }}" required>{{ formulaire.get('interpretation', tirage.interpretation if tirage else '') }}</textarea>
+      <label for="tirage-question">La question à emporter dans le journal</label>
+      <textarea id="tirage-question" name="question" rows="2" maxlength="{{ longueurs.question }}" required>{{ formulaire.get('question', tirage.question if tirage else '') }}</textarea>
+      <p class="editorial-actions">
+        <button class="home-customizer-save" type="submit" name="action" value="programmer">{{ 'Publier pour cette semaine' if lundi == semaine else 'Enregistrer la programmation' }}</button>
+        <button class="home-customizer-reset" type="submit" name="action" value="brouillon" formnovalidate>{{ 'Repasser en brouillon' if tirage and tirage.programme else 'Enregistrer en brouillon' }}</button>
+      </p>
+    </form>
+    {% endif %}
+    {% if planning %}
+    <h2>Mon planning</h2>
+    <ul>
+      {% for fiche in planning %}
+      <li><a href="{{ url_for('espace_personnel.administrer_tirages', lundi=fiche.lundi.isoformat()) }}">{{ fiche.lundi.strftime('%d/%m/%Y') }} · {{ fiche.titre or 'Tirage sans titre' }}</a>
+        <small> · {% if not fiche.programme %}Brouillon{% elif fiche.lundi > semaine %}Programmé{% elif fiche.lundi == semaine %}En ligne{% else %}Semaine passée{% endif %}</small></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% endif %}
+  </section>
+</main>
+{% endblock %}
