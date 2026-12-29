@@ -123,6 +123,7 @@
       entete.append(avatar);
       if (message.profil_url) { const lien = document.createElement('a'); lien.className = 'membre-identite-link'; lien.href = message.profil_url; lien.append(nom); entete.append(lien); } else entete.append(nom);
       if (message.creatrice) { const badge = document.createElement('span'); badge.className = 'comm-badge'; badge.textContent = 'Admin'; entete.append(badge); }
+      if (message.historique_beta) { const badge = document.createElement('span'); badge.className = 'comm-badge'; badge.textContent = 'Archives bêta'; entete.append(badge); }
       const heure = document.createElement('time'); heure.dateTime = message.date;
       const date = new Date(message.date); heure.textContent = date.toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit'}); heure.title = date.toLocaleString('fr-FR');
       entete.append(heure);
@@ -177,7 +178,8 @@
     versionActions += 1;
     attente = true; bouton.disabled = true;
     try {
-      const donnees = await appel(salon.dataset.url, {method:'POST',body:new URLSearchParams({texte:texteEnvoye,nonce:formulaire.elements.nonce.value,csrf_token:csrf})});
+      const corps = new URLSearchParams(new FormData(formulaire));
+      const donnees = await appel(salon.dataset.url, {method:'POST',body:corps});
       dessiner(donnees.messages); if (texte.value === texteEnvoye) texte.value = ''; formulaire.elements.nonce.value = donnees.nonce; statut.textContent = ''; texte.focus(); conversation.scrollTop = conversation.scrollHeight;
     } catch (erreur) { statut.textContent = (erreur.message || 'Envoi non confirmé.') + ' Ton texte est conservé ; vérifie la conversation avant de réessayer.'; }
     finally { attente = false; bouton.disabled = false; }

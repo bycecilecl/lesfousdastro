@@ -10,6 +10,7 @@ from models.espace_personnel import (
     NotificationAdminLue, ProfilAstral, RetourBetaMembre, UtilisateurEspace, utcnow,
 )
 from utils.mails_evenements import PARIS
+from utils.offres_mensuelles_espace import ACCOMPAGNEMENT
 from utils.souscription_espace import FORMULES_BETA, OFFRE
 
 ANNIVERSAIRE = "anniversaire_membre"
@@ -20,7 +21,7 @@ def stockage_pret():
     return inspect(moteur).has_table(NotificationAdminLue.__tablename__)
 
 
-def _anniversaires(maintenant):
+def _anniversaires(maintenant, *, factures_mensuelles=False):
     jour = maintenant.astimezone(PARIS).date()
     minuit = datetime.combine(jour, time.min, tzinfo=PARIS).astimezone(timezone.utc)
     # En année non bissextile, le 29 février est fêté le dernier jour de février.
@@ -43,6 +44,18 @@ def _anniversaires(maintenant):
         or_(abonnement.source == commande.fournisseur + literal(":") + commande.id,
             abonnement.date_debut == commande.date_activation),
     ).correlate(UtilisateurEspace, abonnement).exists()
+    paiement_eligible = pack_paye
+    if factures_mensuelles:
+        facture = FactureBoussole
+        mensualites_payees = select(func.count(facture.fin.distinct())).where(
+            facture.utilisateur_id == UtilisateurEspace.id,
+            facture.formule == ACCOMPAGNEMENT,
+            abonnement.formule == ACCOMPAGNEMENT,
+            abonnement.source == literal("boussole:") + facture.souscription_id,
+            facture.debut < facture.fin,
+            facture.payee_le <= maintenant,
+        ).correlate(UtilisateurEspace, abonnement).scalar_subquery()
+        paiement_eligible = or_(pack_paye, mensualites_payees >= 3)
     return select(
         literal(ANNIVERSAIRE).label("nature"),
         (cast(UtilisateurEspace.id, String(20)) + literal(f":{jour.year}")).label("source_id"),
@@ -59,13 +72,13 @@ def _anniversaires(maintenant):
     ).where(
         UtilisateurEspace.actif == 1,
         UtilisateurEspace.est_administratrice.is_(False),
-        abonnement.formule.in_(("accompagnement_astral", "beta_accompagnement")),
+        abonnement.formule.in_((ACCOMPAGNEMENT, "beta_accompagnement")),
         abonnement.statut == "actif",
         abonnement.date_debut <= maintenant,
         abonnement.date_fin > maintenant,
         extract("month", ProfilAstral.date_naissance) == jour.month,
         extract("day", ProfilAstral.date_naissance).in_(jours_naissance),
-        pack_paye,
+        paiement_eligible,
     )
 
 
@@ -118,10 +131,12 @@ def _requete(administratrice_id):
     evenements = [comptes, paiements]
     if schema.has_table(RetourBetaMembre.__tablename__):
         evenements.append(retours)
+    factures_mensuelles = False
     if schema.has_table(FactureBoussole.__tablename__):
+        factures_mensuelles = "formule" in {colonne["name"] for colonne in schema.get_columns(FactureBoussole.__tablename__)}
         objet = literal("Boussole lunaire · mensualité")
-        if "formule" in {colonne["name"] for colonne in schema.get_columns(FactureBoussole.__tablename__)}:
-            objet = case((FactureBoussole.formule == "accompagnement_astral", "Accompagnement Astral · mensualité"), else_=objet)
+        if factures_mensuelles:
+            objet = case((FactureBoussole.formule == ACCOMPAGNEMENT, "Accompagnement Astral · mensualité"), else_=objet)
         evenements.append(select(
             literal("paiement_confirme").label("nature"),
             (literal("boussole:") + cast(FactureBoussole.id, String(90))).label("source_id"),
@@ -147,7 +162,7 @@ def _requete(administratrice_id):
     if (schema.has_table(ProfilAstral.__tablename__) and schema.has_table(AbonnementEspace.__tablename__)
             and any(c["name"] == "ck_notification_admin_nature" and f"'{ANNIVERSAIRE}'" in c["sqltext"]
                     for c in schema.get_check_constraints(NotificationAdminLue.__tablename__))):
-        evenements.append(_anniversaires(utcnow()))
+        evenements.append(_anniversaires(utcnow(), factures_mensuelles=factures_mensuelles))
     sources = union_all(*evenements).subquery("notifications_sources")
     jointure = sources.outerjoin(NotificationAdminLue, and_(
         NotificationAdminLue.administratrice_id == administratrice_id,

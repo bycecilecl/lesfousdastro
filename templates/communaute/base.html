@@ -19,5 +19,5 @@
 {% with messages=get_flashed_messages(with_categories=true) %}{% for categorie,message in messages %}<p class="comm-flash {{ categorie }}" role="status">{{ message }}</p>{% endfor %}{% endwith %}
 {% block communaute_content %}{% endblock %}
 </main>
-<script src="{{ url_for('static',filename='communaute.js',v='20261211-profils-v2') }}" defer></script>
+<script src="{{ url_for('static',filename='communaute.js',v='accompagnement') }}" defer></script>
 {% endblock %}

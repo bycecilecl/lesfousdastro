@@ -1,11 +1,11 @@
-"""Communauté privée de la bêta : publications, commentaires et salon sans IA."""
+"""Communauté privée de l’espace astral."""
 from datetime import datetime, timezone
 import hashlib
 import re
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
-from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template, request, session, url_for
 from sqlalchemy import case, func, inspect, select
 from sqlalchemy.exc import IntegrityError
 
@@ -14,12 +14,13 @@ from models.espace_personnel import (AbonnementEspace, CommentaireCommunaute, En
     MessageSalonCommunaute, ProfilCommunaute, PublicationCommunaute,
     ReactionCommunaute, SignalementCommunaute, UtilisateurEspace, RessourceCommunaute, MotAccueil)
 from utils.contenus_communaute import dernier_mot_publie, stockage_pret, valider_lien, valider_lien_drive
-from utils.acces_abonnement import acces_beta_actif
+from utils.acces_abonnement import acces_abonnement
 from utils.auth_espace import administratrice_connectee, autoriser_tentative, utilisateur_connecte, verifier_csrf_espace
 from utils.avatars_espace import AVATARS_ESPACE
 
 communaute_bp = Blueprint("communaute", __name__, url_prefix="/mon-espace/communaute")
-GROUPE = "beta_dec2026"
+GROUPE = "espace_astral"
+GROUPE_BETA = "beta_dec2026"
 REACTIONS = (
     {"cle": "like", "emoji": "👍", "libelle": "J’aime"},
     {"cle": "coeur", "emoji": "❤️", "libelle": "J’adore"},
@@ -43,11 +44,18 @@ def _utc(date):
     return date.replace(tzinfo=timezone.utc) if date.tzinfo is None else date.astimezone(timezone.utc)
 
 
-def _membre(utilisateur):
-    if administratrice_connectee():
-        return True
-    abonnement = AbonnementEspace.query.filter_by(utilisateur_id=utilisateur.id).first()
-    return acces_beta_actif(abonnement)
+def _groupes_visibles():
+    if "groupes_communaute" not in g:
+        if administratrice_connectee():
+            g.groupes_communaute = (GROUPE, GROUPE_BETA)
+        else:
+            abonnement = AbonnementEspace.query.filter_by(utilisateur_id=utilisateur_connecte().id).first()
+            formule = acces_abonnement(abonnement)["code"]
+            g.groupes_communaute = {
+                "accompagnement_astral": (GROUPE,),
+                "beta_accompagnement": (GROUPE, GROUPE_BETA),
+            }.get(formule, ())
+    return g.groupes_communaute
 
 
 @communaute_bp.before_request
@@ -66,9 +74,9 @@ def proteger():
     lecture_mot = request.method in {"GET", "HEAD"} and request.endpoint in {
         "communaute.mots_accueil", "communaute.lire_mot_accueil",
     }
-    if request.endpoint != "communaute.mon_profil" and not lecture_mot and not _membre(utilisateur):
+    if request.endpoint != "communaute.mon_profil" and not lecture_mot and not _groupes_visibles():
         if _json():
-            return jsonify(error="La communauté est réservée aux membres du groupe bêta."), 403
+            return jsonify(error="La communauté est incluse dans Accompagnement Astral."), 403
         return render_template("communaute/acces.html", stockage=True), 403
     if request.method == "POST":
         verifier_csrf_espace()
@@ -94,7 +102,9 @@ def _administrer():
 def _ressource(identifiant):
     if not stockage_pret(RessourceCommunaute):
         abort(503)
-    requete = RessourceCommunaute.query.filter_by(id=str(identifiant), groupe=GROUPE)
+    requete = RessourceCommunaute.query.filter(
+        RessourceCommunaute.id == str(identifiant), RessourceCommunaute.groupe.in_(_groupes_visibles()),
+    )
     if not administratrice_connectee():
         requete = requete.filter_by(publiee=True)
     return requete.first_or_404()
@@ -106,7 +116,7 @@ def ressources():
     page = max(1, min(10000, request.args.get("page", 1, type=int)))
     lignes = []
     if pret:
-        requete = RessourceCommunaute.query.filter_by(groupe=GROUPE)
+        requete = RessourceCommunaute.query.filter(RessourceCommunaute.groupe.in_(_groupes_visibles()))
         if not administratrice_connectee():
             requete = requete.filter_by(publiee=True)
         lignes = requete.order_by(RessourceCommunaute.date_creation.desc(), RessourceCommunaute.id.desc()).offset((page-1)*24).limit(25).all()
@@ -322,7 +332,8 @@ def _reactions(nature, ids):
 
 
 def _publication(id):
-    return PublicationCommunaute.query.filter_by(id=id, groupe=GROUPE, retiree=False).first_or_404()
+    objet, _ = _contenu_du_groupe("publication", id)
+    return objet
 
 
 def _texte(champ, minimum, maximum):
@@ -365,7 +376,9 @@ def _sauver(objet):
 @communaute_bp.route("/")
 def index():
     page = max(1, min(10000, request.args.get("page", 1, type=int)))
-    publications = PublicationCommunaute.query.filter_by(groupe=GROUPE, retiree=False).order_by(
+    publications = PublicationCommunaute.query.filter(
+        PublicationCommunaute.groupe.in_(_groupes_visibles()), PublicationCommunaute.retiree.is_(False),
+    ).order_by(
         PublicationCommunaute.date_creation.desc(), PublicationCommunaute.id.desc()).offset((page-1)*12).limit(13).all()
     suite = len(publications) > 12
     publications = publications[:12]
@@ -394,7 +407,7 @@ def mon_profil():
                 from utils.profils_membres import enregistrer_choix_sous_pseudo
                 enregistrer_choix_sous_pseudo(utilisateur_connecte(), request.form)
             db.session.commit()
-            if suivant in {"publier", "salon"} and _membre(utilisateur_connecte()):
+            if suivant in {"publier", "salon"} and _groupes_visibles():
                 flash("Ton pseudo est enregistré.", "success")
                 destination = "communaute." + suivant
                 return redirect(url_for(destination, **({"entree": entree} if suivant == "publier" and entree else {})))
@@ -424,8 +437,8 @@ def publier():
             deja = PublicationCommunaute.query.filter_by(nonce=nonce, utilisateur_id=utilisateur_connecte().id).first()
             if deja:
                 return redirect(url_for("communaute.fiche", publication_id=deja.id))
-            if request.form.get("confirmer_partage") != "oui":
-                raise ValueError("Confirme que tu souhaites partager ce texte avec le groupe.")
+            if request.form.get("confirmer_partage") != "communaute":
+                raise ValueError("Recharge la page et confirme le partage avec les membres de la communauté.")
             _limiter("publication", 5)
             publication = _sauver(PublicationCommunaute(groupe=GROUPE, utilisateur_id=utilisateur_connecte().id,
                 titre=titre, texte=texte, nonce=nonce, entree_journal_id=note.id if note else None))
@@ -433,7 +446,7 @@ def publier():
         except ValueError as erreur:
             db.session.rollback()
             flash(str(erreur), "error")
-    return _rendre("publier.html", note=note, publication=None)
+    return _rendre("publier.html", note=note, publication=None, publication_beta=False)
 
 
 @communaute_bp.route("/prises-de-conscience/<int:publication_id>/modifier", methods=["GET", "POST"])
@@ -452,7 +465,7 @@ def modifier(publication_id):
         except ValueError as erreur:
             db.session.rollback()
             flash(str(erreur), "error")
-    return _rendre("publier.html", publication=publication, note=None)
+    return _rendre("publier.html", publication=publication, note=None, publication_beta=publication.groupe == GROUPE_BETA)
 
 
 @communaute_bp.route("/prises-de-conscience/<int:publication_id>", methods=["GET", "POST"])
@@ -471,18 +484,14 @@ def fiche(publication_id):
             flash(str(erreur), "error")
     commentaires = CommentaireCommunaute.query.filter_by(publication_id=publication.id, retire=False).order_by(CommentaireCommunaute.date_creation).all()
     return _rendre("fiche.html", publication=publication, commentaires=commentaires,
+        publication_beta=publication.groupe == GROUPE_BETA,
         reactions=_reactions("commentaire", [c.id for c in commentaires]) if _reactions_pretes() else {},
         identites=_identites({publication.utilisateur_id}|{c.utilisateur_id for c in commentaires}))
 
 
 @communaute_bp.route("/retirer/<nature>/<int:id>", methods=["POST"])
 def retirer(nature, id):
-    modele = {"publication": PublicationCommunaute, "commentaire": CommentaireCommunaute, "message": MessageSalonCommunaute}.get(nature)
-    if modele is None:
-        abort(404)
-    objet = db.session.get(modele, id)
-    if objet is None or (nature != "commentaire" and objet.groupe != GROUPE):
-        abort(404)
+    objet, _ = _contenu_du_groupe(nature, id, inclure_retires=True)
     if nature == "commentaire":
         _publication(objet.publication_id)
     if objet.utilisateur_id != utilisateur_connecte().id and not administratrice_connectee():
@@ -499,7 +508,9 @@ def retirer(nature, id):
 
 
 def _messages():
-    return list(reversed(MessageSalonCommunaute.query.filter_by(groupe=GROUPE, retire=False).order_by(
+    return list(reversed(MessageSalonCommunaute.query.filter(
+        MessageSalonCommunaute.groupe.in_(_groupes_visibles()), MessageSalonCommunaute.retire.is_(False),
+    ).order_by(
         MessageSalonCommunaute.id.desc()).limit(80).all()))
 
 
@@ -508,6 +519,7 @@ def _message_json(message, identites, moi_id, moderatrice, signalements_prets=Fa
     avatar = AVATARS_ESPACE.get(auteur.get("avatar"))
     moi = moi_id == message.utilisateur_id
     return {"id": message.id, "texte": message.texte, "pseudo": auteur["pseudo"],
+        "historique_beta": message.groupe == GROUPE_BETA,
         "avatar": url_for("static", filename=avatar["fichier"]) if avatar else None,
         "profil_url": auteur.get("profil_url"),
         "couleur": auteur["couleur"], "creatrice": auteur.get("creatrice", False), "moi": moi,
@@ -538,12 +550,13 @@ def salon():
     return _rendre("salon.html", mot_conversation=mot, texte_prepare=texte_prepare)
 
 
-
 @communaute_bp.route("/salon/messages", methods=["GET", "POST"])
 def messages():
     if request.method == "POST":
         if not _profil():
             return jsonify(error="Choisis ton pseudo avant de participer."), 409
+        if request.form.get("audience_communaute") != "oui":
+            return jsonify(error="Recharge le salon avant d’envoyer ton message."), 409
         try:
             texte, nonce = _texte("texte", 1, 1000), _nonce()
             deja = MessageSalonCommunaute.query.filter_by(nonce=nonce, utilisateur_id=utilisateur_connecte().id).first()
@@ -569,7 +582,7 @@ def messages():
 def reagir(nature, id):
     if nature not in {"commentaire", "message"}:
         abort(404)
-    objet = _contenu_du_groupe(nature, id)
+    objet, _ = _contenu_du_groupe(nature, id)
     if not _reactions_pretes():
         if _json():
             return jsonify(error="Les réactions sont en cours de préparation."), 503
@@ -617,16 +630,13 @@ def _contenu_du_groupe(nature, id, *, inclure_retires=False):
     objet = db.session.get(modele, id)
     if objet is None:
         abort(404)
-    if nature == "commentaire":
-        parent = db.session.get(PublicationCommunaute, objet.publication_id)
-        if parent is None or parent.groupe != GROUPE or (parent.retiree and not inclure_retires):
-            abort(404)
-    elif objet.groupe != GROUPE:
+    parent = db.session.get(PublicationCommunaute, objet.publication_id) if nature == "commentaire" else objet
+    if parent is None or parent.groupe not in _groupes_visibles():
         abort(404)
     retire = objet.retiree if nature == "publication" else objet.retire
-    if retire and not inclure_retires:
+    if not inclure_retires and (retire or (nature == "commentaire" and parent.retiree)):
         abort(404)
-    return objet
+    return objet, parent.groupe
 
 
 def _source_contenu(nature, objet):
@@ -640,7 +650,7 @@ def _source_contenu(nature, objet):
 def signaler(nature, id):
     if not _signalements_prets():
         abort(503, "Les signalements sont en cours de préparation.")
-    objet = _contenu_du_groupe(nature, id)
+    objet, groupe = _contenu_du_groupe(nature, id)
     titre = objet.titre if nature == "publication" else "Commentaire" if nature == "commentaire" else "Message du tchat"
     texte_copie, auteur_id = objet.texte, objet.utilisateur_id
     source = _source_contenu(nature, objet)
@@ -658,7 +668,7 @@ def signaler(nature, id):
                 nature=nature, contenu_id=id, empreinte_contenu=empreinte).first()
             if deja is None:
                 _limiter("signalement", 5)
-                db.session.add(SignalementCommunaute(groupe=GROUPE, signale_par=utilisateur_id,
+                db.session.add(SignalementCommunaute(groupe=groupe, signale_par=utilisateur_id,
                     auteur_id=auteur_id, nature=nature, contenu_id=id,
                     empreinte_contenu=empreinte, titre_copie=titre, texte_copie=texte_copie,
                     motif=motif, precision=precision or None))
@@ -685,7 +695,9 @@ def signalements():
         abort(404)
     archives = request.args.get("traites") == "1"
     page = max(1, min(10000, request.args.get("page", 1, type=int)))
-    lignes = (SignalementCommunaute.query.filter_by(groupe=GROUPE, traite=archives)
+    lignes = (SignalementCommunaute.query.filter(
+        SignalementCommunaute.groupe.in_(_groupes_visibles()), SignalementCommunaute.traite.is_(archives),
+    )
         .order_by(SignalementCommunaute.date_creation.desc(), SignalementCommunaute.id.desc())
         .offset((page-1)*30).limit(31).all() if _signalements_prets() else [])
     return _rendre("signalements.html", signalements=lignes[:30], archives=archives,
@@ -700,18 +712,20 @@ def traiter_signalement(id):
         abort(404)
     if not _signalements_prets():
         abort(503)
-    signalement = SignalementCommunaute.query.filter_by(id=id, groupe=GROUPE).first_or_404()
+    signalement = SignalementCommunaute.query.filter(
+        SignalementCommunaute.id == id, SignalementCommunaute.groupe.in_(_groupes_visibles()),
+    ).first_or_404()
     action = request.form.get("action")
     if action not in {"traiter", "retirer"}:
         abort(400)
     if action == "retirer":
-        objet = _contenu_du_groupe(signalement.nature, signalement.contenu_id, inclure_retires=True)
+        objet, groupe = _contenu_du_groupe(signalement.nature, signalement.contenu_id, inclure_retires=True)
         if signalement.nature == "publication":
             objet.retiree = True
         else:
             objet.retire = True
         # Plusieurs personnes peuvent avoir signalé le même contenu.
-        SignalementCommunaute.query.filter_by(groupe=GROUPE, nature=signalement.nature,
+        SignalementCommunaute.query.filter_by(groupe=groupe, nature=signalement.nature,
             contenu_id=signalement.contenu_id, traite=False).update({
                 "traite": True, "traite_le": datetime.now(timezone.utc), "traite_par": utilisateur_connecte().id},
                 synchronize_session="fetch")
