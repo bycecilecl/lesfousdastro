@@ -1,3 +1,4 @@
+{% set placements = roue.natales + roue.transits + roue.points_transit %}
 <section class="ciel-card roue-carte" id="ma-roue-natale" data-roue data-mode="{{ roue.mode }}">
   <div class="roue-en-tete">
     <div><p class="roue-kicker">{{ 'Ton thème et le ciel du moment choisi' if roue.mode == 'transits' else 'Ton thème de naissance' }}</p><h2>{{ 'Mon thème avec les transits' if roue.mode == 'transits' else 'Ma carte natale' }}</h2></div>
@@ -16,7 +17,7 @@
     <div class="roue-viewport" tabindex="0" aria-label="Carte astrologique ; utilise Agrandir la carte pour lire les petits degrés">
       <svg class="roue-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" role="group" aria-labelledby="roue-svg-titre roue-svg-description">
         <title id="roue-svg-titre">{{ 'Carte natale et transits' if roue.mode == 'transits' else 'Carte natale' }} de {{ profil.prenom }}</title>
-        <desc id="roue-svg-description">Zodiaque tropical. Ascendant à gauche, signes dans la couronne et planètes à l’extérieur. Les traits relient les symboles à leur degré exact. Les maisons et les placements sont aussi indiqués en texte sous la carte.</desc>
+        <desc id="roue-svg-description">Zodiaque tropical. Ascendant à gauche, signes dans la couronne et placements à l’extérieur. Les traits relient les symboles à leur degré exact. Les maisons et les placements sont aussi indiqués en texte sous la carte.</desc>
         <circle cx="500" cy="500" r="331" class="roue-fond"/>
         {% for signe in roue.signes %}
           <path d="{{ signe.secteur }}" class="roue-secteur roue-element-{{ signe.couleur }}"><title>{{ signe.nom }}</title></path>
@@ -41,8 +42,8 @@
           <line x1="{{ axe.debut.x }}" y1="{{ axe.debut.y }}" x2="{{ axe.fin.x }}" y2="{{ axe.fin.y }}" class="roue-axe"/>
           <text x="{{ axe.point.x }}" y="{{ axe.point.y }}" class="roue-nom-axe" text-anchor="middle" dominant-baseline="central"><title>{{ axe.nom }}</title>{{ axe.court }}</text>
         {% endfor %}
-        {% for planete in roue.natales + roue.transits %}
-          <g class="roue-planete roue-planete-{{ planete.couche }}{% if not planete.actif %} is-hidden{% endif %}" data-roue-point data-code="{{ planete.code }}" data-nom="{{ planete.nom }}" data-couche="{{ planete.couche }}" data-libelle="{{ planete.libelle }}" role="button" tabindex="0" aria-pressed="false" aria-label="{{ planete.libelle }}">
+        {% for planete in placements %}
+          <g class="roue-planete roue-planete-{{ planete.couche }}{% if not planete.actif %} is-hidden{% endif %}" data-roue-point data-code="{{ planete.code }}" data-nom="{{ planete.nom }}" data-couche="{{ planete.couche }}" data-libelle="{{ planete.libelle }}"{% if planete.complementaire %} data-roue-position-seule{% endif %} role="button" tabindex="0" aria-pressed="false" aria-label="{{ planete.libelle }}">
             <title>{{ planete.libelle }}</title>
             <polyline points="{{ planete.trait }}" class="roue-repere-planete" pointer-events="none" aria-hidden="true"/>
             <g class="roue-etiquette-planete" transform="translate({{ planete.etiquette.x }},{{ planete.etiquette.y }})">
@@ -60,21 +61,21 @@
     </div>
     <aside class="roue-reperes" aria-label="Les repères de mon thème">
       {% for repere in roue.resume %}<div class="roue-resume"><h3>{{ repere.nom }} en {{ repere.signe }}</h3><p>{{ repere.degre }}</p></div>{% endfor %}
-      {% if roue.mode == 'transits' %}<p class="roue-legende-couches"><span><b>N</b> : tes planètes natales, dans la première rangée.</span><strong>T : les planètes en transit, dans la rangée extérieure turquoise.</strong></p>{% endif %}
-      <p class="roue-selection" data-roue-selection aria-live="polite">{{ 'Sélectionne une planète pour voir la maison qu’elle traverse et ses aspects à ton thème natal.' if roue.mode == 'transits' else 'Sélectionne une planète pour retrouver ses aspects natals.' }}</p>
+      {% if roue.mode == 'transits' %}<p class="roue-legende-couches"><span><b>N</b> indique tes placements natals dans la première rangée.</span><strong>T indique les transits dans la rangée extérieure turquoise.</strong></p>{% endif %}
+      <p class="roue-selection" data-roue-selection aria-live="polite">Sélectionne un symbole pour voir ses détails.</p>
       <button type="button" class="roue-bouton-secondaire" data-roue-effacer hidden>Effacer la sélection</button>
       {% if roue.mode == 'transits' %}<a class="roue-lire-transits" data-roue-lire-selection href="#lectures-transits">Lire les interprétations ↓</a>{% endif %}
     </aside>
   </div>
   <div class="roue-controles" data-roue-controles hidden>
     <fieldset class="roue-affichage"><legend>Afficher sur la carte</legend><label><input type="checkbox" data-roue-maisons-choix checked> Maisons</label><label><input type="checkbox" data-roue-traits-choix checked> Traits des aspects</label><label><input type="checkbox" data-roue-degres-choix checked> Degrés</label></fieldset>
-    <details class="roue-filtres"><summary>{{ 'Planètes en transit et aspects' if roue.mode == 'transits' else 'Planètes et aspects' }}</summary>
-      <fieldset><legend>{{ 'Planètes en transit' if roue.mode == 'transits' else 'Planètes affichées' }}</legend>{% for planete in roue.filtres %}<label><input type="checkbox" data-roue-planete value="{{ planete.code }}" {% if planete.selectionne %}checked{% endif %}> {{ planete.nom }}</label>{% endfor %}</fieldset>
+    <details class="roue-filtres"><summary>{{ 'Transits et aspects' if roue.mode == 'transits' else 'Placements et aspects' }}</summary>
+      <fieldset><legend>{{ 'Placements en transit' if roue.mode == 'transits' else 'Placements affichés' }}</legend>{% for planete in roue.filtres %}<label><input type="checkbox" data-roue-planete value="{{ planete.code }}" {% if planete.selectionne %}checked{% endif %}> {{ planete.nom }}</label>{% endfor %}</fieldset>
       <fieldset><legend>Types d’aspects</legend>{% for aspect in roue.types_aspects %}<label><input type="checkbox" data-roue-genre value="{{ aspect.code }}" checked> {{ aspect.nom }}{% if roue.mode == 'transits' and aspect.code in ['quinconce', 'sesqui-carre'] %} (2°){% endif %}</label>{% endfor %}</fieldset>
     </details>
   </div>
   <p class="roue-legende"><span class="roue-legende-harmonie">Sextile et trigone</span><span class="roue-legende-tension">Carré et opposition</span><span class="roue-legende-conjonction">Conjonction</span><span class="roue-legende-ajustement">Quinconce</span>{% if roue.mode == 'transits' %}<span class="roue-legende-tension-mineure">Sesqui-carré</span>{% endif %}</p>
-  <p class="roue-aide">Les libellés sont espacés pour rester lisibles : leur trait pointe toujours vers le degré exact. <strong>R</strong> indique une planète rétrograde.{% if roue.mode == 'transits' %} Dans cette vue, cliquer sur le symbole d’une planète, natal ou transit, consulte toujours cette planète <strong>en transit</strong>. Un clic sur un trait ouvre l’aspect précis qu’il représente.{% endif %}</p>
+  <p class="roue-aide">Le trait de chaque symbole indique son degré exact. <strong>R</strong> indique un mouvement rétrograde.{% if roue.mode == 'transits' %} Un clic sur une planète ouvre ses détails en transit. Pour la Lune noire, Chiron et les nœuds, tu peux cliquer sur chaque rangée pour consulter la position correspondante. Un clic sur un trait d’aspect ouvre sa lecture.{% endif %}</p>
   <noscript><p>Active JavaScript pour filtrer et agrandir la carte. Les positions et les aspects restent consultables ci-dessous.</p></noscript>
   {% if roue.mode == 'transits' %}
     {% include 'espace_personnel/partials/lectures_transits_carte.html' %}
@@ -86,5 +87,5 @@
     <p class="roue-aide" data-roue-aucun hidden>Aucun aspect ne correspond aux filtres sélectionnés.</p>
   </details>
   {% endif %}
-  <details class="roue-positions"><summary>Les positions et les maisons</summary><div class="roue-table-conteneur"><table class="roue-table"><caption>Positions zodiacales et maisons de ton thème natal</caption><thead><tr><th scope="col">Planète</th><th scope="col">Position</th><th scope="col">Maison natale</th></tr></thead><tbody>{% for planete in roue.natales + roue.transits %}<tr><th scope="row">{{ planete.nom }} · {{ 'transit' if planete.couche == 'transit' else 'natal' }}{% if planete.retrograde %} R{% endif %}</th><td>{{ planete.position.libelle }}</td><td>{{ planete.maison or '—' }}</td></tr>{% endfor %}</tbody></table></div></details>
+  <details class="roue-positions"><summary>Les positions et les maisons</summary><div class="roue-table-conteneur"><table class="roue-table"><caption>{{ 'Placements natals et transits à la date choisie' if roue.mode == 'transits' else 'Positions zodiacales et maisons de ton thème natal' }}</caption><thead><tr><th scope="col">Placement</th><th scope="col">Position</th><th scope="col">Maison natale</th></tr></thead><tbody>{% for planete in placements %}<tr><th scope="row">{{ planete.nom }} · {{ 'transit' if planete.couche == 'transit' else 'natal' }}{% if planete.retrograde %} R{% endif %}</th><td>{{ planete.position.libelle }}</td><td>{{ planete.maison or '—' }}</td></tr>{% endfor %}</tbody></table></div></details>
 </section>

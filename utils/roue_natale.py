@@ -11,6 +11,8 @@ from pathlib import Path
 import unicodedata
 from zoneinfo import ZoneInfo
 
+import swisseph as swe
+
 from utils.transits.calcul_transits import PLANETES_SWISSEPH, SIGNES
 from utils.transits.config import ASPECTS_TRANSITS, ORBES_TRANSITS
 from utils.transits.maisons import extraire_cuspides, trouver_maison
@@ -28,6 +30,14 @@ PLANETES = (
     ("Neptune", "neptune", "♆", "#4e62aa"),
     ("Pluton", "pluton", "♇", "#754467"),
 )
+POINTS_COMPLEMENTAIRES = (
+    ("Lune noire", "lune-noire", "⚸", "#564569"),
+    ("Chiron", "chiron", "⚷", "#4e677a"),
+    ("Nœud Nord", "noeud-nord", "☊", "#755633"),
+    ("Nœud Sud", "noeud-sud", "☋", "#755633"),
+)
+POINTS_SWISSEPH = {"Lune noire": swe.MEAN_APOG, "Chiron": swe.CHIRON, "Nœud Nord": swe.MEAN_NODE}
+NOMS_POINTS_STOCKES = {"Lune noire": "Lune Noire", "Chiron": "Chiron", "Nœud Nord": "Rahu", "Nœud Sud": "Ketu"}
 GLYPHES_SIGNES = ("♈", "♉", "♊", "♋", "♌", "♍", "♎", "♏", "♐", "♑", "♒", "♓")
 ROMAINS = ("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII")
 PAR_NOM = {p[0]: p for p in PLANETES}
@@ -126,7 +136,7 @@ def _angles_etiquettes(positions, separation=12):
 def _etiquettes(positions, cuspides, ascendant, *, couche, rayon, selection):
     angles = _angles_etiquettes(positions)
     resultat = []
-    for nom, code, glyphe, couleur in PLANETES:
+    for nom, code, glyphe, couleur in PLANETES + POINTS_COMPLEMENTAIRES:
         if nom not in positions:
             continue
         p = positions[nom]
@@ -146,7 +156,7 @@ def _etiquettes(positions, cuspides, ascendant, *, couche, rayon, selection):
             "couche": couche, "longitude": longitude, "position": position, "maison": maison,
             "retrograde": bool(p.get("retrograde")), "libelle": libelle, "etiquette": etiquette,
             "trait": f"{point['x']},{point['y']} {coude['x']},{coude['y']} {attache['x']},{attache['y']}",
-            "actif": nom in selection})
+            "actif": nom in selection, "complementaire": nom not in PAR_NOM})
     return resultat
 
 
@@ -180,18 +190,65 @@ def _aspects_natals(theme, points):
     return resultat
 
 
-@lru_cache(maxsize=128)
-def _positions_transits(instant_utc):
-    import swisseph as swe
-    instant = datetime.fromisoformat(instant_utc).astimezone(timezone.utc)
+def _positions_ephemerides(instant, codes, *, facultatif=False):
     swe.set_ephe_path(str(Path(__file__).resolve().parents[1] / "ephe"))
     jd = swe.julday(instant.year, instant.month, instant.day,
                    instant.hour + instant.minute / 60 + instant.second / 3600)
     resultat = []
-    for nom, *_ in PLANETES:
-        coordonnees = swe.calc_ut(jd, PLANETES_SWISSEPH[nom], swe.FLG_SWIEPH | swe.FLG_SPEED)[0]
+    for nom, code in codes.items():
+        try:
+            coordonnees = swe.calc_ut(jd, code, swe.FLG_SWIEPH | swe.FLG_SPEED)[0]
+        except swe.Error:
+            if not facultatif:
+                raise
+            continue
         resultat.append((nom, float(coordonnees[0]) % 360, float(coordonnees[3])))
-    return tuple(resultat)  # Ce cache ne contient aucune donnée natale personnelle.
+    return tuple(resultat)
+
+
+@lru_cache(maxsize=128)
+def _positions_transits(instant_utc, *, complementaires=False):
+    # Ce cache ne contient que les positions du ciel en transit.
+    instant = datetime.fromisoformat(instant_utc).astimezone(timezone.utc)
+    codes = POINTS_SWISSEPH if complementaires else PLANETES_SWISSEPH
+    return _positions_ephemerides(instant, codes, facultatif=complementaires)
+
+
+def _completer_axe_nodal(positions):
+    nord = positions.get("Nœud Nord")
+    sud = positions.get("Nœud Sud")
+    if nord is not None:
+        positions["Nœud Sud"] = {**nord, "longitude": (nord["longitude"] + 180) % 360}
+    elif sud is not None:
+        positions["Nœud Nord"] = {**sud, "longitude": (sud["longitude"] + 180) % 360}
+
+
+def _points_complementaires_natals(planetes, profil):
+    positions = {}
+    for nom, cle in NOMS_POINTS_STOCKES.items():
+        point = planetes.get(cle)
+        if not isinstance(point, dict):
+            continue
+        try:
+            longitude = _nombre(point.get("longitude", point.get("degre")))
+        except (ValueError, TypeError, OverflowError):
+            continue
+        positions[nom] = {"longitude": longitude, "retrograde": bool(point.get("retrograde"))}
+    _completer_axe_nodal(positions)
+
+    manquants = {nom: code for nom, code in POINTS_SWISSEPH.items() if nom not in positions}
+    if manquants:
+        from utils.calcul_theme import _local_to_utc
+
+        try:
+            naissance = datetime.combine(profil.date_naissance, profil.heure_naissance)
+            _, instant = _local_to_utc(naissance, profil.fuseau_horaire)
+        except (ValueError, TypeError):
+            return positions
+        for nom, longitude, vitesse in _positions_ephemerides(instant, manquants, facultatif=True):
+            positions[nom] = {"longitude": longitude, "retrograde": vitesse < 0}
+        _completer_axe_nodal(positions)
+    return positions
 
 
 def _aspects_transits(positions, points, cuspides, theme):
@@ -241,7 +298,7 @@ def instant_de_la_carte(profil, valeur=None, maintenant=None):
     return instant
 
 
-def preparer_roue(theme, instant_transits=None):
+def preparer_roue(theme, instant_transits=None, *, profil=None):
     if not isinstance(theme, dict):
         raise ValueError("Le thème natal doit être réenregistré depuis ton profil.")
     try:
@@ -254,9 +311,10 @@ def preparer_roue(theme, instant_transits=None):
         angles_stockes = theme.get("angles_deg") or {}
         angles = {nom: _nombre(angles_stockes.get(nom, cuspides[i]))
                   for nom, i in (("Ascendant", 0), ("FC", 3), ("Descendant", 6), ("MC", 9))}
+        planetes_stockees = theme.get("planetes", {})
         natales = {}
         for nom, *_ in PLANETES:
-            p = theme.get("planetes", {}).get(nom)
+            p = planetes_stockees.get(nom)
             if isinstance(p, dict):
                 natales[nom] = {"longitude": _nombre(p.get("longitude", p.get("degre"))),
                                 "retrograde": bool(p.get("retrograde"))}
@@ -268,10 +326,11 @@ def preparer_roue(theme, instant_transits=None):
     points = {**{nom: p["longitude"] for nom, p in natales.items()}, **angles}
     mode_transits = instant_transits is not None
     selection = TRANSITS_PAR_DEFAUT if mode_transits else set(natales)
+    if profil is not None:
+        natales.update(_points_complementaires_natals(planetes_stockees, profil))
     resultat = {"mode": "transits" if mode_transits else "natal", "signes": [], "maisons": [],
                 "graduations": [], "axes": [], "natales": [], "transits": [], "aspects": [],
-                "filtres": [{"nom": nom, "code": code, "selectionne": nom in selection}
-                            for nom, code, *_ in PLANETES]}
+                "points_transit": []}
     for i, (nom, glyphe) in enumerate(zip(SIGNES, GLYPHES_SIGNES)):
         resultat["signes"].append({"nom": nom, "glyphe": glyphe, "couleur": i % 4,
                                    "secteur": _secteur(i * 30, (i + 1) * 30, ascendant),
@@ -298,8 +357,17 @@ def preparer_roue(theme, instant_transits=None):
         utc = instant_transits.astimezone(timezone.utc)
         positions = {nom: {"longitude": lon, "retrograde": vitesse < 0, "vitesse": vitesse}
                      for nom, lon, vitesse in _positions_transits(utc.isoformat())}
-        resultat["transits"] = _etiquettes(positions, cuspides, ascendant,
-            couche="transit", rayon=461, selection=selection)
+        points_transit = {}
+        if profil is not None:
+            points_transit = {nom: {"longitude": lon, "retrograde": vitesse < 0}
+                              for nom, lon, vitesse in _positions_transits(utc.isoformat(), complementaires=True)}
+            _completer_axe_nodal(points_transit)
+        positions_affichees = {**positions, **points_transit}
+        etiquettes = _etiquettes(positions_affichees, cuspides, ascendant,
+            couche="transit", rayon=461, selection=selection.union(points_transit))
+        resultat["transits"] = [p for p in etiquettes if not p["complementaire"]]
+        resultat["points_transit"] = [p for p in etiquettes if p["complementaire"]]
+        filtres = etiquettes
         aspects = _aspects_transits(positions, points, cuspides, theme)
         source_points = {nom: p["longitude"] for nom, p in positions.items()}
         resultat["date_locale"] = instant_transits.strftime("%d.%m.%Y à %H h %M")
@@ -310,8 +378,10 @@ def preparer_roue(theme, instant_transits=None):
         resultat["jour_precedent"] = (instant_transits - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M")
         resultat["jour_suivant"] = (instant_transits + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M")
     else:
+        filtres = resultat["natales"]
         aspects = _aspects_natals(theme, points)
         source_points = points
+    resultat["filtres"] = [{"nom": p["nom"], "code": p["code"], "selectionne": p["actif"]} for p in filtres]
     catalogue_aspects = ASPECTS_AFFICHAGE_TRANSITS if mode_transits else ASPECTS
     for i, aspect in enumerate(sorted(aspects, key=lambda a: a["orbe"])):
         nom, famille = catalogue_aspects[aspect["genre"]]

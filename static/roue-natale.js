@@ -21,7 +21,7 @@
 
     function correspondSelection(element) {
       if (aspectChoisi !== null) return element.dataset.aspectId === aspectChoisi;
-      if (!selection) return true;
+      if (!selection || selection.positionSeule) return true;
       if (!transits) return [element.dataset.source, element.dataset.cible].includes(selection.code);
       // Dans cette vue, le nom sélectionné désigne toujours la planète transitante.
       return element.dataset.source === selection.code;
@@ -44,7 +44,8 @@
       }
       if (selection && !(transits && selection.couche === "natal") && !planetes.has(selection.code)) annulerEtat();
       if (aspectChoisi !== null && !aspects.some(element => element.dataset.aspectId === aspectChoisi && visibleBase(element))) annulerEtat();
-      const actif = Boolean(selection || aspectChoisi !== null);
+      const selectionLecture = selection?.positionSeule ? null : selection;
+      const actif = Boolean(selectionLecture || aspectChoisi !== null);
       points.forEach(point => {
         const visible = (transits && point.dataset.couche === "natal") || planetes.has(point.dataset.code);
         const choisi = Boolean(selection && point.dataset.code === selection.code && point.dataset.couche === selection.couche);
@@ -66,7 +67,7 @@
       root.querySelectorAll("[data-roue-groupe]").forEach(groupe => {
         const nombre = [...groupe.querySelectorAll("[data-roue-ligne]")].filter(element => !element.classList.contains("is-hidden")).length;
         const visible = planetes.has(groupe.dataset.source)
-          && (!selection || groupe.dataset.source === selection.code)
+          && (!selectionLecture || groupe.dataset.source === selectionLecture.code)
           && (aspectChoisi === null || nombre > 0);
         groupe.classList.toggle("is-hidden", !visible);
         const compteur = groupe.querySelector("[data-roue-groupe-nombre]");
@@ -91,7 +92,9 @@
       if (compteur) compteur.textContent = `(${visibles})`;
       let titre = "";
       let bilan = "";
-      if (selection) {
+      if (selection?.positionSeule) {
+        if (aide) aide.textContent = selection.libelle;
+      } else if (selection) {
         titre = transits
           ? `${selection.nom} en transit : passage en maison et aspects à ton thème natal`
           : `Aspects de ${selection.nom} dans ton thème natal`;
@@ -104,20 +107,18 @@
       } else if (aspectChoisi !== null) {
         titre = libelleAspect;
         if (aide) aide.textContent = libelleAspect;
-      } else if (aide) aide.textContent = transits
-        ? "Sélectionne une planète : tu verras la maison qu’elle traverse et ses aspects à ton thème natal."
-        : "Sélectionne une planète pour retrouver ses aspects natals.";
+      } else if (aide) aide.textContent = "Sélectionne un symbole pour voir ses détails.";
       if (contexte) {
         contexte.hidden = !actif;
         contexte.textContent = `${titre}${titre ? ". " : ""}${bilan}`;
       }
       if (aucun) {
         aucun.hidden = visibles !== 0 || [...root.querySelectorAll("[data-roue-groupe]")].some(groupe => !groupe.classList.contains("is-hidden"));
-        aucun.textContent = selection
+        aucun.textContent = selectionLecture
           ? `${titre}. ${bilan}`
           : "Aucun aspect ne correspond aux filtres sélectionnés. Tu peux choisir d’autres planètes ou types d’aspects.";
       }
-      if (effacer) effacer.hidden = !actif;
+      if (effacer) effacer.hidden = !(selection || actif);
       choixTransits.forEach(bouton => {
         const code = bouton.dataset.roueChoisirTransit;
         const nombre = aspects.filter(element => element.dataset.source === code && genres.has(element.dataset.genre)).length;
@@ -128,8 +129,8 @@
       if (tous) tous.setAttribute("aria-pressed", String(!actif));
       if (lireSelection) {
         lireSelection.hidden = false;
-        lireSelection.textContent = selection
-          ? `Lire ${selection.nom} en transit ↓`
+        lireSelection.textContent = selectionLecture
+          ? `Lire ${selectionLecture.nom} en transit ↓`
           : "Lire les interprétations ↓";
       }
     }
@@ -140,7 +141,8 @@
     }
 
     function choisirPoint(point) {
-      if (transits) {
+      const positionSeule = point.hasAttribute("data-roue-position-seule");
+      if (transits && !positionSeule) {
         point = points.find(element => element.dataset.code === point.dataset.code && element.dataset.couche === "transit");
         if (!point) return;
         const filtre = [...root.querySelectorAll("[data-roue-planete]")].find(input => input.value === point.dataset.code);
@@ -148,14 +150,14 @@
       }
       if (selection && selection.code === point.dataset.code && selection.couche === point.dataset.couche) {
         // En transit, un second clic ne doit pas faire revenir une autre planète.
-        if (!transits) nettoyerSelection();
+        if (!transits || positionSeule) nettoyerSelection();
         return;
       }
       selection = { code: point.dataset.code, couche: point.dataset.couche,
-                    nom: point.dataset.nom, libelle: point.dataset.libelle };
+                    nom: point.dataset.nom, libelle: point.dataset.libelle, positionSeule };
       aspectChoisi = null;
       libelleAspect = "";
-      appliquerFiltres({ ouvrirGroupes: true });
+      appliquerFiltres({ ouvrirGroupes: !positionSeule });
     }
 
     function ouvrirLecture(aspect) {

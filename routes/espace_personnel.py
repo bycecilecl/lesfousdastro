@@ -1290,7 +1290,7 @@ def ciel_natal():
     if theme:
         try:
             instant = instant_de_la_carte(profil_astral, request.args.get("instant")) if vue == "transits" else None
-            roue = preparer_roue(theme, instant_transits=instant)
+            roue = preparer_roue(theme, instant_transits=instant, profil=profil_astral)
         except ValueError as exc:
             erreur_carte = str(exc)
             if vue == "transits" and request.args.get("instant") is not None:
