@@ -1,6 +1,10 @@
 const el=id=>document.getElementById('cal-'+id),checked=id=>!!el(id)?.checked;
 const personalInstructions=el('instructions')?.textContent||'';
 const escapeCal=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lienJournalCalendrier=(date,contexte={})=>{
+ const parametres=new URLSearchParams({date,retour:'calendrier',affichage:el('view')?.value||'personal',...contexte});
+ return `${calData.journal_url}?${parametres}#page-journal`;
+};
 const localKey=x=>new Intl.DateTimeFormat('en-CA',{timeZone:calData.fuseau,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(x));
 const fmt=x=>x?new Intl.DateTimeFormat('fr-FR',{timeZone:calData.fuseau,day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(x)):'hors de la fenêtre de recherche';
 const bounds=p=>[p.start?+new Date(p.start):-Infinity,p.end?+new Date(p.end):Infinity];
@@ -83,7 +87,7 @@ function retroLoopDetails(b){
   if(!e.instant||!e.date)return `<li><strong>${escapeCal(e.titre)}</strong><span>Ce passage n’a pas pu être déterminé.</span><b>${escapeCal(e.position)}</b></li>`;
   const query=new URLSearchParams({mois:e.date.slice(0,7),jour:e.date,affichage:'personal'});
   const urlCalendrier=(calData.calendrier_url||window.location.pathname)+'?'+query.toString();
-  const urlJournal=calData.journal_url+'?'+new URLSearchParams({date:e.date}).toString()+'#page-journal';
+  const urlJournal=lienJournalCalendrier(e.date);
   const calendrier=e.date>='1900-01-01'&&e.date<'2101-01-01'?`<a href="${escapeCal(urlCalendrier)}">Voir cette date au calendrier</a>`:'';
   return `<li><strong>${escapeCal(e.titre)}</strong><span>${escapeCal(fmtBoucle(e.instant))}</span><b>${escapeCal(e.position)}</b><div class="cal-retro-step-links">${calendrier}<a href="${escapeCal(urlJournal)}">Écrire pour cette date</a></div></li>`;
  }).join('');
@@ -141,7 +145,17 @@ function contactDetails(g,expanded=false,dayOnly=false){
  h+='<div class="event">'+movementDetails(g.contacts[0])+g.contacts.map(p=>`<strong>${escapeCal(p.planete)} ${escapeCal(p.aspect)} ${escapeCal(p.point)} natal</strong>`).join('');
  const windows=[...new Set(g.contacts.map(p=>`${fmt(p.start)} → ${fmt(p.end)}`))];const broad=[...new Set(g.contacts.map(p=>`${fmt(p.start_3)} → ${fmt(p.end_3)}`))];
  h+=g.lente?`<p class="muted">Période à 3° : ${windows.join('<br>')}</p>`:`<p class="muted">Fenêtre à 1° : ${windows.join('<br>')}${g.planete==='Lune'?'':`<br>Période à 3° : ${broad.join('<br>')}`}</p>`;
- const exacts=[...new Set(g.contacts.flatMap(p=>p.exacts||[]).sort().map(fmt))];if(exacts.length)h+=`<p class="exact">${exacts.map(t=>'★ Exact : '+t).join('<br>')}</p>`;h+='</div>';const days=[selected,...calData.jours.filter(d=>d.date!==selected.date)];const day=days.find(d=>g.contacts.some(c=>overlaps(c,d)));const p=day&&g.contacts.find(c=>overlaps(c,day));if(p){const query=new URLSearchParams({date:day.date,contact_planete:p.planete,contact_point:p.point,contact_aspect:p.aspect});h+=`<p><a class="action" href="${escapeCal(calData.journal_url+'?'+query.toString())}">Noter en lien avec ce transit</a><br><small class="muted">Date de la note : ${escapeCal(new Intl.DateTimeFormat('fr-FR',{timeZone:calData.fuseau,day:'numeric',month:'long',year:'numeric'}).format(new Date(day.debut)))}</small></p>`;}return h+'</details></section>';
+ const exacts=[...new Set(g.contacts.flatMap(p=>p.exacts||[]).sort().map(fmt))];if(exacts.length)h+=`<p class="exact">${exacts.map(t=>'★ Exact : '+t).join('<br>')}</p>`;
+ h+='</div>';
+ const days=[selected,...calData.jours.filter(d=>d.date!==selected.date)];
+ const day=days.find(d=>g.contacts.some(c=>overlaps(c,d)));
+ const p=day&&g.contacts.find(c=>overlaps(c,day));
+ if(p){
+  const urlJournal=lienJournalCalendrier(day.date,{contact_planete:p.planete,contact_point:p.point,contact_aspect:p.aspect});
+  const dateNote=new Intl.DateTimeFormat('fr-FR',{timeZone:calData.fuseau,day:'numeric',month:'long',year:'numeric'}).format(new Date(day.debut));
+  h+=`<p><a class="action" href="${escapeCal(urlJournal)}">Noter en lien avec ce transit</a><br><small class="muted">Date de la note : ${escapeCal(dateNote)}</small></p>`;
+ }
+ return h+'</details></section>';
 }
 function noteConcerneDate(note,date){
  if(!note.est_periode)return note.date===date;
@@ -165,7 +179,7 @@ function journalDuJour(d){
  const meteo=meteoDuJour(d);
  if(!checked('journal'))return meteo;
  const notes=calData.notes.filter(n=>noteConcerneDate(n,d.date));
- return meteo+`<section class="cal-journal-first"><h3>Mon journal</h3>${notes.length?notes.map(n=>`<div class="event">${n.est_periode?`<p class="muted">${escapeCal(periodeNote(n))}</p>`:''}<p class="note">${escapeCal(n.texte)}</p><a href="${escapeCal(n.url)}">Lire mon observation</a></div>`).join(''):'<p class="muted">Aucune note pour cette date.</p>'}<p><a class="action" href="${escapeCal(calData.journal_url)}?date=${encodeURIComponent(d.date)}">Écrire pour cette date</a></p></section>`;
+ return meteo+`<section class="cal-journal-first"><h3>Mon journal</h3>${notes.length?notes.map(n=>`<div class="event">${n.est_periode?`<p class="muted">${escapeCal(periodeNote(n))}</p>`:''}<p class="note">${escapeCal(n.texte)}</p><a href="${escapeCal(n.url)}">Lire mon observation</a></div>`).join(''):'<p class="muted">Aucune note pour cette date.</p>'}<p><a class="action" href="${escapeCal(lienJournalCalendrier(d.date))}">Écrire pour cette date</a></p></section>`;
 }
 function rubansJournalSemaine(week, premiereLigne=0){
  if(!checked('journal'))return {html:'',lignes:0};

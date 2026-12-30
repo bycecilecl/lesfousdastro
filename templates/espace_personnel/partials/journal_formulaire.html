@@ -1,5 +1,6 @@
 {% set edition = mode_modification and entree_ouverte %}
 {% set valeurs = request.form if request.method == 'POST' else {} %}
+{% set navigation = request.form if request.method == 'POST' else request.args %}
 <h2 class="journal-panel-title">{{ 'Modifier cette entrée' if edition else 'Une nouvelle page' }}</h2>
 {% include 'espace_personnel/partials/journal_meteo.html' %}
 {% include 'espace_personnel/partials/journal_lunaison.html' %}
@@ -20,7 +21,11 @@
     {% if not edition and lunaison_source %}<input type="hidden" name="lunaison_source" value="{{ lunaison_source.nature ~ ':' ~ lunaison_source.date_utc }}">{% endif %}
     {% if not edition and meteo_source %}<input type="hidden" name="meteo_source" value="{{ meteo_source.id }}">{% endif %}
     {% if not edition and mail_source and mail_source.disponible %}<input type="hidden" name="mail_source" value="{{ mail_source.id }}">{% endif %}
-    {% if edition %}<input type="hidden" name="retour" value="journal">{% endif %}
+    {% if edition %}<input type="hidden" name="retour" value="journal">
+    {% elif navigation.get('retour') == 'calendrier' %}
+    <input type="hidden" name="retour" value="calendrier">
+    <input type="hidden" name="affichage" value="{{ navigation.get('affichage', '') }}">
+    {% endif %}
     {% if not edition and contact_source %}
     <aside class="cycle-context journal-field--wide"><strong>{{ contact_source.libelle }}</strong><p>Ce contact est un repère pour ta note. Tu peux raconter ton vécu, même si rien de particulier ne se passe.</p></aside>
     <input type="hidden" name="contact_planete" value="{{ contact_source.planete }}"><input type="hidden" name="contact_point" value="{{ contact_source.point }}"><input type="hidden" name="contact_aspect" value="{{ contact_source.aspect }}">

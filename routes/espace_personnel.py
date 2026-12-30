@@ -1395,6 +1395,7 @@ def journal():
             if request.method == "GET": abort(400)
     from utils.journal_contact import contact_du_jour, DOMAINES
     source = request.form if request.method == "POST" else request.args
+    retour = source.get("retour")
     tirage_journal = None
     if not entree_ouverte and request.args.get("tirage"):
         from utils.tirages_semaine import lire_lundi, tirage_public
@@ -1420,7 +1421,7 @@ def journal():
         meteo_source = meteo_du_membre(source["meteo_source"], utilisateur.id)
         if request.method == "GET" and not date_demandee:
             date_prefill = meteo_source["date"]
-    if (request.method == "POST" and request.form.get("retour") == "accueil"
+    if (request.method == "POST" and retour == "accueil"
             and not request.form.get("situation", "").strip()):
         flash("Écris un mot ou une phrase avant d’enregistrer ta note.", "error")
         return redirect(url_for("espace_personnel.accueil") + "#note-rapide")
@@ -1581,8 +1582,17 @@ def journal():
                 flash("Ta page est enregistrée." + (" Les liens avec ton Labo sont enregistrés aussi." if liaisons else ""), "success")
                 if liaisons and request.form.get("action") == "decoder":
                     return redirect(url_for("espace_personnel.decoder_situation", entree_id=entree.id))
-                if request.form.get("retour") == "accueil":
+                if retour == "accueil":
                     return redirect(url_for("espace_personnel.accueil") + "#note-rapide")
+                if retour == "calendrier" and 1900 <= date_observation.year <= 2100:
+                    jour = date_observation.date().isoformat()
+                    affichage = request.form.get("affichage")
+                    if affichage not in {"personal", "fast", "rs", "lunar", "sky"}:
+                        affichage = None
+                    return redirect(url_for(
+                        "espace_personnel.calendrier", mois=jour[:7], jour=jour,
+                        affichage=affichage, _anchor="cal-detail",
+                    ), code=303)
                 return redirect(url_for("espace_personnel.journal", entree=entree.id) + "#page-journal")
 
     return _rendre_journal(
