@@ -1,23 +1,24 @@
 """Données et consignes de la météo personnelle ; aucun appel à l'import."""
+from datetime import datetime, timedelta
 import json
 import os
 
-CONSIGNES = """Écris 100 à 150 mots de météo astro personnelle : tutoiement, ton direct et chaleureux, avec du mordant et une ou deux touches d’humour au maximum. Une pointe d’humour noir est bienvenue si elle éclaire le propos ; évite l’accumulation de vannes, les images forcées et les formules absurdes. La lecture doit rester claire et juste.
-Respecte la date et le jour de semaine fournis ; n’invente ni heure ni moment de la journée.
-Consacre environ deux tiers du texte à l’ambiance du jour. Développe les passages rapides avec des exemples concrets de manifestations possibles, sans inventer ce que la personne vit.
-Consacre le dernier tiers au transit de fond. Rappelle brièvement sa dynamique et propose une ou deux manifestations possibles. Ne cherche pas à lui inventer une signification nouvelle chaque jour.
-Écris ces deux parties en deux paragraphes, séparés par une ligne vide, sans titre ni séparateur décoratif. Utilise uniquement les lectures, domaines et repères nataux fournis, sans réciter les aspects ni forcer les liens.
-Présente le transit lent comme un fil sur la durée, pas comme une nouveauté propre à aujourd’hui. Si aucun climat de fond n’est fourni, appuie ces possibilités sur un passage du jour, sans inventer de transit lent.
-Présente-les comme des possibilités alternatives (« ça peut se traduire par… », « ou… »), jamais comme des faits vécus ni comme une liste de choses qui vont arriver ; n'ajoute pas de possibilités sans appui dans les données.
-Pour chaque transit, la planète transitante s’applique au point natal : conserve la maison et les maîtrises de ce point natal touché. N’ajoute pas les maisons gouvernées ou occupées au natal par la planète transitante au titre de ce contact ; elles ne servent que si elle est elle-même touchée dans un autre transit fourni.
-Fais ressortir les contradictions et travers possibles que ces données suggèrent ; chambre le mécanisme, pas la valeur de la personne. N’invente ni comportement, ni vécu, ni intention cachée : aucun procès d’intention, même pour la blague.
+CONSIGNES = """Écris une météo astro personnelle d’environ 100 à 150 mots quand les passages le justifient. Tutoie la personne. Garde un ton direct, chaleureux et mordant, avec une ou deux touches d’humour au maximum. Une pointe d’humour noir est bienvenue si elle éclaire le propos. Évite l’accumulation de vannes, les images forcées et les formules absurdes.
+Ouvre sur ce qui change aujourd’hui dans le premier passage rapide. Utilise les changements indiqués, comme un aspect qui devient exact, une entrée dans l’orbe, une sortie de l’orbe ou un changement de phase. S’il n’y a aucun changement indiqué, décris le mouvement actif aujourd’hui avec précision, sans lui inventer de nouveauté. Respecte la date et le jour de semaine fournis sans inventer d’heure.
+Pour un passage de la Lune, mentionne l’aspect exact s’il est indiqué et va directement à ce qu’il peut solliciter. Laisse de côté sa brièveté habituelle et le détail de son entrée et de sa sortie d’orbe quand elles ont lieu le même jour.
+Développe ce premier passage à partir d’une situation concrète et plausible, ancrée dans les maisons ou les repères nataux fournis. Le deuxième rapide peut apporter une nuance utile à cette journée.
+Quand liens_rapides_fond indique un point natal commun, explique dans le premier paragraphe comment le rapide sollicite aujourd’hui ce que le lent travaille sur la durée. Appuie la relation sur le point partagé et la nature des deux contacts. Dans le deuxième paragraphe, situe brièvement ce fil sur la durée.
+Quand des rapides et un transit lent sont fournis sans point natal commun, consacre une seule phrase au fond dans le deuxième paragraphe. Réserve les exemples aux rapides. Quand seuls des rapides sont fournis, écris un seul paragraphe. Quand le lent est seul, décris son mouvement et sa durée en une phrase.
+Sépare les paragraphes par une ligne vide, sans titre ni séparateur décoratif. Utilise uniquement les lectures, domaines et repères nataux fournis et évite de réciter les aspects. Présente les manifestations comme des possibilités, jamais comme des faits vécus ou des événements annoncés.
+Pour chaque contact, conserve la maison et les maîtrises du point natal touché. Les maisons de la planète transitante ne servent que si elle reçoit elle-même un autre transit du dossier.
+Fais ressortir les tensions ou contradictions suggérées par les données. Adresse l’humour au mécanisme. N’invente ni comportement, ni vécu, ni intention cachée, même pour la blague.
 Pas de prédiction, de santé ou de flatterie. Garde un regard lucide et mordant, sans mépris."""
 
 PERSONNELS = {"Soleil", "Lune", "Mercure", "Vénus", "Mars", "Ascendant", "MC"}
 PLANETES = {"Soleil", "Lune", "Mercure", "Vénus", "Mars", "Jupiter", "Saturne", "Uranus", "Neptune", "Pluton"}
 POINTS = PLANETES | {"Ascendant", "MC"}
 ASPECTS = {"conjonction", "sextile", "carré", "trigone", "opposition"}
-VERSION_METEO = "20261204-quotidien-developpe-v8"
+VERSION_METEO = "20261230-passage-lunaire-v10"
 
 
 
@@ -41,6 +42,7 @@ def preparer_dossier(theme, jour, fuseau):
     debut, fin, _ = cadre_mois(jour.year, jour.month, fuseau)
     calcul = donnees_astrales(theme, debut, fin, mars_actif=True, lune_active=True)
     cle_jour = jour.isoformat()
+    cle_veille = (jour - timedelta(days=1)).isoformat()
     fonds = [p for p in calcul["periods"] if p["lente"]]
     rapides = [p for p in calcul["periods_1"] if not p["lente"]]
 
@@ -54,15 +56,22 @@ def preparer_dossier(theme, jour, fuseau):
                 not p.get("maitre_ascendant", False), not bool(p.get("lien_natal")),
                 m["orbe"], p["planete"], p["point"], p["aspect"])
 
-    def selection(contacts, maximum):
-        retenus, vus = [], set()
-        for p in sorted(filter(retenable, contacts), key=priorite):
-            if p["planete"] not in vus:
-                retenus.append(p)
-                vus.add(p["planete"])
-            if len(retenus) == maximum:
-                break
-        return retenus
+    def changements(p):
+        mouvements = p["mouvements"]
+        aujourdhui = mouvements[cle_jour]
+        signaux = ["aspect_exact"] if aujourdhui.get("exacts") else []
+        for borne, signal in (("start", "entree_dans_orbe"), ("end", "sortie_orbe")):
+            instant = p.get(borne)
+            if instant and datetime.fromisoformat(instant).astimezone(debut.tzinfo).date() == jour:
+                signaux.append(signal)
+        veille = mouvements.get(cle_veille)
+        if veille and veille.get("phase") != aujourdhui.get("phase"):
+            signaux.append("changement_de_phase")
+        return signaux
+
+    def priorite_rapide(p):
+        exact, *criteres = priorite(p)
+        return (exact, not changements(p), *criteres)
 
     def fiche(p):
         m, lecture = p["mouvements"][cle_jour], p.get("lecture_courte") or {}
@@ -98,11 +107,32 @@ def preparer_dossier(theme, jour, fuseau):
                 "maison_point_natal": maison_cible,
                 "exact_ce_jour": bool(m.get("exacts")),
                 "mouvement": m.get("phase"),
+                "changements_du_jour": changements(p),
                 "lecture": lecture.get("texte", ""),
                 "domaines": [DOMAINES[n] for n in maisons],
                 "personnalisation": lecture.get("personnalisation", ""),
                 "reperes_nataux": faits,
                 "source_lecture": lecture.get("source")}
+
+    fonds_disponibles = sorted(filter(retenable, fonds), key=priorite)
+    rapides_disponibles = sorted(filter(retenable, rapides), key=priorite_rapide)
+    fond_retenu = fonds_disponibles[0] if fonds_disponibles else None
+    rapides_retenus = rapides_disponibles[:1]
+    if rapides_retenus:
+        premier = rapides_retenus[0]
+        suivants = [p for p in rapides_disponibles if p["planete"] != premier["planete"]]
+        if fond_retenu and premier["point"] != fond_retenu["point"]:
+            suivants.sort(key=lambda p: p["point"] != fond_retenu["point"])
+        rapides_retenus.extend(suivants[:1])
+
+    fiches_rapides = [fiche(p) for p in rapides_retenus]
+    fiche_fond = fiche(fond_retenu) if fond_retenu else None
+    liens = [
+        {"transit_rapide": rapide["transit"], "transit_de_fond": fiche_fond["transit"],
+         "point_natal_commun": rapide["point_natal_touche"]}
+        for rapide in fiches_rapides
+        if fiche_fond and rapide["point_natal_touche"] == fiche_fond["point_natal_touche"]
+    ]
 
     positions = {}
     for nom in sorted(PLANETES):
@@ -116,12 +146,15 @@ def preparer_dossier(theme, jour, fuseau):
     dossier = {"date": cle_jour, "jour_semaine": jour_semaine, "fuseau": fuseau,
         "natal": {"positions": positions, "ascendant": (theme.get("ascendant") or {}).get("signe"),
                   "maitre_ascendant": maitre},
-        "passages_du_jour": [fiche(p) for p in selection(rapides, 2)],
-        "climat_de_fond": [fiche(p) for p in selection(fonds, 1)]}
+        "passages_du_jour": fiches_rapides,
+        "climat_de_fond": [fiche_fond] if fiche_fond else [],
+        "liens_rapides_fond": liens}
     controle = {"criteres": "Rapides à 1°, lentes à 3°, actifs ce jour dans le calendrier existant.",
         "priorite": "Exact ce jour, cible personnelle, maître d’Ascendant, duo natal, orbe.",
-        "nombre_rapides_disponibles": sum(map(retenable, rapides)),
-        "nombre_fonds_disponibles": sum(map(retenable, fonds)),
+        "priorite_rapides": "Aspect exact puis changement du jour. Le deuxième rapide peut éclairer le point natal du fond.",
+        "nombre_rapides_disponibles": len(rapides_disponibles),
+        "nombre_fonds_disponibles": len(fonds_disponibles),
+        "nombre_liens_rapides_fond": len(liens),
         "regle_maisons": "La planète transitante s’applique au point natal ; conserver la maison et les maîtrises du point natal touché, sans ajouter celles de la planète transitante.",
         "aucun_journal_utilise": True}
     return dossier, calcul, controle
