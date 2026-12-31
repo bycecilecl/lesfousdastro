@@ -19,7 +19,7 @@ def page(slug="mars-vierge", count=7, **values):
     output = BytesIO()
     Image.new("RGB", (108,135), "red").save(output, "PNG")
     image = "data:image/png;base64," + base64.b64encode(output.getvalue()).decode()
-    return {"slug":slug, "type":"published", "category":"placements", "title":"Mars en Vierge",
+    return {"slug":slug, "type":"published", "category":"BD", "title":"Mars en Vierge",
             "description":"Description SEO",
             "content": "".join(f'<img src="{image}">' for _ in range(count)) + '<p>Ton action précise. #mars #vierge</p>',
             **values}

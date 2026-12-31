@@ -26,7 +26,7 @@ def image_source(kind="WEBP"):
 
 def page(slug="mars-vierge", count=7, **values):
     return {"slug": slug, "title": "Mars en Vierge", "description": "Deux minutes, qu'il disait.",
-            "type": "published", "category": "placements",
+            "type": "published", "category": "BD",
             "content": "".join(f'<img src="{image_source()}" alt="Slide {i}">' for i in range(count)),
             **values}
 

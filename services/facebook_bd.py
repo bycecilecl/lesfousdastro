@@ -4,12 +4,13 @@ import hashlib
 import json
 import os
 import re
+from urllib.parse import quote
 
 from sqlalchemy import (Column, DateTime, Integer, MetaData, String, Table, Text,
                         insert, select, update)
 
-from services.bd_content import bd_image_sources, is_bd_page
-from services.instagram_bd import MetaClient, MetaError, article_text, jpeg_slide, plain, public_origin
+from services.social_content import social_kind, social_sources, tags_for
+from services.instagram_bd import MetaClient, MetaError, article_intro, article_text, jpeg_slide, plain, public_origin
 
 metadata = MetaData()
 accounts = Table("facebook_bd_accounts", metadata,
@@ -40,34 +41,33 @@ def scope_key():
 
 
 def facebook_data(page):
-    if not is_bd_page(page):
+    kind = social_kind(page)
+    if not kind:
         return None
-    tags = page.get("tags") or []
-    if isinstance(tags, dict):
-        tags = list(tags)
-    elif isinstance(tags, str):
-        tags = tags.split(",")
-    excluded = "sans-facebook" in {str(tag).strip().lower().replace(" ", "-") for tag in tags}
+    excluded = "sans-facebook" in tags_for(page)
     content = str(page.get("content") or "")
-    cms = os.getenv("BLUDIT_BLOG_URL", "").rstrip("/")
-    if cms:
-        content = content.replace(cms + "/bl-content/uploads/", "/blog/media/")
-    sources = [source.replace("/bl-content/uploads/", "/blog/media/", 1)
-               if source.startswith("/bl-content/uploads/") else source
-               for source in bd_image_sources(content)]
-    body = article_text(content) or plain(page.get("description"))
+    sources = social_sources(page, kind)
+    if kind == "article":
+        body = article_intro(content, page.get("title") or page["slug"])
+        if not body:
+            return None
+    else:
+        body = article_text(content) or plain(page.get("description"))
     message = "\n\n".join(filter(None, [plain(page.get("title") or page["slug"]), body]))
-    # This destination must contain photos and text, never an outbound article link.
+    # Preserve the existing link-free comic text. Selected articles get their
+    # one canonical blog link below, after removing links from the prose.
     message = re.sub(r"(?:https?://|www\.)[^\s<>]+", "", message, flags=re.IGNORECASE)
     message = re.sub(r"(?<![\w@#])(?:[^\W_](?:[\w-]*[^\W_])?\.)+[^\W\d_]{2,63}(?:[/?#][^\s<>]*)?",
                      "", message, flags=re.IGNORECASE)
     message = re.sub(r"[ \t]+\n", "\n", message)
     message = re.sub(r"\n{3,}", "\n\n", message).strip()
+    if kind == "article":
+        message += "\n\nLire la suite sur le blog :\n" + public_origin() + "/blog/" + quote(page["slug"], safe="")
     if len(message) > 60000:
         raise ValueError("Le texte dépasse les 60 000 caractères pris en charge ; raccourcis-le avant publication")
     fingerprint = hashlib.sha256(json.dumps([sources, message], ensure_ascii=False).encode()).hexdigest()
     return {"slug": page["slug"], "sources": sources, "message": message,
-            "excluded": excluded, "fingerprint": fingerprint}
+            "excluded": excluded, "fingerprint": fingerprint, "kind": kind}
 
 
 class FacebookClient(MetaClient):
@@ -120,7 +120,7 @@ def initialize(connection, pages):
         return 0
     count = 0
     for page in pages:
-        if is_bd_page(page):
+        if social_kind(page):
             connection.execute(insert(posts).values(scope=scope, slug=page["slug"], status="existing",
                 attempts=0, updated_at=datetime.now(timezone.utc)))
             count += 1
@@ -132,7 +132,7 @@ def initialize(connection, pages):
 def queue_one(connection, page):
     comic = facebook_data(page)
     if not comic or comic["excluded"]:
-        raise ValueError("Choisis une BD publiée sans le mot-clé sans-facebook")
+        raise ValueError("Choisis une BD ou un article marqué share, publié et sans sans-facebook")
     if not 1 <= len(comic["sources"]) <= 20:
         raise ValueError("Le programme prend en charge 1 à 20 slides, sans en supprimer")
     scope = scope_key()
@@ -151,13 +151,16 @@ def synchronize(connection, pages, client=None, *, only_slug=None):
     scope = scope_key()
     if not connection.execute(select(accounts).where(accounts.c.scope == scope)).first():
         raise ValueError("Initialise d'abord Facebook avec scripts/facebook_bd.py init")
-    raw = {page["slug"]: page for page in pages if is_bd_page(page)
+    raw = {page["slug"]: page for page in pages if social_kind(page)
            and (only_slug is None or page["slug"] == only_slug)}
-    known = set(connection.execute(select(posts.c.slug).where(posts.c.scope == scope)).scalars())
+    known = {row.slug: dict(row._mapping) for row in connection.execute(select(posts).where(posts.c.scope == scope))}
     for slug in raw:
         if slug not in known:
             connection.execute(insert(posts).values(scope=scope, slug=slug, status="pending",
                 attempts=0, updated_at=datetime.now(timezone.utc)))
+        elif (social_kind(raw[slug]) == "article" and "sans-facebook" not in tags_for(raw[slug])
+              and known[slug]["status"] in {"existing", "excluded"}):
+            _record(connection, scope, slug, "pending", error=None)
     connection.commit()
     query = select(posts).where(posts.c.scope == scope,
         posts.c.status.in_(["pending", "preparing", "publishing", "uncertain"]))

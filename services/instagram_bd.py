@@ -22,7 +22,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import (Column, DateTime, Integer, MetaData, String, Table,
                         Text, insert, select, update)
 
-from services.bd_content import bd_image_sources, is_bd_page
+from services.social_content import social_kind, social_sources, tags_for
 
 metadata = MetaData()
 accounts = Table("instagram_bd_accounts", metadata,
@@ -117,6 +117,33 @@ def plain(value):
     return " ".join(article_text(value).split())
 
 
+def article_intro(content, title="", *, max_chars=1400):
+    """Up to three opening paragraphs; never replace the text with SEO copy."""
+    paragraphs = [part.strip() for part in article_text(content).split("\n\n") if part.strip()]
+    if paragraphs and " ".join(paragraphs[0].split()).casefold() == plain(title).casefold():
+        paragraphs.pop(0)
+    chosen = []
+    for paragraph in paragraphs[:3]:
+        proposed = "\n\n".join([*chosen, paragraph])
+        if len(proposed) > max_chars:
+            if not chosen:
+                # A single giant paragraph must still fit a social caption.
+                # Prefer a complete sentence; fall back to a complete word.
+                prefix = paragraph[:max_chars - 2]
+                ends = list(re.finditer(r"[.!?…](?=\s|$)", prefix))
+                if ends:
+                    chosen.append(prefix[:ends[-1].end()].rstrip())
+                else:
+                    space = prefix.rfind(" ")
+                    if space > 0:
+                        chosen.append(prefix[:space].rstrip() + "…")
+                    else:
+                        raise ValueError("Le début de l’article contient un mot trop long pour la légende")
+            break
+        chosen.append(paragraph)
+    return "\n\n".join(chosen)
+
+
 def _hashtags(text):
     # Protect real text hashtags, not fragments belonging to an article URL.
     links = [(match.start(), match.end()) for match in re.finditer(r"https?://\S+", text)]
@@ -125,6 +152,20 @@ def _hashtags(text):
 
 
 def caption_for(comic, content):
+    if comic.get("kind") == "article":
+        url = public_origin() + "/blog/" + quote(comic["slug"], safe="")
+        title = plain(comic["title"])
+        suffix = "Lire la suite sur le blog — lien dans ma bio.\n" + url
+        budget = min(1400, 2200 - len(title) - len(suffix) - 4)
+        if budget < 100:
+            raise ValueError("Le titre de l’article est trop long pour sa légende")
+        body = article_intro(content, comic["title"], max_chars=budget)
+        if not body:
+            raise ValueError("Ajoute du texte au début de l’article avant son partage")
+        caption = "\n\n".join([title, body, suffix])
+        if len(_hashtags(caption)) > 30:
+            raise ValueError("Le début de l’article contient trop de hashtags")
+        return caption, "article-intro", len(article_text(content)) > len(body)
     body = article_text(content)
     source = "article" if body else "description"
     text = "\n\n".join(filter(None, [plain(comic["title"]), body or plain(comic["description"])]))
@@ -134,7 +175,8 @@ def caption_for(comic, content):
     hashtags = {}
     for match in matches:
         hashtags.setdefault(match.group().casefold(), match.group())
-    url = public_origin() + "/bd/" + quote(comic["slug"], safe="")
+    section = "blog" if comic.get("kind") == "article" else "bd"
+    url = public_origin() + "/" + section + "/" + quote(comic["slug"], safe="")
     complete = text + "\n\n" + url
     if len(complete) <= 2200:
         return complete, source, False
@@ -167,23 +209,16 @@ def caption_for(comic, content):
 
 
 def comic_data(page):
-    if not is_bd_page(page):
+    kind = social_kind(page)
+    if not kind:
         return None
     comic = {"slug": page["slug"], "title": str(page.get("title") or page["slug"]),
-             "description": str(page.get("description") or "")}
-    tags = page.get("tags") or []
-    if isinstance(tags, dict):
-        tags = list(tags)
-    elif isinstance(tags, str):
-        tags = tags.split(",")
-    excluded = "sans-instagram" in {str(t).strip().lower().replace(" ", "-") for t in tags}
-    origin = os.getenv("BLUDIT_BLOG_URL", "").rstrip("/")
+             "description": str(page.get("description") or ""), "kind": kind}
+    excluded = "sans-instagram" in tags_for(page)
     content = str(page.get("content") or "")
-    if origin:
-        content = content.replace(origin + "/bl-content/uploads/", "/blog/media/")
-    sources = [source.replace("/bl-content/uploads/", "/blog/media/", 1)
-               if source.startswith("/bl-content/uploads/") else source
-               for source in bd_image_sources(content)]
+    if kind == "article" and not article_intro(content, comic["title"]):
+        return None
+    sources = social_sources(page, kind)
     caption, caption_source, caption_truncated = caption_for(comic, content)
     fingerprint = hashlib.sha256(json.dumps(
         [sources, caption], ensure_ascii=False).encode()).hexdigest()[:24]
@@ -338,7 +373,7 @@ def queue_one(connection, page):
     """Explicitly select one existing comic for a trial; never reset an attempt."""
     comic = comic_data(page)
     if not comic or comic["excluded"]:
-        raise ValueError("Choisis une BD publiée sans le mot-clé sans-instagram")
+        raise ValueError("Choisis une BD ou un article marqué share, publié et sans sans-instagram")
     if not 1 <= len(comic["sources"]) <= 20:
         raise ValueError("Il faut entre 1 et 20 slides pour Instagram")
     scope = scope_key()
@@ -369,6 +404,11 @@ def synchronize(connection, pages, client=None, *, only_slug=None):
             connection.execute(insert(posts).values(scope=scope, slug=slug,
                 status="excluded" if comic["excluded"] else "pending", attempts=0,
                 updated_at=datetime.now(timezone.utc)))
+        elif (comic["kind"] == "article" and not comic["excluded"]
+              and known[slug]["status"] in {"existing", "excluded"}):
+            # The explicit article tag is consent even for a previously seen
+            # article. Published, failed and ambiguous attempts stay untouched.
+            _record(connection, scope, slug, "pending", error=None)
     connection.commit()
     client = client or MetaClient()
     query = select(posts).where(posts.c.scope == scope,
