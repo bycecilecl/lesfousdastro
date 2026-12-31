@@ -23,6 +23,7 @@ from sqlalchemy import (Column, DateTime, Integer, MetaData, String, Table,
                         Text, insert, select, update)
 
 from services.social_content import social_kind, social_sources, tags_for
+from services.article_social_cover import ARTICLE_COVER_VERSION, article_cover
 
 metadata = MetaData()
 accounts = Table("instagram_bd_accounts", metadata,
@@ -220,14 +221,16 @@ def comic_data(page):
         return None
     sources = social_sources(page, kind)
     caption, caption_source, caption_truncated = caption_for(comic, content)
-    fingerprint = hashlib.sha256(json.dumps(
-        [sources, caption], ensure_ascii=False).encode()).hexdigest()[:24]
+    rendering = [sources, caption]
+    if kind == "article":
+        rendering.append(ARTICLE_COVER_VERSION)
+    fingerprint = hashlib.sha256(json.dumps(rendering, ensure_ascii=False).encode()).hexdigest()[:24]
     return {**comic, "sources": sources, "caption": caption,
             "caption_source": caption_source, "caption_truncated": caption_truncated,
             "excluded": excluded, "fingerprint": fingerprint}
 
 
-def jpeg_slide(source):
+def jpeg_slide(source, *, article_title=None):
     """Fetch only a published site's own media; preserve all lettering, no crop."""
     if source.startswith("data:image/"):
         header, _, encoded = source.partition(",")
@@ -283,14 +286,23 @@ def jpeg_slide(source):
             if original.width * original.height > 25_000_000:
                 raise ValueError("Dimensions de l'image trop grandes")
             image = ImageOps.exif_transpose(original).convert("RGBA")
-            image = ImageOps.contain(image, (1080, 1350), Image.Resampling.LANCZOS)
-            canvas = Image.new("RGB", (1080, 1350), "#FFF9F0")
-            canvas.paste(image, ((1080-image.width)//2, (1350-image.height)//2), image)
+            if article_title is not None:
+                canvas = article_cover(image, article_title)
+            else:
+                image = ImageOps.contain(image, (1080, 1350), Image.Resampling.LANCZOS)
+                canvas = Image.new("RGB", (1080, 1350), "#FFF9F0")
+                canvas.paste(image, ((1080-image.width)//2, (1350-image.height)//2), image)
             output = BytesIO()
             canvas.save(output, "JPEG", quality=94, optimize=True)
             return output.getvalue()
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
         raise ValueError("Image illisible") from None
+
+
+def social_jpeg(source, publication):
+    if publication.get("kind") == "article":
+        return jpeg_slide(source, article_title=plain(publication["title"]))
+    return jpeg_slide(source)
 
 
 class MetaError(RuntimeError):
@@ -443,7 +455,7 @@ def synchronize(connection, pages, client=None, *, only_slug=None):
                 # A crash while preparing only leaves unpublished containers.
                 _record(connection, scope, slug, "preparing", attempts=row["attempts"] + 1)
                 for source in comic["sources"]:
-                    jpeg_slide(source)
+                    social_jpeg(source, comic)
                 children = []
                 for index, source in enumerate(comic["sources"]):
                     image_url = (public_origin() + "/bd/" + quote(slug, safe="")

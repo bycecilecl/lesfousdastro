@@ -378,7 +378,7 @@ def bd_embedded_image(slug, index):
 @blog_bp.route("/bd/<slug>/instagram/<int:index>.jpg")
 def bd_instagram_image(slug, index):
     """JPEG export of an already public comic; no draft or arbitrary URL input."""
-    from services.instagram_bd import comic_data, jpeg_slide
+    from services.instagram_bd import comic_data, social_jpeg
     revision = request.args.get("v", "")
     if not re.fullmatch(r"[0-9a-f]{24}", revision):
         abort(404)
@@ -399,7 +399,7 @@ def bd_instagram_image(slug, index):
             or revision != comic["fingerprint"]):
         abort(404)
     try:
-        body = jpeg_slide(comic["sources"][index])
+        body = social_jpeg(comic["sources"][index], comic)
     except ValueError:
         abort(422)
     return Response(body, content_type="image/jpeg", headers={

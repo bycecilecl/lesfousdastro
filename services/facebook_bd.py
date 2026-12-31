@@ -10,7 +10,8 @@ from sqlalchemy import (Column, DateTime, Integer, MetaData, String, Table, Text
                         insert, select, update)
 
 from services.social_content import social_kind, social_sources, tags_for
-from services.instagram_bd import MetaClient, MetaError, article_intro, article_text, jpeg_slide, plain, public_origin
+from services.instagram_bd import MetaClient, MetaError, article_intro, article_text, jpeg_slide, plain, public_origin, social_jpeg
+from services.article_social_cover import ARTICLE_COVER_VERSION
 
 metadata = MetaData()
 accounts = Table("facebook_bd_accounts", metadata,
@@ -65,9 +66,13 @@ def facebook_data(page):
         message += "\n\nLire la suite sur le blog :\n" + public_origin() + "/blog/" + quote(page["slug"], safe="")
     if len(message) > 60000:
         raise ValueError("Le texte dépasse les 60 000 caractères pris en charge ; raccourcis-le avant publication")
-    fingerprint = hashlib.sha256(json.dumps([sources, message], ensure_ascii=False).encode()).hexdigest()
+    rendering = [sources, message]
+    if kind == "article":
+        rendering.append(ARTICLE_COVER_VERSION)
+    fingerprint = hashlib.sha256(json.dumps(rendering, ensure_ascii=False).encode()).hexdigest()
     return {"slug": page["slug"], "sources": sources, "message": message,
-            "excluded": excluded, "fingerprint": fingerprint, "kind": kind}
+            "excluded": excluded, "fingerprint": fingerprint, "kind": kind,
+            "title": plain(page.get("title") or page["slug"])}
 
 
 class FacebookClient(MetaClient):
@@ -195,7 +200,8 @@ def synchronize(connection, pages, client=None, *, only_slug=None):
                 photos = []
             _record(connection, scope, slug, "preparing", attempts=row["attempts"]+1,
                 fingerprint=comic["fingerprint"], photos=json.dumps(photos), error=None)
-            images = [jpeg_slide(source) for source in comic["sources"]]
+            images = [social_jpeg(source, comic) if comic["kind"] == "article" else jpeg_slide(source)
+                      for source in comic["sources"]]
             for image in images[len(photos):]:
                 photos.append(client.upload(image))
                 _record(connection, scope, slug, "preparing", photos=json.dumps(photos))
