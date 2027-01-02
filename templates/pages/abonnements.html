@@ -20,7 +20,6 @@ body { min-height:100vh; background:linear-gradient(145deg,#164f78 0%,#00a8a8 48
 .plan { position:relative; display:flex; flex-direction:column; padding:34px; border:1px solid rgba(255,255,255,.5); border-radius:28px; background:rgba(255,255,255,.96); box-shadow:0 24px 55px rgba(10,54,77,.2); }
 .plan--premium { border:2px solid #ffe3a8; transform:translateY(-8px); }
 .plan-ribbon { position:absolute; top:18px; right:18px; padding:6px 11px; border-radius:999px; background:#fff0c7; color:#765500; font-size:.72rem; font-weight:900; text-transform:uppercase; }
-.plan-label { margin:0 0 8px; color:var(--teal); font-size:.82rem; font-weight:900; letter-spacing:.08em; text-transform:uppercase; }
 .plan h2 { margin:0 0 8px; color:var(--navy-dark); font-size:1.75rem; }
 .plan-summary { min-height:58px; color:#60727b; line-height:1.55; }
 .plan-price { margin:24px 0 5px; color:var(--navy); font-size:2.65rem; font-weight:900; }
@@ -71,45 +70,43 @@ body { min-height:100vh; background:linear-gradient(145deg,#164f78 0%,#00a8a8 48
 
         <section class="plans" aria-label="Formules d'abonnement">
             <article class="plan" id="boussole-lunaire">
-                <p class="plan-label">Au rythme de tes cycles lunaires</p>
                 <h2>Boussole lunaire</h2>
-                <p class="plan-summary">Ton journal et ton calendrier, avec une lecture de ta Révolution Lunaire à chaque nouveau cycle.</p>
+                <p class="plan-summary">Découvre les grands thèmes de ton prochain cycle lunaire et retrouve tes repères dans ton calendrier.</p>
                 <p class="plan-price">{{ prix_boussole_public }} € <span>/ mois</span></p>
                 <ul class="plan-list">
-                    <li>Tout le compte gratuit : journal, ressentis, thème natal et bibliothèque de PDF</li>
-                    <li>Le calendrier du ciel collectif, tes transits personnels et les repères de tes cycles lunaires</li>
-                    <li>Une Révolution Lunaire interprétée avec ton thème natal</li>
-                    <li>Un mail à chaque nouveau cycle, conservé dans ton espace</li>
-                    <li>L’accès aux articles privés d’« On décortique »*</li>
+                    <li><strong>Une lecture par cycle.</strong> Reçois par mail ta Révolution Lunaire, interprétée à partir de ton thème natal, avec une question à explorer dans ton journal.</li>
+                    <li><strong>Tes repères dans le calendrier.</strong> Retrouve les dates de tes cycles lunaires et des transits qui touchent ton thème.</li>
+                    <li><strong>Un fil d’un cycle à l’autre.</strong> Tes mails restent dans ton espace. Tu peux les relire et les mettre en regard de ce que tu as noté dans ton journal.</li>
                 </ul>
-                <p class="plan-note plan-note--detail">Tu peux tenir ton journal avec Boussole. Tes notes et ta situation personnelle ne sont pas utilisées pour rédiger les mails de cette formule.</p>
                 <a class="plan-button plan-button--active" href="{{ url_boussole }}">Découvrir Boussole · {{ prix_boussole_public }} €/mois</a>
                 <p class="plan-note">Renouvellement automatique chaque mois. Résiliation depuis ton espace, avec accès jusqu’à la fin de la période payée.</p>
-                <p class="plan-note">* Les premiers contenus privés d’« On décortique » sont en préparation.</p>
             </article>
 
             <article class="plan plan--premium" id="espace-astral">
                 <span id="accompagnement-astral" aria-hidden="true"></span><span id="liste-attente-espace-astral" aria-hidden="true"></span>
                 {% if accompagnement.lancement %}<span class="plan-ribbon">Tarif de lancement</span>{% endif %}
-                <p class="plan-label">Pour relier ton ciel et ce que tu vis</p>
                 <h2>Accompagnement Astral</h2>
-                <p class="plan-summary">Les outils de Boussole, les interprétations de tes transits personnels et des lectures qui peuvent tenir compte de ton journal.</p>
+                <p class="plan-summary">Comprends ce que tu vis en le reliant à ton ciel, avec tous les outils de Boussole.</p>
                 <p class="plan-price">{{ accompagnement.prix }} € <span>/ mois</span></p>
-                {% if accompagnement.lancement %}<p class="plan-price-detail"><strong>Prix garanti pendant 12 mois</strong> à compter du début de ton abonnement{% if accompagnement.fin_lancement %} si tu souscris avant le {{ accompagnement.fin_lancement.strftime('%d/%m/%Y') }}{% else %} pour les souscriptions des trois premiers mois suivant l’ouverture{% endif %}.</p>{% endif %}
+                {% if accompagnement.lancement %}
+                    {% set fin_lancement = accompagnement.fin_lancement %}
+                    <p class="plan-price-detail">
+                        {% if fin_lancement %}
+                            {% set mois_fr = ('janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre') %}
+                            Abonne-toi avant le <time datetime="{{ fin_lancement.isoformat() }}">{{ fin_lancement.day }} {{ mois_fr[fin_lancement.month - 1] }} {{ fin_lancement.year }}</time>
+                        {% else %}
+                            Abonne-toi dans les trois mois qui suivent l’ouverture
+                        {% endif %}
+                        et garde ton tarif de <strong>{{ accompagnement.prix }} € par mois pendant 12 mois</strong>.
+                    </p>
+                {% endif %}
                 <ul class="plan-list">
-                    <li>Tout Boussole : journal, calendrier, cycles lunaires et articles privés*</li>
-                    <li>Ta météo astrale personnalisée chaque jour, préparée à ta connexion</li>
-                    <li>Des mails personnalisés pour ta Révolution Lunaire, chaque Nouvelle Lune et chaque Pleine Lune</li>
-                    <li>Les interprétations de tes transits personnels, avec une lecture liée à ton thème</li>
-                    <li>Ton journal utilisé dans les mails si tu l’autorises</li>
-                    <li>Ta situation actuelle pour personnaliser les lectures</li>
-                    <li>Le bilan de ton journal, à partir de cinq notes sur une période de 30 jours</li>
-                    <li>Une extraction incluse par rapport compatible, puis le suivi de tes mécanismes dans ton espace</li>
-                    <li>La communauté pour échanger avec les autres membres</li>
+                    <li><strong>Du contexte pour ta journée.</strong> Ta météo t’indique ce qui change aujourd’hui. Dans le calendrier, retrouve aussi la lecture des transits qui touchent ton thème.</li>
+                    <li><strong>Un mail à chaque Nouvelle et Pleine Lune.</strong> La lecture peut tenir compte de ta situation actuelle et s’appuyer sur tes notes si tu l’autorises.</li>
+                    <li><strong>Un bilan de ton journal.</strong> Dès cinq notes sur 30 jours, fais le point sur les situations et les réactions qui reviennent, avec des questions pour approfondir.</li>
                 </ul>
                 <a class="plan-button plan-button--active" href="{{ url_accompagnement }}">Choisir Accompagnement Astral</a>
                 <p class="plan-note">Renouvellement automatique chaque mois. Résiliable à tout moment, avec accès jusqu’à la fin de la période payée.</p>
-                <p class="plan-note plan-note--detail">Le rapport de Révolution Solaire reste un achat séparé. Si tu possèdes déjà ta RS, tu peux l’importer dans ton espace.</p>
             </article>
         </section>
 
@@ -140,15 +137,20 @@ body { min-height:100vh; background:linear-gradient(145deg,#164f78 0%,#00a8a8 48
                     <tr><th scope="row">Journal pris en compte dans les mails</th><td>Non</td><td>Non</td><td>Si tu l’autorises</td></tr>
                     <tr><th scope="row">Situation personnelle prise en compte dans les mails</th><td>Non</td><td>Non</td><td>Oui</td></tr>
                     <tr><th scope="row">Bilan du journal</th><td>Non</td><td>Non</td><td>Dès 5 notes sur 30 jours</td></tr>
-                    <tr><th scope="row">Extraction et suivi des mécanismes</th><td>Non</td><td>Non</td><td>Une extraction par rapport compatible, puis le suivi</td></tr>
+                    <tr>
+                        <th scope="row">Suivre un thème de tes rapports dans ton journal</th>
+                        <td>Non</td><td>Non</td>
+                        <td>Un repérage des thèmes inclus pour chaque rapport qui propose cette option. <a href="#exemple-profil-amoureux">Voir l’exemple du Profil amoureux</a></td>
+                    </tr>
                     <tr><th scope="row">Communauté : partages, tchat et ressources</th><td>Non</td><td>Non</td><td>Oui</td></tr>
-                    <tr><th scope="row">Ton rapport de RS pris en compte dans les lectures</th><td>Non</td><td>Non</td><td>Si tu as le rapport</td></tr>
+                    <tr><th scope="row">Ton rapport de Révolution Solaire pris en compte dans les lectures</th><td>Non</td><td>Non</td><td>Si le rapport est déjà dans ton espace ou si tu l’importes</td></tr>
                     <tr><th scope="row">Nouveau rapport de Révolution Solaire</th><td>Achat séparé</td><td>Achat séparé</td><td>Achat séparé</td></tr>
                 </tbody>
             </table>
             </div>
+            <p class="plan-note plan-note--detail" id="exemple-profil-amoureux"><strong>Un exemple avec ton Profil amoureux.</strong> Si ton rapport évoque une difficulté à poser tes limites, tu peux garder ce thème dans ton espace et y relier des situations notées dans ton journal. Au fil de tes notes, tu peux voir quand il revient et ce qui change dans tes réactions.</p>
             <p class="plan-note plan-note--detail"><strong>Le journal est accessible dans les trois formules.</strong> Ce qui change, c’est son utilisation pour personnaliser les mails et produire un bilan. La météo du jour est réservée à Accompagnement Astral et à la bêta existante. Les lectures déjà générées restent dans tes archives.</p>
-            <p class="plan-note plan-note--detail">* Les articles privés d’« On décortique » sont accessibles dès Boussole lunaire, au fil des publications.</p>
+            <p class="plan-note plan-note--detail">* Les premiers articles privés d’« On décortique » sont en préparation. Ils seront accessibles dès Boussole lunaire, au fil des publications.</p>
         </section>
 
         <p class="fine-print">Le compte gratuit reste accessible après la fin d’un abonnement, avec ton journal et tes archives. Les membres bêta conservent leur accès déjà payé.</p>
